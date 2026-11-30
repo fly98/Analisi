@@ -961,7 +961,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.2.4</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.2.5</span>
     </div>
   </div>
 </div>
@@ -3879,6 +3879,15 @@ function _autoLog(logId, msg, type) {
       ibanSuffix: '5895',
       iComptaAccId: '164E70BD-E589-4380-877D-1308AAEDFFF1',
       label: 'UniCredit Genius'
+    },
+    // Revolut personale: l'id del conto si cerca per nome in Quadra (nessun id fisso),
+    // e tra i conti della sessione si sceglie quello in euro.
+    'revolut': {
+      sessionKey: 'icompta:eb:session:Revolut:personal',
+      accountName: 'Revolut',
+      currency: 'EUR',
+      iComptaAccId: null,
+      label: 'Revolut'
     }
   };
 
@@ -3917,7 +3926,7 @@ function _autoLog(logId, msg, type) {
     el.scrollTop = el.scrollHeight;
   }
 
-  async function _ebGetAccountUid(sessionKey, ibanSuffix, accountUid, accountIndex) {
+  async function _ebGetAccountUid(sessionKey, ibanSuffix, accountUid, accountIndex, currency) {
     // Se è specificato un uid diretto, usalo senza cercare
     if (accountUid) return accountUid;
     // Carica sessione dal worker e trova l'account con IBAN corrispondente
@@ -3931,8 +3940,13 @@ function _autoLog(logId, msg, type) {
       var accByIdx = accounts[accountIndex];
       if (accByIdx) return accByIdx.uid;
     }
+    // Conti multivaluta (Revolut): scelgo quello nella valuta richiesta
+    if (currency) {
+      var accCur = accounts.find(function(a){ return String(a.currency || '').toUpperCase() === currency; });
+      if (accCur) return accCur.uid;
+    }
     // Altrimenti trova account con IBAN che finisce per ibanSuffix
-    var account = accounts.find(function(a){
+    var account = ibanSuffix && accounts.find(function(a){
       var iban = (a.account_id && a.account_id.iban) || '';
       return iban.endsWith(ibanSuffix);
     });
@@ -3948,7 +3962,7 @@ function _autoLog(logId, msg, type) {
     // Calcola date: ultimi 90 giorni
     var days = window._ebDays || 30;
     var dateFrom = new Date(Date.now() - days*24*3600*1000).toISOString().slice(0,10);
-    var uid = await _ebGetAccountUid(cfg.sessionKey, cfg.ibanSuffix, cfg.accountUid, cfg.accountIndex);
+    var uid = await _ebGetAccountUid(cfg.sessionKey, cfg.ibanSuffix, cfg.accountUid, cfg.accountIndex, cfg.currency);
     _ebLog(tipo, '🏦 Account trovato, scarico transazioni da ' + dateFrom + '...');
     var data = await api('GET',
       '/api/enable-banking/transactions?session_key=' + encodeURIComponent(cfg.sessionKey) +
@@ -3958,7 +3972,8 @@ function _autoLog(logId, msg, type) {
     _ebLog(tipo, '✅ ' + (data.transactions||[]).length + ' transazioni ricevute');
     var txs = data.transactions || [];
     // Converti in formato sellaMovimenti per riusare la stessa tabella di revisione
-    var accId = cfg.iComptaAccId;
+    var accId = cfg.iComptaAccId || (cfg.accountName && sellaGetAccId(cfg.accountName));
+    if (!accId) throw new Error('Conto "' + (cfg.accountName || tipo) + '" non trovato in Quadra: crealo in Impostazioni > Conti');
     var existingKeys = await _ebGetExistingKeys(accId);
     sellaMovimenti = [];
     var _ebPendingUsati = {};
@@ -4984,6 +4999,21 @@ var IMPORT2_CONFIGS = {
     fileHint: 'estratto UniCredit (.xlsx)',
     fileParse: null
   },
+  'Revolut': {
+    accountName: 'Revolut',
+    scope: 'revolut',
+    icon: '💳',
+    title: 'Revolut',
+    chip: 'Revolut',
+    source: 'eb',
+    ebTipo: 'revolut',
+    hasEco: true,
+    ecoAccountName: 'InternoUno',
+    autoLabel: 'Scarica via Enable Banking',
+    accept: '.csv',
+    fileHint: 'estratto Revolut (.csv)',
+    fileParse: null
+  },
   'Fineco CC': {
     accountName: 'Fineco CC',
     scope: 'fineco',
@@ -5417,7 +5447,13 @@ async function import2AutoDownload() {
       import2Log(rows.length + ' transazioni \u00b7 ' + (rows.length-nDup) + ' nuove, ' + nDup + ' gi\u00e0 presenti', 'ok');
     } catch(e) {
       var _msg = e.message || String(e);
-      if (_ebIsLimitError(_msg)) {
+      if (/Sessione non trovata/i.test(_msg)) {
+        import2Log('Conto non ancora collegato: serve la prima autorizzazione', 'err');
+        if (confirm((cfg.chip || cfg.accountName) + ': non è ancora collegato a Enable Banking.\n\n'
+            + 'Vuoi collegarlo ora? Si apre la pagina della banca: conferma dall\'app e poi torna qui.')) {
+          ebRinnovaAutorizzazione(cfg.ebTipo);
+        }
+      } else if (_ebIsLimitError(_msg)) {
         import2Log('Limite accessi giornalieri raggiunto \u2014 serve una nuova autorizzazione', 'err');
         if (confirm('\u26a0\ufe0f ' + (cfg.chip || cfg.accountName) + ': limite di accessi raggiunto '
             + '(4 al giorno) oppure autorizzazione scaduta.\n\n'
@@ -6268,6 +6304,7 @@ var IMPORT_MAP_AUTO = {
   'InternoUno Banca': { label: 'Aggiorna', fn: function() { openImport2('InternoUno Banca'); } },
   'Banca Sella':      { label: 'Aggiorna', fn: function() { openImport2('Banca Sella'); } },
   'Amex':             { label: 'Aggiorna', fn: function() { openImport2('Amex'); } },
+  'Revolut':          { label: 'Aggiorna', fn: function() { openImport2('Revolut'); } },
 };
 
 function importContestuale() {
