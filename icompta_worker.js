@@ -1085,7 +1085,7 @@ var icompta_worker_default = {
           sd.accounts = accs;
           await env.ICOMPTA_KV.put(sessionKey, JSON.stringify(sd));
         }
-        return json({ ok: true, updated: accs.length > 0, status: data.status, accounts: accs, raw_keys: Object.keys(data) });
+        return json({ ok: true, updated: accs.length > 0, status: data.status, accounts: accs, raw: data });
       } catch(e) {
         return err('Errore refresh sessione EB: ' + e.message, 500);
       }
