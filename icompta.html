@@ -961,7 +961,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.2.7</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.2.8</span>
     </div>
   </div>
 </div>
@@ -5021,7 +5021,7 @@ var IMPORT2_CONFIGS = {
     autoLabel: 'Scarica via Enable Banking',
     accept: '.csv',
     fileHint: 'estratto Revolut (.csv)',
-    fileParse: null
+    fileParse: async function(file) { return await import2ParseRevolutCsv(file); }
   },
   'Fineco CC': {
     accountName: 'Fineco CC',
@@ -5225,6 +5225,79 @@ async function import2ParseSellaCsv(file, accountName) {
   }
   out.forEach(function(m){ m.includi = !m.isDup; });
   if (!out.length) throw new Error('Nessuna transazione trovata nel file');
+  return out;
+}
+
+// ── PARSER CSV REVOLUT (estratto conto, italiano o inglese) ───────────────────
+// Colonne: Tipo, Prodotto, Data di inizio, Data di completamento, Descrizione, Importo,
+// Costo, Valuta, State, Saldo. Si importano solo i movimenti COMPLETATI. Se c'e' un costo
+// (commissione) si crea una riga a parte. Dedup: stessa data+importo gia' presenti sul conto
+// (ogni riga del file "consuma" una sola riga gia' salvata, cosi' due caffe' uguali nello
+// stesso giorno non si annullano a vicenda).
+async function import2ParseRevolutCsv(file) {
+  var accId = sellaGetAccId('Revolut');
+  var txt = (await file.text()).replace(/^﻿/, '');
+  var lines = txt.split(/\r?\n/).filter(function(l){ return l.trim(); });
+  if (lines.length < 2) throw new Error('File vuoto');
+  var head = sellaParseCSVLine(lines[0]).map(function(h){ return h.trim().toLowerCase(); });
+  function col() { for (var a = 0; a < arguments.length; a++) { var i = head.indexOf(arguments[a]); if (i >= 0) return i; } return -1; }
+  var cDone = col('data di completamento', 'completed date');
+  var cStart = col('data di inizio', 'started date');
+  var cDesc = col('descrizione', 'description');
+  var cAmt = col('importo', 'amount');
+  var cFee = col('costo', 'fee');
+  var cState = col('state', 'stato');
+  if (cDesc < 0 || cAmt < 0 || (cDone < 0 && cStart < 0)) throw new Error('Formato non riconosciuto: non sembra un estratto Revolut');
+
+  // movimenti gia' presenti sul conto (conteggio per data+importo)
+  var have = {};
+  var years = {};
+  var yrNow = new Date().getFullYear();
+  years[yrNow] = 1; years[yrNow - 1] = 1;
+  if (accId) {
+    for (var y in years) {
+      try {
+        var txs = await api('GET', '/api/tx/' + y);
+        txs.forEach(function(t){
+          if (t.accountId !== accId) return;
+          var k = t.date + '|' + (Math.round(getTxAmount(t) * 100) / 100).toFixed(2);
+          have[k] = (have[k] || 0) + 1;
+        });
+      } catch(e) {}
+    }
+  }
+  function num(v) { v = String(v == null ? '' : v).trim().replace(',', '.'); var f = parseFloat(v); return isNaN(f) ? 0 : f; }
+  var out = [];
+  for (var i = 1; i < lines.length; i++) {
+    var c = sellaParseCSVLine(lines[i]);
+    if (c.length <= cAmt) continue;
+    var stato = cState >= 0 ? String(c[cState] || '').trim().toUpperCase() : 'COMPLETATO';
+    if (stato && stato !== 'COMPLETATO' && stato !== 'COMPLETED') continue;
+    var rawDate = String((cDone >= 0 && c[cDone]) ? c[cDone] : c[cStart] || '').trim();
+    var dm = rawDate.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (!dm) continue;
+    var dateISO = dm[1] + '-' + dm[2] + '-' + dm[3];
+    var desc = String(c[cDesc] || '').trim();
+    var amt = Math.round(num(c[cAmt]) * 100) / 100;
+    var fee = cFee >= 0 ? Math.round(num(c[cFee]) * 100) / 100 : 0;
+    var rowsHere = [];
+    if (amt !== 0) rowsHere.push({ desc: desc, amt: amt });
+    if (fee !== 0) rowsHere.push({ desc: 'Commissione Revolut - ' + desc, amt: -Math.abs(fee) });
+    rowsHere.forEach(function(r){
+      var k = dateISO + '|' + r.amt.toFixed(2);
+      var dup = false;
+      if (have[k] > 0) { have[k]--; dup = true; }
+      out.push({
+        key: r.desc, dateISO: dateISO,
+        dataOp: dateISO.split('-').reverse().join('/'),
+        desc: r.desc, importo: r.amt,
+        isDup: dup, includi: !dup, eco: false, ebRef: null,
+        catObj: sellaGuessCategory(r.desc, '', r.amt)
+      });
+    });
+  }
+  out.sort(function(a, b){ return b.dateISO.localeCompare(a.dateISO); });
+  if (!out.length) throw new Error('Nessun movimento completato trovato nel file');
   return out;
 }
 
