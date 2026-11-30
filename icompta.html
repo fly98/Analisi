@@ -961,7 +961,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.2.5</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.2.6</span>
     </div>
   </div>
 </div>
@@ -3935,6 +3935,7 @@ function _autoLog(logId, msg, type) {
     var session = sessions.find(function(s){ return s.key === sessionKey; });
     if (!session) throw new Error('Sessione non trovata: ' + sessionKey + ' — disponibili: ' + sessions.map(function(s){return s.key;}).join(', '));
     var accounts = session.accounts || [];
+    if (!accounts.length) throw new Error('Sessione senza conti: la banca non ha condiviso nessun conto');
     // Se accountIndex è specificato, usalo direttamente (caso Fineco: 4 IBAN identici)
     if (accountIndex !== undefined && accountIndex !== null) {
       var accByIdx = accounts[accountIndex];
@@ -5447,7 +5448,12 @@ async function import2AutoDownload() {
       import2Log(rows.length + ' transazioni \u00b7 ' + (rows.length-nDup) + ' nuove, ' + nDup + ' gi\u00e0 presenti', 'ok');
     } catch(e) {
       var _msg = e.message || String(e);
-      if (/Sessione non trovata/i.test(_msg)) {
+      if (/Sessione senza conti/i.test(_msg)) {
+        import2Log('Autorizzazione senza conti: va rifatta scegliendo il conto', 'err');
+        if (confirm((cfg.chip || cfg.accountName) + ': l\'autorizzazione non ha condiviso nessun conto.\n\nRifacciamola ora? Nell\'app della banca ricorda di selezionare il conto.')) {
+          ebRinnovaAutorizzazione(cfg.ebTipo);
+        }
+      } else if (/Sessione non trovata/i.test(_msg)) {
         import2Log('Conto non ancora collegato: serve la prima autorizzazione', 'err');
         if (confirm((cfg.chip || cfg.accountName) + ': non è ancora collegato a Enable Banking.\n\n'
             + 'Vuoi collegarlo ora? Si apre la pagina della banca: conferma dall\'app e poi torna qui.')) {
