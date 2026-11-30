@@ -1066,6 +1066,31 @@ var icompta_worker_default = {
       }
     }
 
+    // Rilegge la sessione da Enable Banking e aggiorna l'elenco conti salvato
+    // (serve quando il salvataggio iniziale ha la lista conti vuota, es. Revolut).
+    if (path === '/api/enable-banking/session-refresh' && method === 'GET') {
+      try {
+        const sessionKey = url.searchParams.get('session_key');
+        if (!sessionKey) return err('session_key richiesto');
+        const raw = await env.ICOMPTA_KV.get(sessionKey);
+        if (!raw) return err('Sessione non trovata', 404);
+        const sd = JSON.parse(raw);
+        const jwt = await makeEBJwt(env);
+        const resp = await fetch('https://api.enablebanking.com/sessions/' + sd.session_id, { headers: { 'Authorization': 'Bearer ' + jwt } });
+        const data = await resp.json();
+        if (!resp.ok) return err('EB session refresh error: ' + JSON.stringify(data), resp.status);
+        const accs = (data.accounts_data && data.accounts_data.length) ? data.accounts_data
+                   : (data.accounts || []);
+        if (accs.length) {
+          sd.accounts = accs;
+          await env.ICOMPTA_KV.put(sessionKey, JSON.stringify(sd));
+        }
+        return json({ ok: true, updated: accs.length > 0, status: data.status, accounts: accs, raw_keys: Object.keys(data) });
+      } catch(e) {
+        return err('Errore refresh sessione EB: ' + e.message, 500);
+      }
+    }
+
     if (path === '/api/enable-banking/transactions' && method === 'GET') {
       try {
         const sessionKey = url.searchParams.get('session_key');
