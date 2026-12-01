@@ -1203,6 +1203,64 @@ async function runThankYou(env, testMode) {
   return { data: to, totaleControllate: (bookings || []).length, inviate, saltate, scarti, dettagli };
 }
 
+// ====== AVVISO TELEGRAM: TASSA DI SOGGIORNO NON PAGATA (01/12/2026) ======
+// Il giorno dopo la partenza avvisa su Telegram chi se n'e' andato senza pagare la tassa.
+// "Pagata" e' lo stesso verdetto del chip verde dell'app (arricchisciTassa: email AmenitizPay
+// con importo uguale alla tassa). Salta: pagate, in contanti, annullate, senza tassa dovuta.
+// Un solo avviso per prenotazione (KV tassa_tg_<id>), cosi' una rilettura non ripete il messaggio.
+async function runTassaNonPagataTg(env, dateParam, dryRun) {
+  if (!env.TG) return { error: "Service binding TG assente su little-shadow" };
+  if (!env.TELEGRAM_BOT_TOKEN) return { error: "TELEGRAM_BOT_TOKEN non configurato" };
+  // "ieri" secondo l'orologio di Roma (la partenza era ieri)
+  let ieri = dateParam;
+  if (!ieri) {
+    const oggiRoma = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" });
+    const d = new Date(oggiRoma + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() - 1);
+    ieri = d.toISOString().slice(0, 10);
+  }
+  const da = new Date(ieri + "T12:00:00Z");
+  da.setUTCDate(da.getUTCDate() - 30);
+  const resp = await amenitizGet(`/bookings/checkin?from=${da.toISOString().slice(0, 10)}&to=${ieri}&hotel_id=${HOTEL_UUID}`, env);
+  if (!resp.ok) return { error: "API Amenitiz", status: resp.status };
+  const tutte = (await resp.json()).filter(b => {
+    const st = (b.status || "").toLowerCase();
+    return b.checkout === ieri && st !== "cancelled" && st !== "canceled";
+  });
+  await arricchisciTassa(env, tutte);
+  const SALTA = ["tassa_in_contanti", "gia_pagata"];
+  const da_avvisare = [], scarti = { pagata: 0, contanti: 0, senza_tassa: 0, gia_avvisata: 0, annullata: 0 };
+  for (const b of tutte) {
+    const t = b.tassa;
+    if (!t || !(t.tassa > 0)) { scarti.senza_tassa++; continue; }
+    if (t.pagata) { scarti.pagata++; continue; }
+    if (SALTA.includes(t.esito)) { scarti.contanti++; continue; }
+    if (await env.ARRIVI_KV.get(`tassa_tg_${b.booking_id}`)) { scarti.gia_avvisata++; continue; }
+    da_avvisare.push(b);
+  }
+  const euro = n => String(Number(n).toFixed(2)).replace(/\.00$/, "").replace(".", ",") + " €";
+  const L = [];
+  if (da_avvisare.length) {
+    const lab = ieri.slice(8, 10) + "/" + ieri.slice(5, 7);
+    L.push(`💶 *Tassa di soggiorno non pagata* — partenze del ${lab}`);
+    for (const b of da_avvisare) {
+      const bk = b.booker || {};
+      const nome = [bk.first_name, bk.last_name].filter(Boolean).join(" ").trim() || "Ospite";
+      const room = (b.rooms && b.rooms[0] && b.rooms[0].individual_room_name) || "—";
+      const casa = STANZE_LORENZO.includes(room) ? "Lorenzo" : "Campaldino";
+      const stato = b.tassa.link ? "link inviato, non pagato" : (b.tassa.annullato ? "link annullato" : "link non creato");
+      L.push(`*${nome}* ${tgFonte(b.source)}`);
+      L.push(`${casa} · ${room} · ${euro(b.tassa.tassa)} · ${stato}`);
+    }
+  }
+  const text = L.join("\n").trim();
+  if (!dryRun && da_avvisare.length) {
+    const ok = await tgSend(env, { text, buttons: [{ label: "📋 Apri Arrivi", url: "https://fly98.github.io/Analisi/arrivi.html" }] });
+    if (ok) for (const b of da_avvisare) await env.ARRIVI_KV.put(`tassa_tg_${b.booking_id}`, new Date().toISOString(), { expirationTtl: 60 * 86400 });
+  }
+  return { partenze: ieri, controllate: tutte.length, da_avvisare: da_avvisare.length, scarti, inviato: !dryRun && da_avvisare.length > 0, preview: text };
+}
+
 async function runAutoSend(env, testMode) {
   const oggi = new Date();
   const to = oggi.toISOString().slice(0, 10);
@@ -2914,6 +2972,13 @@ const WORKER_DEFAULT = {
         return new Response(JSON.stringify(result), {
           headers: { ...CORS, "Content-Type": "application/json" }
         });
+      }
+
+      if (action === "tassaNonPagataTg") {
+        // prova: &dryRun=1 non invia nulla; &date=AAAA-MM-GG = giorno di partenza da controllare
+        const dry = url.searchParams.get("dryRun") === "1";
+        const r = await runTassaNonPagataTg(env, url.searchParams.get("date") || null, dry);
+        return jsonRes(r, r.error ? 502 : 200);
       }
 
       if (action === "runThankYou") {
@@ -5012,6 +5077,7 @@ async function searchOneAccount(env, account, q, maxResults) {
       ctx.waitUntil(runRiprovaMattina(env));
     } else if (hourUTC === 10) {
       ctx.waitUntil(runThankYou(env, false));
+      ctx.waitUntil(runTassaNonPagataTg(env, null, false));
     } else if (hourUTC === 15 || hourUTC === 16) {
       // Riepilogo arrivi di domani. I due orari UTC coprono ora legale e solare:
       // invia solo quello che cade davvero alle 17:00 italiane.
