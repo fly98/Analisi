@@ -204,7 +204,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif
 .group-chart-btn { background:none; border:none; cursor:pointer; color:var(--gray4); padding:2px 6px; margin-right:4px;
   display:inline-flex; align-items:center; border-radius:6px; }
 .group-chart-btn:hover { background:var(--blue-bg); color:var(--blue); }
-#gh-modal .modal { width: 640px; }
+#gh-modal .modal { width: min(1000px, 92vw); }
 .gh-chips { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
 .gh-chip { padding:5px 11px; border-radius:14px; border:1px solid var(--border-s); background:none; cursor:pointer;
   font-size:12px; font-weight:600; color:var(--muted); }
@@ -212,8 +212,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif
 .gh-read { min-height:58px; margin-bottom:6px; }
 .gh-read .gh-big { font-size:22px; font-weight:800; }
 .gh-read .gh-sub { font-size:12px; color:var(--muted); margin-top:2px; }
-#gh-chart { width:100%; height:240px; touch-action: pan-y; user-select:none; -webkit-user-select:none; display:block; }
+#gh-chart { width:100%; height:clamp(220px, 40vh, 520px); touch-action: pan-y; user-select:none; -webkit-user-select:none; display:block; }
 .gh-note { font-size:11px; color:var(--muted); margin-top:8px; line-height:1.4; }
+@media (min-width: 700px) {
+  #gh-modal .modal-body { padding: 24px 32px 28px; }
+  .gh-chip { font-size:14px; padding:7px 15px; border-radius:18px; }
+  .gh-read { min-height:84px; margin-bottom:10px; }
+  .gh-read .gh-big { font-size:34px; }
+  .gh-read .gh-sub { font-size:15px; margin-top:3px; }
+  .gh-note { font-size:13px; }
+}
 /* ── Modal ── */
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4);
   display: flex; align-items: center; justify-content: center; z-index: 100; }
@@ -975,7 +983,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.0</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.1</span>
     </div>
   </div>
 </div>
@@ -1324,6 +1332,7 @@ async function openGroupChart(gId, ev) {
   document.getElementById('gh-note').textContent = '';
   document.getElementById('gh-modal').style.display = 'flex';
   document.addEventListener('keydown', _ghKey);
+  window.addEventListener('resize', _ghResize);
   try {
     var data = await api('GET', '/api/balance-history?groupId=' + encodeURIComponent(gId));
     var n = data.accounts.length, cum = new Array(n).fill(0), pts = [];
@@ -1344,7 +1353,9 @@ async function openGroupChart(gId, ev) {
 function closeGroupChart() {
   document.getElementById('gh-modal').style.display = 'none';
   document.removeEventListener('keydown', _ghKey);
+  window.removeEventListener('resize', _ghResize);
 }
+function _ghResize() { if (_gh && document.getElementById('gh-modal').style.display !== 'none') _ghRender(); }
 function _ghKey(e) { if (e.key === 'Escape') closeGroupChart(); }
 function ghSetPeriod(p) { if (!_gh) return; _gh.period = p; _gh.pi = null; _ghRender(); }
 function ghToggleSign() { if (!_gh) return; _gh.invert = !_gh.invert; _ghRender(); }
@@ -1392,28 +1403,29 @@ function _ghRender() {
   var pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.05 || 1;
   lo -= pad; hi += pad;
   var svg = document.getElementById('gh-chart');
-  var W = svg.clientWidth || 340, H = 240, L = 46, R = 10, T = 8, B = 22;
+  var W = svg.clientWidth || 340, H = svg.clientHeight || 240, k = W > 700 ? 1.4 : 1;
+  var L = Math.round(46 * k), R = 12, T = 10, B = Math.round(22 * k);
   var t0 = win[0].t, t1 = win[win.length-1].t, tspan = (t1 - t0) || 1;
   function X(t){ return L + (t - t0) / tspan * (W - L - R); }
   function Y(v){ return T + (hi - v) / (hi - lo) * (H - T - B); }
   var h = '';
   _ghNiceTicks(lo, hi, 4).forEach(function(v){
     h += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="rgba(0,0,0,.08)"/>'
-       + '<text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="10" fill="#888880">'+_ghFmtAxis(v)+'</text>';
+       + '<text x="'+(L-6)+'" y="'+(Y(v)+3.5*k)+'" text-anchor="end" font-size="'+(10*k)+'" fill="#888880">'+_ghFmtAxis(v)+'</text>';
   });
   if (lo < 0 && hi > 0) h += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="rgba(0,0,0,.25)" stroke-dasharray="3 3"/>';
   // asse X: etichette per anno (o mese se il periodo è breve)
   var d0 = new Date(t0), d1 = new Date(t1), spanY = (t1 - t0) / 31557600000, labels = [];
   if (spanY <= 1.6) { for (var d = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); d <= d1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) labels.push([d.getTime(), d.toLocaleDateString('it-IT', { month:'short' })]); var every = Math.ceil(labels.length / 6); labels = labels.filter(function(_, i){ return i % every === 0; }); }
   else { var step = spanY > 12 ? 4 : spanY > 6 ? 2 : 1; for (var y = d0.getFullYear() + 1; y <= d1.getFullYear(); y++) if (y % step === 0 || step === 1) labels.push([new Date(y, 0, 1).getTime(), String(y)]); }
-  labels.forEach(function(l){ var x = X(l[0]); if (x > L + 12 && x < W - R - 12) h += '<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#888880">'+l[1]+'</text>'; });
+  labels.forEach(function(l){ var x = X(l[0]); if (x > L + 12 && x < W - R - 12) h += '<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" font-size="'+(10*k)+'" fill="#888880">'+l[1]+'</text>'; });
   // area + linea
   var path = win.map(function(p, i){ return (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.tot * sgn).toFixed(1); }).join(' ');
   var base = Y(Math.max(lo, Math.min(hi, 0)));
   h += '<path d="'+path+' L'+X(t1).toFixed(1)+' '+base+' L'+X(t0).toFixed(1)+' '+base+' Z" fill="rgba(26,74,122,.10)"/>'
-     + '<path d="'+path+'" fill="none" stroke="#1a4a7a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+     + '<path d="'+path+'" fill="none" stroke="#1a4a7a" stroke-width="'+(2*k)+'" stroke-linejoin="round" stroke-linecap="round"/>'
      + '<line id="gh-cur" x1="0" x2="0" y1="'+T+'" y2="'+(H-B)+'" stroke="#1a4a7a" stroke-opacity=".5" style="display:none"/>'
-     + '<circle id="gh-dot" r="4.5" fill="#1a4a7a" stroke="#fff" stroke-width="2" style="display:none"/>';
+     + '<circle id="gh-dot" r="'+(4.5*k)+'" fill="#1a4a7a" stroke="#fff" stroke-width="2" style="display:none"/>';
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   svg.innerHTML = h;
 
