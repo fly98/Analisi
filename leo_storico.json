@@ -1,6 +1,69 @@
 {
   "sessioni": [
     {
+      "id": 1796215861406,
+      "dataSalvataggio": "2026-12-02T12:51:01.406Z",
+      "txIds": [
+        "2795B17C-E2CE-4E25-8434-BE087501B460",
+        "3AA7B238-955A-4CC7-8846-50AD7CEE13C8",
+        "42AD5AE8-7F10-42E6-AD73-ACC6349649F4",
+        "A2E37744-EA8C-4B7E-85DF-EE186AE06D9D",
+        "F8106F16-A52F-4525-AB1D-A3F29FF03708"
+      ],
+      "periodo": "30/10/2026 - 02/12/2026",
+      "periodoWk": "31/10/2026 - 02/12/2026",
+      "cashIds": [
+        "02/12/2026|Davide Belluco|35",
+        "26/11/2026|Alessandro Benfenati|5",
+        "24/11/2026|Salvatore l Ferrara|260",
+        "20/11/2026|Joseph Rukulamyampi Bahane|5",
+        "19/11/2026|Emmanuel Ighofimoni|5",
+        "17/11/2026|Luigi Sabbatino|10",
+        "17/11/2026|Salvatore l Ferrara|260",
+        "17/11/2026|Dhiraj Neupane|10",
+        "16/11/2026|Vanessa Cristiano|30",
+        "13/11/2026|Claudio Ballatore|80",
+        "13/11/2026|Gaia Bartoluccio|20",
+        "13/11/2026|Claudio Ballatore|80",
+        "13/11/2026|Gaia Bartoluccio|30",
+        "13/11/2026|Claudio Ballatore|80",
+        "13/11/2026|Claudio Ballatore|80",
+        "12/11/2026|Aurora Pannetta|90",
+        "11/11/2026|Federica La Delfa|10",
+        "10/11/2026|Salvatore l Ferrara|260",
+        "09/11/2026|ROBERTA Fasano|30",
+        "09/11/2026|Caterina D'Auria|124.34",
+        "09/11/2026|Khaled ben Walid|10",
+        "09/11/2026|Caterina D'Auria|-124.34",
+        "09/11/2026|Caterina D'Auria|5",
+        "06/11/2026|Regina Frei|20",
+        "04/11/2026|Emmanuel Ighofimoni|10",
+        "03/11/2026|da silva lima viviane|10",
+        "03/11/2026|Mastrogiovanni Francesco Virgilio|15"
+      ],
+      "cash": 1450,
+      "stripe": 0,
+      "totContanti": 1450,
+      "wkTot": 240,
+      "wkN": 4,
+      "wkDateSel": [
+        "31/10/2026",
+        "01/11/2026",
+        "21/11/2026",
+        "22/11/2026"
+      ],
+      "sp": 146,
+      "man": 0,
+      "bab": 350,
+      "ferie": 0,
+      "stip": 730,
+      "spTot": 496,
+      "daMe": 1466,
+      "saldo": -16,
+      "ferieDal": null,
+      "ferieAl": null
+    },
+    {
       "id": 1793375805855,
       "dataSalvataggio": "2026-10-30T15:56:45.855Z",
       "txIds": [
@@ -69,8 +132,8 @@
         "06/10/2026|Mikael Jansson|10",
         "05/10/2026|Roman Kushmar|50",
         "03/10/2026|Anastasiia Kolesova|30",
-        "01/10/2026|Lenka ÄernÃ­kovÃ¡|10",
-        "01/10/2026|NatÃ lia Arrufat Kublashvili|40",
+        "01/10/2026|Lenka ÃÂernÃÂ­kovÃÂ¡|10",
+        "01/10/2026|NatÃÂ lia Arrufat Kublashvili|40",
         "30/09/2026|jinsong dai|20",
         "29/09/2026|Caf Italia SRL|100",
         "28/09/2026|Zanfini Francesco|10",
@@ -172,7 +235,7 @@
       "periodoWk": "08/08/2026 - 04/09/2026",
       "cashIds": [
         "04/09/2026|Ivana Grimaldi|110",
-        "04/09/2026|Giovanni DÃÂ¢ÃÂÃÂAnna|90",
+        "04/09/2026|Giovanni DÃÂÃÂ¢ÃÂÃÂÃÂÃÂAnna|90",
         "03/09/2026|Antonio Schifano|80",
         "01/09/2026|Passante .|120",
         "30/08/2026|Nataliia Lozova|15",
@@ -230,7 +293,7 @@
         "05/08/2026|Parisi Natale|15",
         "04/08/2026|Natalia Prus|20",
         "02/08/2026|Jules Anseaume|-30",
-        "01/08/2026|Mateusz ÃÂÃÂÃÂÃÂubkowski|40",
+        "01/08/2026|Mateusz ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂubkowski|40",
         "01/08/2026|Passante .|160"
       ],
       "cash": 205,
@@ -283,7 +346,7 @@
         "18/07/2026|Claudio Ballatore|60",
         "18/07/2026|Claudio Ballatore|120",
         "18/07/2026|Claudio Ballatore|60",
-        "17/07/2026|Giovanni DÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂAnna|80",
+        "17/07/2026|Giovanni DÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂAnna|80",
         "16/07/2026|Veronika Saratova|50",
         "15/07/2026|Antonio Schifano|80",
         "13/07/2026|Alisher Rasulov|40"
