@@ -983,7 +983,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.1</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.2</span>
     </div>
   </div>
 </div>
@@ -997,6 +997,7 @@ html, body, * { touch-action: manipulation; }
       <button class="modal-close" onclick="closeGroupChart()">×</button>
     </div>
     <div class="modal-body">
+      <div class="gh-chips" id="gh-accs"></div>
       <div class="gh-chips" id="gh-chips"></div>
       <div class="gh-read" id="gh-read"></div>
       <svg id="gh-chart"></svg>
@@ -1327,6 +1328,7 @@ async function openGroupChart(gId, ev) {
   var g = (meta.groups || []).find(function(x){ return x.id === gId; });
   document.getElementById('gh-title').textContent = 'Andamento ' + (g ? g.name : '');
   document.getElementById('gh-chips').innerHTML = '';
+  document.getElementById('gh-accs').innerHTML = '';
   document.getElementById('gh-read').innerHTML = '<div class="gh-sub">Carico lo storico…</div>';
   document.getElementById('gh-chart').innerHTML = '';
   document.getElementById('gh-note').textContent = '';
@@ -1343,8 +1345,8 @@ async function openGroupChart(gId, ev) {
                  acc: cum.map(function(x){ return Math.round(x*100)/100; }) });
     });
     if (!pts.length) { document.getElementById('gh-read').innerHTML = '<div class="gh-sub">Nessun movimento in questo gruppo.</div>'; return; }
-    var final = pts[pts.length - 1].tot;
-    _gh = { name: g ? g.name : '', accounts: data.accounts, pts: pts, invert: final < 0, period: '3y', finalTot: final, pi: null };
+    var final = pts[pts.length - 1].tot;  // totale di tutto il gruppo
+    _gh = { name: g ? g.name : '', accounts: data.accounts, pts: pts, invert: final < 0, period: '3y', finalTot: final, pi: null, sel: data.accounts.map(function(){ return true; }) };
     _ghRender();
   } catch(e) {
     document.getElementById('gh-read').innerHTML = '<div class="gh-sub">Errore: ' + (e.message || e) + '</div>';
@@ -1358,6 +1360,24 @@ function closeGroupChart() {
 function _ghResize() { if (_gh && document.getElementById('gh-modal').style.display !== 'none') _ghRender(); }
 function _ghKey(e) { if (e.key === 'Escape') closeGroupChart(); }
 function ghSetPeriod(p) { if (!_gh) return; _gh.period = p; _gh.pi = null; _ghRender(); }
+function _ghT(p) { var t = 0; for (var i = 0; i < p.acc.length; i++) if (_gh.sel[i]) t += p.acc[i]; return Math.round(t * 100) / 100; }
+function ghToggleAcc(i) {
+  if (!_gh) return;
+  if (i < 0) _gh.sel = _gh.sel.map(function(){ return true; });
+  else {
+    var n = _gh.sel.filter(Boolean).length;
+    if (n === _gh.sel.length) {                  // erano tutti: il primo tocco sceglie solo quel conto
+      _gh.sel = _gh.sel.map(function(_, k){ return k === i; });
+    } else {
+      if (_gh.sel[i] && n === 1) return;         // almeno un conto resta selezionato
+      _gh.sel[i] = !_gh.sel[i];
+    }
+  }
+  // segno consigliato in base al totale dei conti scelti
+  _gh.finalTot = _ghT(_gh.pts[_gh.pts.length - 1]);
+  _gh.invert = _gh.finalTot < 0;
+  _ghRender();
+}
 function ghToggleSign() { if (!_gh) return; _gh.invert = !_gh.invert; _ghRender(); }
 
 function _ghWindow() {
@@ -1398,7 +1418,12 @@ function _ghRender() {
     return '<button class="gh-chip' + (G.period === k ? ' on' : '') + '" onclick="ghSetPeriod(\'' + k + '\')">' + names[k] + '</button>';
   }).join('') + '<button class="gh-chip" style="margin-left:auto" onclick="ghToggleSign()">Segno: ' + (G.invert ? 'invertito' : 'come in Quadra') + '</button>';
 
-  var vals = win.map(function(p){ return p.tot * sgn; });
+  var allOn = G.sel.every(Boolean);
+  document.getElementById('gh-accs').innerHTML = G.accounts.length > 1
+    ? '<button class="gh-chip' + (allOn ? ' on' : '') + '" onclick="ghToggleAcc(-1)">Tutti i conti</button>'
+      + G.accounts.map(function(a, i){ return '<button class="gh-chip' + (!allOn && G.sel[i] ? ' on' : '') + '" onclick="ghToggleAcc(' + i + ')">' + a.name + '</button>'; }).join('')
+    : '';
+  var vals = win.map(function(p){ return _ghT(p) * sgn; });
   var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   var pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.05 || 1;
   lo -= pad; hi += pad;
@@ -1420,7 +1445,7 @@ function _ghRender() {
   else { var step = spanY > 12 ? 4 : spanY > 6 ? 2 : 1; for (var y = d0.getFullYear() + 1; y <= d1.getFullYear(); y++) if (y % step === 0 || step === 1) labels.push([new Date(y, 0, 1).getTime(), String(y)]); }
   labels.forEach(function(l){ var x = X(l[0]); if (x > L + 12 && x < W - R - 12) h += '<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" font-size="'+(10*k)+'" fill="#888880">'+l[1]+'</text>'; });
   // area + linea
-  var path = win.map(function(p, i){ return (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.tot * sgn).toFixed(1); }).join(' ');
+  var path = win.map(function(p, i){ return (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(_ghT(p) * sgn).toFixed(1); }).join(' ');
   var base = Y(Math.max(lo, Math.min(hi, 0)));
   h += '<path d="'+path+' L'+X(t1).toFixed(1)+' '+base+' L'+X(t0).toFixed(1)+' '+base+' Z" fill="rgba(26,74,122,.10)"/>'
      + '<path d="'+path+'" fill="none" stroke="#1a4a7a" stroke-width="'+(2*k)+'" stroke-linejoin="round" stroke-linecap="round"/>'
@@ -1430,11 +1455,11 @@ function _ghRender() {
   svg.innerHTML = h;
 
   function readout(p, isLast) {
-    var delta = (p.tot - win[0].tot) * sgn, good = (p.tot - win[0].tot) * (G.finalTot < 0 ? -1 : 1) >= 0;
-    var pct = (win[0].tot && G.period !== 'all') ? (delta / Math.abs(win[0].tot) * 100) : null;
-    var per = G.accounts.map(function(a, i){ return a.name + ' ' + fmt(p.acc[i] * sgn); }).join(' · ');
+    var t0v = _ghT(win[0]), tv = _ghT(p), delta = (tv - t0v) * sgn, good = (tv - t0v) * (G.finalTot < 0 ? -1 : 1) >= 0;
+    var pct = (t0v && G.period !== 'all') ? (delta / Math.abs(t0v) * 100) : null;
+    var per = G.accounts.map(function(a, i){ return G.sel[i] ? a.name + ' ' + fmt(p.acc[i] * sgn) : null; }).filter(Boolean).join(' · ');
     document.getElementById('gh-read').innerHTML =
-      '<div class="gh-big">' + fmt(p.tot * sgn) + '</div>'
+      '<div class="gh-big">' + fmt(tv * sgn) + '</div>'
       + '<div class="gh-sub">' + new Date(p.t).toLocaleDateString('it-IT', { day:'numeric', month:'long', year:'numeric' }) + (isLast ? ' (oggi)' : '') + '</div>'
       + '<div class="gh-sub" style="color:' + (good ? 'var(--green)' : 'var(--red)') + ';font-weight:700">'
       + 'Nel periodo: ' + (delta >= 0 ? '+' : '') + fmt(delta) + (pct !== null ? ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(1).replace('.', ',') + '%)' : '') + '</div>'
@@ -1451,7 +1476,7 @@ function _ghRender() {
     var p = win[Math.max(0, Math.min(win.length - 1, lo2))];
     var cx = X(p.t), cur = document.getElementById('gh-cur'), dot = document.getElementById('gh-dot');
     cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); cur.style.display = '';
-    dot.setAttribute('cx', cx); dot.setAttribute('cy', Y(p.tot * sgn)); dot.style.display = '';
+    dot.setAttribute('cx', cx); dot.setAttribute('cy', Y(_ghT(p) * sgn)); dot.style.display = '';
     readout(p, p === win[win.length - 1]);
   }
   svg.onpointermove = move; svg.onpointerdown = move;
