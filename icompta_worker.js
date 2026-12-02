@@ -338,6 +338,41 @@ var icompta_worker_default = {
       return json(await getTxYear(env, txYearMatch[1]));
     }
 
+    // ── BALANCE HISTORY (andamento di un gruppo di conti) ───────────────────
+    // GET /api/balance-history?groupId=ID → variazioni giornaliere per conto del gruppo.
+    // Il saldo nel tempo si ricostruisce sommando le variazioni in ordine di data (come /api/balance).
+    if (path === "/api/balance-history" && method === "GET") {
+      const groupId = url.searchParams.get("groupId");
+      if (!groupId) return err("groupId richiesto");
+      const metaRaw = await env.ICOMPTA_KV.get("icompta:meta");
+      if (!metaRaw) return err("Meta mancante", 404);
+      const meta = JSON.parse(metaRaw);
+      const accs = meta.accounts.filter(a => a.groupId === groupId);
+      if (!accs.length) return err("Gruppo senza conti", 404);
+      const idx = {};
+      accs.forEach((a, i) => { idx[a.id] = i; });
+      const byDay = {};
+      for (const year of meta.years) {
+        const txs = await getTxYear(env, year);
+        for (const tx of txs) {
+          if (!Object.prototype.hasOwnProperty.call(idx, tx.accountId)) continue;
+          const splits = tx.splits || [];
+          let v = 0;
+          if (tx.useSumOfSplits && splits.length > 0) {
+            for (const s of splits) { if (s.amount != null) v += s.amount; }
+          } else if (tx.amount != null) {
+            v = tx.amount;
+          }
+          if (!v || !tx.date) continue;
+          const arr = byDay[tx.date] || (byDay[tx.date] = new Array(accs.length).fill(0));
+          arr[idx[tx.accountId]] += v;
+        }
+      }
+      const days = Object.keys(byDay).sort().map(d => [d, byDay[d].map(x => Math.round(x * 100) / 100)]);
+      const g = (meta.groups || []).find(x => x.id === groupId);
+      return json({ groupId, name: g ? g.name : "", accounts: accs.map(a => ({ id: a.id, name: a.name })), days });
+    }
+
     // ── BALANCE ─────────────────────────────────────────────────────────────
     if (path === "/api/balance" && method === "GET") {
       const metaRaw = await env.ICOMPTA_KV.get("icompta:meta");

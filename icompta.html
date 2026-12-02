@@ -200,6 +200,20 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif
   border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ── Grafico andamento gruppo ── */
+.group-chart-btn { background:none; border:none; cursor:pointer; color:var(--gray4); padding:2px 6px; margin-right:4px;
+  display:inline-flex; align-items:center; border-radius:6px; }
+.group-chart-btn:hover { background:var(--blue-bg); color:var(--blue); }
+#gh-modal .modal { width: 640px; }
+.gh-chips { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
+.gh-chip { padding:5px 11px; border-radius:14px; border:1px solid var(--border-s); background:none; cursor:pointer;
+  font-size:12px; font-weight:600; color:var(--muted); }
+.gh-chip.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+.gh-read { min-height:58px; margin-bottom:6px; }
+.gh-read .gh-big { font-size:22px; font-weight:800; }
+.gh-read .gh-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+#gh-chart { width:100%; height:240px; touch-action: pan-y; user-select:none; -webkit-user-select:none; display:block; }
+.gh-note { font-size:11px; color:var(--muted); margin-top:8px; line-height:1.4; }
 /* ── Modal ── */
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4);
   display: flex; align-items: center; justify-content: center; z-index: 100; }
@@ -961,10 +975,26 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.2.8</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.0</span>
     </div>
   </div>
 </div>
+</div>
+
+<!-- Modal grafico andamento gruppo -->
+<div class="modal-overlay" id="gh-modal" style="display:none" onclick="if(event.target===this)closeGroupChart()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="gh-title">Andamento</h3>
+      <button class="modal-close" onclick="closeGroupChart()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="gh-chips" id="gh-chips"></div>
+      <div class="gh-read" id="gh-read"></div>
+      <svg id="gh-chart"></svg>
+      <div class="gh-note" id="gh-note"></div>
+    </div>
+  </div>
 </div>
 
 <!-- Modal Tx -->
@@ -1250,6 +1280,7 @@ function renderSidebar() {
     gRow.innerHTML = `
       <span class="chevron">▼</span>
       <span class="group-name">${g.name}</span>
+      ${g.id !== 'GRP-CONTI-TITOLI' ? `<button class="group-chart-btn" title="Andamento nel tempo" onclick="openGroupChart('${g.id}', event)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5 12 5.5 7.5 8.5 10 14.5 3.5"/><polyline points="10.5 3.5 14.5 3.5 14.5 7.5"/></svg></button>` : ''}
       ${gBal !== null ? `<span class="acc-balance ${balClass(gBal)}">${fmt(gBal)}</span>` : ''}
     `;
     gRow.addEventListener('click', () => toggleGroup(g.id));
@@ -1279,6 +1310,139 @@ function makeAccountRow(acc) {
   `;
   row.addEventListener('click', () => selectAccount(acc.id, acc.name));
   return row;
+}
+
+// ── Grafico andamento di un gruppo di conti (es. Attivo = InternoUno + Risparmi) ──
+var _gh = null;   // { name, accounts, pts:[{t(ms), d, tot, acc:[]}], invert, period, finalTot, pi }
+async function openGroupChart(gId, ev) {
+  if (ev) ev.stopPropagation();
+  var g = (meta.groups || []).find(function(x){ return x.id === gId; });
+  document.getElementById('gh-title').textContent = 'Andamento ' + (g ? g.name : '');
+  document.getElementById('gh-chips').innerHTML = '';
+  document.getElementById('gh-read').innerHTML = '<div class="gh-sub">Carico lo storico…</div>';
+  document.getElementById('gh-chart').innerHTML = '';
+  document.getElementById('gh-note').textContent = '';
+  document.getElementById('gh-modal').style.display = 'flex';
+  document.addEventListener('keydown', _ghKey);
+  try {
+    var data = await api('GET', '/api/balance-history?groupId=' + encodeURIComponent(gId));
+    var n = data.accounts.length, cum = new Array(n).fill(0), pts = [];
+    data.days.forEach(function(row){
+      for (var i = 0; i < n; i++) cum[i] += row[1][i];
+      var tot = 0; for (var j = 0; j < n; j++) tot += cum[j];
+      pts.push({ t: new Date(row[0] + 'T12:00:00').getTime(), d: row[0], tot: Math.round(tot*100)/100,
+                 acc: cum.map(function(x){ return Math.round(x*100)/100; }) });
+    });
+    if (!pts.length) { document.getElementById('gh-read').innerHTML = '<div class="gh-sub">Nessun movimento in questo gruppo.</div>'; return; }
+    var final = pts[pts.length - 1].tot;
+    _gh = { name: g ? g.name : '', accounts: data.accounts, pts: pts, invert: final < 0, period: '3y', finalTot: final, pi: null };
+    _ghRender();
+  } catch(e) {
+    document.getElementById('gh-read').innerHTML = '<div class="gh-sub">Errore: ' + (e.message || e) + '</div>';
+  }
+}
+function closeGroupChart() {
+  document.getElementById('gh-modal').style.display = 'none';
+  document.removeEventListener('keydown', _ghKey);
+}
+function _ghKey(e) { if (e.key === 'Escape') closeGroupChart(); }
+function ghSetPeriod(p) { if (!_gh) return; _gh.period = p; _gh.pi = null; _ghRender(); }
+function ghToggleSign() { if (!_gh) return; _gh.invert = !_gh.invert; _ghRender(); }
+
+function _ghWindow() {
+  // punti della finestra scelta, con un punto iniziale al valore che c'era all'inizio del periodo
+  var pts = _gh.pts, last = pts[pts.length - 1];
+  var now = new Date(); now.setHours(12,0,0,0);
+  var end = Math.max(now.getTime(), last.t);
+  var years = { '1y': 1, '3y': 3, '5y': 5 }[_gh.period];
+  var start = years ? new Date(now.getFullYear() - years, now.getMonth(), now.getDate(), 12).getTime() : pts[0].t;
+  var out = [], base = null;
+  for (var i = 0; i < pts.length; i++) { if (pts[i].t < start) base = pts[i]; else out.push(pts[i]); }
+  var zero = pts[0].acc.map(function(){ return 0; });
+  var first = base || { acc: zero, tot: 0 };
+  var s0 = { t: start, d: new Date(start).toISOString().slice(0,10), tot: first.tot, acc: first.acc };
+  if (!years) s0 = { t: pts[0].t, d: pts[0].d, tot: pts[0].tot, acc: pts[0].acc };
+  var res = years ? [s0].concat(out) : out.slice();
+  var tail = res[res.length - 1];
+  if (tail.t < end) res.push({ t: end, d: new Date(end).toISOString().slice(0,10), tot: tail.tot, acc: tail.acc });
+  return res;
+}
+function _ghFmtAxis(v) {
+  var a = Math.abs(v), s = v < 0 ? '-' : '';
+  if (a >= 1e6) return s + (a/1e6).toLocaleString('it-IT', {maximumFractionDigits:1}) + ' mln';
+  if (a >= 1e3) return s + Math.round(a/1e3).toLocaleString('it-IT') + ' k';
+  return s + Math.round(a);
+}
+function _ghNiceTicks(lo, hi, n) {
+  var span = hi - lo || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  var step = [1,2,2.5,5,10].map(function(m){ return m*mag; }).find(function(x){ return x >= raw; }) || raw;
+  var t = [], v = Math.ceil(lo/step)*step;
+  for (; v <= hi + 1e-9; v += step) t.push(Math.round(v*100)/100);
+  return t;
+}
+function _ghRender() {
+  var G = _gh, sgn = G.invert ? -1 : 1, win = _ghWindow();
+  var names = { '1y': '1 anno', '3y': '3 anni', '5y': '5 anni', 'all': 'Tutto' };
+  document.getElementById('gh-chips').innerHTML = ['1y','3y','5y','all'].map(function(k){
+    return '<button class="gh-chip' + (G.period === k ? ' on' : '') + '" onclick="ghSetPeriod(\'' + k + '\')">' + names[k] + '</button>';
+  }).join('') + '<button class="gh-chip" style="margin-left:auto" onclick="ghToggleSign()">Segno: ' + (G.invert ? 'invertito' : 'come in Quadra') + '</button>';
+
+  var vals = win.map(function(p){ return p.tot * sgn; });
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  var pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.05 || 1;
+  lo -= pad; hi += pad;
+  var svg = document.getElementById('gh-chart');
+  var W = svg.clientWidth || 340, H = 240, L = 46, R = 10, T = 8, B = 22;
+  var t0 = win[0].t, t1 = win[win.length-1].t, tspan = (t1 - t0) || 1;
+  function X(t){ return L + (t - t0) / tspan * (W - L - R); }
+  function Y(v){ return T + (hi - v) / (hi - lo) * (H - T - B); }
+  var h = '';
+  _ghNiceTicks(lo, hi, 4).forEach(function(v){
+    h += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="rgba(0,0,0,.08)"/>'
+       + '<text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="10" fill="#888880">'+_ghFmtAxis(v)+'</text>';
+  });
+  if (lo < 0 && hi > 0) h += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="rgba(0,0,0,.25)" stroke-dasharray="3 3"/>';
+  // asse X: etichette per anno (o mese se il periodo è breve)
+  var d0 = new Date(t0), d1 = new Date(t1), spanY = (t1 - t0) / 31557600000, labels = [];
+  if (spanY <= 1.6) { for (var d = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); d <= d1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) labels.push([d.getTime(), d.toLocaleDateString('it-IT', { month:'short' })]); var every = Math.ceil(labels.length / 6); labels = labels.filter(function(_, i){ return i % every === 0; }); }
+  else { var step = spanY > 12 ? 4 : spanY > 6 ? 2 : 1; for (var y = d0.getFullYear() + 1; y <= d1.getFullYear(); y++) if (y % step === 0 || step === 1) labels.push([new Date(y, 0, 1).getTime(), String(y)]); }
+  labels.forEach(function(l){ var x = X(l[0]); if (x > L + 12 && x < W - R - 12) h += '<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#888880">'+l[1]+'</text>'; });
+  // area + linea
+  var path = win.map(function(p, i){ return (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.tot * sgn).toFixed(1); }).join(' ');
+  var base = Y(Math.max(lo, Math.min(hi, 0)));
+  h += '<path d="'+path+' L'+X(t1).toFixed(1)+' '+base+' L'+X(t0).toFixed(1)+' '+base+' Z" fill="rgba(26,74,122,.10)"/>'
+     + '<path d="'+path+'" fill="none" stroke="#1a4a7a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+     + '<line id="gh-cur" x1="0" x2="0" y1="'+T+'" y2="'+(H-B)+'" stroke="#1a4a7a" stroke-opacity=".5" style="display:none"/>'
+     + '<circle id="gh-dot" r="4.5" fill="#1a4a7a" stroke="#fff" stroke-width="2" style="display:none"/>';
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.innerHTML = h;
+
+  function readout(p, isLast) {
+    var delta = (p.tot - win[0].tot) * sgn, good = (p.tot - win[0].tot) * (G.finalTot < 0 ? -1 : 1) >= 0;
+    var pct = (win[0].tot && G.period !== 'all') ? (delta / Math.abs(win[0].tot) * 100) : null;
+    var per = G.accounts.map(function(a, i){ return a.name + ' ' + fmt(p.acc[i] * sgn); }).join(' · ');
+    document.getElementById('gh-read').innerHTML =
+      '<div class="gh-big">' + fmt(p.tot * sgn) + '</div>'
+      + '<div class="gh-sub">' + new Date(p.t).toLocaleDateString('it-IT', { day:'numeric', month:'long', year:'numeric' }) + (isLast ? ' (oggi)' : '') + '</div>'
+      + '<div class="gh-sub" style="color:' + (good ? 'var(--green)' : 'var(--red)') + ';font-weight:700">'
+      + 'Nel periodo: ' + (delta >= 0 ? '+' : '') + fmt(delta) + (pct !== null ? ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(1).replace('.', ',') + '%)' : '') + '</div>'
+      + '<div class="gh-sub">' + per + '</div>';
+  }
+  readout(win[win.length - 1], true);
+  document.getElementById('gh-note').textContent = G.invert
+    ? 'Segno invertito rispetto alla barra laterale: in Quadra questi conti sono negativi, qui la linea sale quando accumuli di più.'
+    : 'Valori come nella barra laterale di Quadra.';
+  function move(ev) {
+    var r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W;
+    var t = t0 + (x - L) / (W - L - R) * tspan, lo2 = 0, hi2 = win.length - 1;
+    while (lo2 < hi2) { var mid = (lo2 + hi2 + 1) >> 1; if (win[mid].t <= t) lo2 = mid; else hi2 = mid - 1; }
+    var p = win[Math.max(0, Math.min(win.length - 1, lo2))];
+    var cx = X(p.t), cur = document.getElementById('gh-cur'), dot = document.getElementById('gh-dot');
+    cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); cur.style.display = '';
+    dot.setAttribute('cx', cx); dot.setAttribute('cy', Y(p.tot * sgn)); dot.style.display = '';
+    readout(p, p === win[win.length - 1]);
+  }
+  svg.onpointermove = move; svg.onpointerdown = move;
 }
 
 function toggleGroup(gId) {
