@@ -230,6 +230,9 @@
   .b.in{background:var(--in);} .b.out{background:var(--out);border-color:transparent;}
   .b .rea,.compo .ant{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--pannello);box-shadow:0 1px 3px #00000026!important;}
   :root{--chiaro:#eef1f4;}
+  /* nel menu dei messaggi non si seleziona niente: ne' faccine ne' testo sotto */
+  body.conmenu,body.conmenu *,#menuMsg,#menuMsg *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
+  #menuMsg .box.attesa{pointer-events:none;}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -296,7 +299,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 23:17";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 23:20";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -643,7 +646,8 @@ function rispondiA(id){
   const r=document.getElementById("rispA"); r.hidden=false; r.querySelector("b").textContent=m.dir==="out"?"Rispondi a te stesso":"Rispondi a "+nomeConv(SEL);
   r.querySelector("span").textContent=senzaSegni(m.testo_it||m.testo).slice(0,120); document.getElementById("bozza").focus();
 }
-function chiudiMenu(){const x=document.getElementById("menuMsg"); if(x)x.remove();}
+const togliSelezione=()=>{try{getSelection().removeAllRanges();}catch(e){}};
+function chiudiMenu(){const x=document.getElementById("menuMsg"); if(x)x.remove(); document.body.classList.remove("conmenu"); togliSelezione();}
 function menuMsg(id,el){
   const m=MSG[id]; if(!m)return; chiudiMenu();
   const mie=(m.mie||"").split(" ").filter(Boolean);
@@ -656,7 +660,12 @@ function menuMsg(id,el){
     if(b.dataset.f)reagisci(id,b.dataset.f,mie.includes(b.dataset.f));
     else if(b.dataset.a==="rispondi")rispondiA(id);
     else { try{navigator.clipboard.writeText(senzaSegni(m.testo_it||m.testo)); stato("stato","Testo copiato.");setTimeout(()=>stato("stato",""),2500);}catch(x){} } };
+  document.body.classList.add("conmenu"); togliSelezione();
   d.appendChild(box); document.body.appendChild(d);
+  // finche' il dito della pressione lunga e' giu', il menu non si tocca: altrimenti iOS «seleziona» la faccina che gli compare sotto
+  if(LUNGA){box.classList.add("attesa"); const pronto=()=>{togliSelezione(); setTimeout(()=>{box.classList.remove("attesa");togliSelezione();},60);};
+    addEventListener("touchend",pronto,{once:true,capture:true}); addEventListener("touchcancel",pronto,{once:true,capture:true}); setTimeout(()=>box.classList.remove("attesa"),2500);}
+  box.addEventListener("selectstart",e=>e.preventDefault()); box.addEventListener("contextmenu",e=>e.preventDefault());
   const q=el.getBoundingClientRect(), h=box.offsetHeight, w=box.offsetWidth;
   box.style.top=Math.max(10,Math.min(innerHeight-h-10,q.top-h-6<60?q.bottom+6:q.top-h-6))+"px";
   box.style.left=Math.max(10,Math.min(innerWidth-w-10,m.dir==="out"?q.right-w:q.left))+"px";
