@@ -1855,6 +1855,33 @@ async function chatTraduciVocali(env, t9) {
   if (stmts.length) await env.CHAT.batch(stmts);
   return stmts.length;
 }
+// ---- «Da rispondere»: l'ultima parola e' dell'ospite e non e' un semplice «ok, grazie» ----
+const SALUTO_AUTOMATICO = /^\*?grazie per aver contattato internouno/i;     // il saluto automatico di WhatsApp non e' una risposta
+const AVVISO_SISTEMA = /^(new messages (are )?set to disappear|(i )?nuovi messaggi (sono )?impostati per|automatically enabled disappearing|disappearing messages|messages (are )?no longer set|(i )?messaggi effimeri)/i;
+const PAROLE_CHIUSURA = new Set("ok okay okk va bene benissimo grazie mille perfetto thanks thank you thx very much so merci beaucoup gracias muchas danke obrigado obrigada si yes great perfect top super a te voi lei tu anche altrettanto presto buonanotte buonasera buongiorno buona giornata serata notte ciao salve arrivederci bye good night daccordo d accordo certo figurati prego vale perfecto genial de nada ricevuto fatto gentilissimo gentilissima gentile see soon later domani".split(" "));
+function soloChiusura(t) {
+  const parole = String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/\p{L}+/gu) || [];
+  if (!parole.length) return !/[?\d\[]/.test(String(t || ""));        // solo emoji o punteggiatura
+  return !String(t).includes("?") && parole.length <= 8 && parole.every(p => PAROLE_CHIUSURA.has(p));
+}
+async function chatDaRispondere(env) {
+  const da = new Date(Date.now() - 8 * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+  const q = await env.CHAT.prepare("SELECT tel, dir, ts, testo, testo_it FROM messaggi WHERE tel<>'' AND ts>=?1 ORDER BY ts DESC, id DESC LIMIT 4000").bind(da).all().catch(() => null);
+  await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_gestite (tel TEXT PRIMARY KEY, ts TEXT NOT NULL)").run().catch(() => {});
+  const g = await env.CHAT.prepare("SELECT tel, ts FROM chat_gestite").all().catch(() => null);
+  const gestite = new Map(((g && g.results) || []).map(x => [x.tel, x.ts]));
+  const chiuse = new Set(), aperte = new Map();
+  for (const m of ((q && q.results) || [])) {
+    if (chiuse.has(m.tel)) continue;
+    const t = String(m.testo || "").trim();
+    if (AVVISO_SISTEMA.test(t)) continue;
+    if (m.dir === "out") { if (!SALUTO_AUTOMATICO.test(t)) chiuse.add(m.tel); continue; }
+    if (soloChiusura(t) || (m.testo_it && soloChiusura(m.testo_it))) continue;
+    chiuse.add(m.tel);
+    if (!(gestite.get(m.tel) >= m.ts)) aperte.set(m.tel, m.ts);
+  }
+  return aperte;
+}
 const chatRifTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_rif (h TEXT PRIMARY KEY, chat TEXT NOT NULL, msg TEXT NOT NULL, mie TEXT, cita TEXT)").run().catch(() => {});
 const chatRifDi = (env, id) => env.CHAT.prepare("SELECT m.tel, m.h, r.chat, r.msg, r.mie FROM messaggi m JOIN chat_rif r ON r.h=m.h WHERE m.id=?1").bind(parseInt(id, 10) || 0).first().catch(() => null);
 const chatFormatoTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_formato (h TEXT PRIMARY KEY, testo TEXT NOT NULL)").run().catch(() => {});
@@ -4858,6 +4885,29 @@ async function searchOneAccount(env, account, q, maxResults) {
         await chatGiro(env, 1);
         return jsonRes(chatAggPub(await chatAggLeggi(env)));
       }
+      if (action === "chatGestita") {
+        // «non serve rispondere»: la chat esce da «Da rispondere» finche' l'ospite non scrive ancora
+        const t9 = chatTel(url.searchParams.get("tel") || ""), ts = (url.searchParams.get("ts") || "").slice(0, 20);
+        if (!env.CHAT || !t9 || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(ts)) return jsonRes({ error: "dati mancanti" }, 400);
+        await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_gestite (tel TEXT PRIMARY KEY, ts TEXT NOT NULL)").run();
+        await env.CHAT.prepare("INSERT INTO chat_gestite (tel,ts) VALUES (?1,?2) ON CONFLICT(tel) DO UPDATE SET ts=excluded.ts").bind(t9, ts).run();
+        await chatVersioneSegna(env);
+        return jsonRes({ esito: "ok" });
+      }
+      if (action === "chatRisposte") {
+        // report delle risposte automatiche: i nostri messaggi firmati ✨AI, con la domanda a cui rispondono
+        if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
+        const g = Math.max(1, Math.min(60, parseInt(url.searchParams.get("giorni") || "14", 10) || 14));
+        const da = new Date(Date.now() - g * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+        const q = await env.CHAT.prepare("SELECT m.id, m.tel, m.ts, m.testo, m.testo_it, COALESCE(c.nome,'') nome FROM messaggi m LEFT JOIN conversazioni c ON c.tel=m.tel WHERE m.dir='out' AND m.tel<>'' AND m.ts>=?1 AND instr(m.testo,'✨AI')>0 ORDER BY m.ts DESC, m.id DESC LIMIT 100").bind(da).all();
+        const risposte = [];
+        for (const r of ((q && q.results) || [])) {
+          const d = await env.CHAT.prepare("SELECT testo, testo_it FROM messaggi WHERE tel=?1 AND dir='in' AND ts<=?2 ORDER BY ts DESC, id DESC LIMIT 1").bind(r.tel, r.ts).first().catch(() => null);
+          const pulisci = t => senzaSegni(String(t || "").replace(/\s*✨AI\s*$/, "")).slice(0, 600);
+          risposte.push({ tel: r.tel, ts: r.ts, nome: r.nome, domanda: pulisci(d && (d.testo_it || d.testo)), risposta: pulisci(r.testo_it || r.testo) });
+        }
+        return jsonRes({ giorni: g, risposte });
+      }
       if (action === "chatStato") {
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
         return jsonRes(chatAggPub(await chatAggLeggi(env)));
@@ -5025,6 +5075,8 @@ async function searchOneAccount(env, account, q, maxResults) {
           .bind(new Date(Date.now() - 8 * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })).all().catch(() => null);
         const voci = new Map(((uv && uv.results) || []).map(x => [x.tel + "|" + x.ts, x.t]));
         for (const c of ((q && q.results) || [])) if (c.anteprima === "[vocale]") { const t = voci.get(c.tel + "|" + c.ultimo); if (t) c.anteprima = "🎤 " + t.slice(0, 160); }
+        const dr = await chatDaRispondere(env).catch(() => new Map());
+        for (const c of ((q && q.results) || [])) { const t = c.tel && dr.get(c.tel); if (t) c.da_rispondere = t; }
         return jsonRes({ giorni: g, conversazioni: (q && q.results) || [] });
       }
       if (action === "chatLeggi") {
