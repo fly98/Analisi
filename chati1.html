@@ -143,7 +143,7 @@
   <!-- colonna 1: conversazioni -->
   <section class="col lista">
     <div class="testa"><h1>ChatI1<small id="sottoLista"></small></h1>
-      <button class="ib" id="bAggElenco" title="Leggi le chat recenti da WhatsApp" onclick="aggiornaElenco()">⟳</button>
+      <button class="ib" id="bAggElenco" title="Ricarica (l'elenco si aggiorna già da solo)" onclick="caricaElenco()">⟳</button>
       <button class="ib" id="bTema" title="Tema: automatico (segue l'iPad) / chiaro / scuro" onclick="giraTema()">◐</button>
       <a class="ib" href="arrivi.html" title="Torna ad Arrivi" style="text-decoration:none;display:flex;align-items:center;justify-content:center">🏠</a>
     </div>
@@ -246,25 +246,26 @@ function quandoBreve(ts){
 }
 
 // ---------- elenco ----------
-async function caricaElenco(){
+async function caricaElenco(zitto){
   const g=document.getElementById("selGiorni").value;
-  stato("statoLista","Carico…","lavoro");
+  if(!zitto&&!CONV.length)stato("statoLista","Carico…","lavoro");
   try{
     const d=await api("action=chatElenco&giorni="+g);
     if(d.error){stato("statoLista",d.error,"ko");return;}
     CONV=d.conversazioni||[]; stato("statoLista","");
+    try{localStorage.setItem("chati1_elenco",JSON.stringify({g,c:CONV.slice(0,60)}));}catch(e){}
     if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)); if(n){ if(!n.lingua&&SEL.lingua)n.lingua=SEL.lingua; SEL=n;
       const ch=document.getElementById("lgChip"); if(ch)ch.textContent=n.lingua?`${FLAG[n.lingua]||"🌐"} ${LNG[n.lingua]||n.lingua}`:"🌐 Scegli lingua";
       const ls=document.getElementById("lgSel"); if(ls)ls.value=n.lingua||""; }}
     disegnaElenco();
   }catch(e){stato("statoLista",e.message,"ko");}
 }
-function cambiaGiorni(){caricaElenco();}
+function cambiaGiorni(){CONV=[];caricaElenco();}
 function disegnaElenco(){
   document.getElementById("contaConv").textContent=CONV.length?CONV.length+" conversazioni":"";
   const el=document.getElementById("elenco");
   if(!CONV.length){
-    el.innerHTML='<div class="vuoto">Nessuna conversazione in questo periodo.<br><br>Premi ⟳ in alto per leggere le chat recenti da WhatsApp (serve il Mac acceso, il primo giro è il più lungo, poi legge solo le novità).</div>';
+    el.innerHTML='<div class="vuoto">Nessuna conversazione in questo periodo.<br><br>I messaggi nuovi compaiono qui da soli (Mac acceso e Beeper aperto).</div>';
     return;
   }
   el.innerHTML=CONV.map(c=>{
@@ -288,24 +289,28 @@ async function apri(k){
   disegnaCompo(c);
   const w=document.getElementById("bWa");
   {const f=telCompleto(c); if(f){w.href="whatsapp://send?phone="+f; w.style.display="";} else w.style.display="none";}
-  document.getElementById("bAggChat").style.display=c.tel?"":"none";
+  document.getElementById("bAggChat").style.display="none";
   try{history.replaceState(null,"","chati1.html?"+(c.tel?"tel="+c.tel:"b="+c.booking_id));}catch(e){}
   disegnaDettagli(c);
   await caricaMessaggi(c,0);
 }
 async function caricaMessaggi(c,tentativo){
-  if(tentativo===0){stato("stato","Carico e traduco…","lavoro");}
+  const k=chiaveConv(c);
+  if(tentativo===0){ if(MEM[k]){disegnaMessaggi(MEM[k],true);stato("stato","");} else {document.getElementById("msgs").innerHTML="";stato("stato","Carico…","lavoro");} }
   const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id);
   try{
-    const d=await api("action=chat&"+q);
+    const d=await api("action=chat&veloce=1&"+q);
     if(!SEL||chiaveConv(SEL)!==chiaveConv(c))return;   // nel frattempo ne hai aperta un'altra
     if(d.error){stato("stato",d.error,"ko");return;}
     if(d.tel_completo&&!c.tel_completo){c.tel_completo=d.tel_completo;document.getElementById("titolo").textContent=nomeConv(c);disegnaElenco();disegnaDettagli(c);const w=document.getElementById("bWa");w.href="whatsapp://send?phone="+d.tel_completo;w.style.display="";}
     if(d.nome&&!c.nome){c.nome=d.nome;document.getElementById("titolo").textContent=nomeConv(c);disegnaElenco();}
-    disegnaMessaggi(d.messaggi||[]);
-    if(d.ancora_da_tradurre>0&&tentativo<5){stato("stato",`Traduco… ancora ${d.ancora_da_tradurre} messaggi`,"lavoro");setTimeout(()=>caricaMessaggi(c,tentativo+1),600);}
-    else stato("stato",d.ancora_da_tradurre?`${d.ancora_da_tradurre} messaggi ancora da tradurre: riapri tra poco.`:((d.messaggi||[]).length?"":"Nessun messaggio salvato: premi «Aggiorna questa chat»."),d.ancora_da_tradurre?"ko":"");
-  }catch(e){stato("stato",e.message,"ko");}
+    const ms=d.messaggi||[], firma=JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni]));
+    const cambiata=tentativo===0||FIRMA[k]!==firma; FIRMA[k]=firma; MEM[k]=ms;
+    if(cambiata)disegnaMessaggi(ms,tentativo===0);
+    if(!OCCUPATO)stato("stato",ms.length?"":"Nessun messaggio salvato.");
+    if(d.ancora_da_tradurre>0&&!TRAD[k]){ TRAD[k]=true;
+      api("action=chatTraduci&"+q).then(r=>{TRAD[k]=false; if(r&&r.tradotti&&SEL&&chiaveConv(SEL)===k)caricaMessaggi(c,1);}).catch(()=>{setTimeout(()=>TRAD[k]=false,15000);}); }
+  }catch(e){if(tentativo===0)stato("stato",e.message,"ko");}
 }
 function bolla(m){
   const trad=m.testo_it&&m.testo_it.trim()&&m.lingua&&m.lingua!=="it";
@@ -320,7 +325,8 @@ function bolla(m){
     ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
     <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span></div></div>`;
 }
-function disegnaMessaggi(ms){
+const MEM={},FIRMA={},TRAD={};
+function disegnaMessaggi(ms,inFondo){
   let h="",ult="";
   for(const m of ms){
     const g=(m.ts||"").slice(0,10);
@@ -328,8 +334,9 @@ function disegnaMessaggi(ms){
     h+=bolla(m);
   }
   const box=document.getElementById("msgs");
-  box.innerHTML=h||'<div class="vuoto">Nessun messaggio salvato per questa conversazione.<br>Premi «Aggiorna questa chat» per leggerlo da WhatsApp.</div>';
-  box.scrollTop=box.scrollHeight;
+  const giu=inFondo||box.scrollHeight-box.scrollTop-box.clientHeight<80, dove=box.scrollTop;
+  box.innerHTML=h||'<div class="vuoto">Nessun messaggio salvato per questa conversazione.</div>';
+  box.scrollTop=giu?box.scrollHeight:dove;
 }
 
 // ---------- scheda prenotazione (da Arrivi, solo lettura) ----------
@@ -415,14 +422,14 @@ async function inviaDiretto(){
   try{
     stato("stato","Traduco…","lavoro");
     const tr=await traduciTesto(c,testo);
-    stato("stato","Invio a "+nomeConv(c)+" ("+telMostra(c)+") da WhatsApp sul Mac… circa 40 secondi, non chiudere la pagina.","lavoro");
+    stato("stato","Invio a "+nomeConv(c)+" ("+telMostra(c)+")…","lavoro");
     const d=await api("action=chatInvia&conferma=1&tel="+encodeURIComponent(c.tel)+"&numero="+encodeURIComponent(telCompleto(c))+"&lingua="+encodeURIComponent(c.lingua)
       +"&it="+encodeURIComponent(testo)+"&testo="+encodeURIComponent(tr));
     if(!["messaggio_inviato","messaggio_inviato_non_confermato"].includes(d.esito))
-      throw new Error((d.errore||d.error||d.esito||"invio non riuscito")+" — prima di riprovare premi «Aggiorna questa chat» e guarda se è partito");
+      throw new Error((d.errore||d.error||d.esito||"invio non riuscito")+" — prima di riprovare guarda nella chat se è partito");
     azzeraBozza();
-    stato("stato",d.esito==="messaggio_inviato"?"Inviato ✓ — leggo la chat…":"Inviato (WhatsApp non l'ha ancora confermato) — leggo la chat…","lavoro");
-    await aggiornaChat();
+    stato("stato",d.esito==="messaggio_inviato"?"Inviato ✓":"Inviato (non ancora confermato)","");
+    setTimeout(()=>caricaMessaggi(c,1),1500); setTimeout(()=>caricaMessaggi(c,1),4000);
   }catch(e){stato("stato",e.message,"ko");}
   OCCUPATO=false; b.disabled=false; b.textContent="Invia";
 }
@@ -529,21 +536,26 @@ async function chiudiAgg(s){
   if(SEL){const k=chiaveConv(SEL);const c=CONV.find(x=>chiaveConv(x)===k); if(c)await caricaMessaggi(c,0);}
 }
 
-(async function avvio(){
-  await caricaElenco();
-  caricaPrenotazioni();   // in parallelo: non blocca l'elenco
-  // se un aggiornamento e' in corso sul server (anche partito da solo) lo seguo; se e' finito mentre ero via, mostro com'e' andato
+// ---------- sempre aggiornata: il Mac manda i messaggi al server, qui si guarda se c'e' qualcosa di nuovo ----------
+let VERS=null, GUARDO=false;
+async function guarda(){
+  if(GUARDO||document.hidden)return; GUARDO=true;
   try{
-    const s=await api("action=chatStato");
-    if(s&&s.stato==="in_corso")seguiAgg();
-    else{
-      if(s&&s.riassunto&&s.fine&&Date.now()-s.fine<12*3600000){
-        let visto=""; try{visto=localStorage.getItem("chati1_agg_visto")||"";}catch(e){}
-        if(visto!==String(s.t0)) await chiudiAgg(s);
-      }
-      traduciElenco(false);
-    }
-  }catch(e){ traduciElenco(false); }
+    const r=await api("action=chatVersione");
+    if(r&&r.v!==undefined&&r.v!==VERS){ const prima=VERS; VERS=r.v;
+      if(prima!==null){ await caricaElenco(true); if(SEL){const c=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL))||SEL; await caricaMessaggi(c,1);} } }
+  }catch(e){}
+  GUARDO=false;
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)guarda();});
+
+(async function avvio(){
+  try{const m=JSON.parse(localStorage.getItem("chati1_elenco")||"null"); if(m&&m.g===document.getElementById("selGiorni").value){CONV=m.c||[];disegnaElenco();}}catch(e){}
+  await guarda();
+  await caricaElenco(true);
+  setInterval(guarda,3000);
+  caricaPrenotazioni();   // in parallelo: non blocca l'elenco
+  traduciElenco(false);
   // chat salvate ma mai aperte: le traduce subito, cosi' anche le anteprime sono in italiano
   const t=P.get("tel"), b=P.get("b");
   if(t||b){
