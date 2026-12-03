@@ -1864,6 +1864,8 @@ function soloChiusura(t) {
   if (!parole.length) return !/[?\d\[]/.test(String(t || ""));        // solo emoji o punteggiatura
   return !String(t).includes("?") && parole.length <= 8 && parole.every(p => PAROLE_CHIUSURA.has(p));
 }
+// avviso di chiamata in arrivo: se non risulta persa, vi siete parlati e la domanda e' chiusa
+const CHIAMATA_ARRIVO = /^(incoming (voice |video )?call\. use the whatsapp app|chiamata (vocale |video )?in arrivo\. usa l.app)/i;
 async function chatDaRispondere(env) {
   const da = new Date(Date.now() - 8 * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
   const q = await env.CHAT.prepare("SELECT tel, dir, ts, testo, testo_it FROM messaggi WHERE tel<>'' AND ts>=?1 ORDER BY ts DESC, id DESC LIMIT 4000").bind(da).all().catch(() => null);
@@ -1876,6 +1878,7 @@ async function chatDaRispondere(env) {
     const t = String(m.testo || "").trim();
     if (AVVISO_SISTEMA.test(t)) continue;
     if (m.dir === "out") { if (!SALUTO_AUTOMATICO.test(t)) chiuse.add(m.tel); continue; }
+    if (CHIAMATA_ARRIVO.test(t)) { chiuse.add(m.tel); continue; }
     if (soloChiusura(t) || (m.testo_it && soloChiusura(m.testo_it))) continue;
     chiuse.add(m.tel);
     if (!(gestite.get(m.tel) >= m.ts)) aperte.set(m.tel, m.ts);
