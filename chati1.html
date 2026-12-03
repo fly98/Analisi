@@ -164,7 +164,7 @@
   .pbox .tax.warn{filter:none;color:#c45a3a;border-color:#c45a3a;background:#fdf0ec;}
   .spt{font-size:12px;font-weight:800;letter-spacing:-3px;padding-right:3px;margin-left:2px;color:var(--muted);cursor:pointer;}
   .spt.letto{color:#1d9bf0;} .spt.errore{color:#c0392b;letter-spacing:0;}
-  #bNotif{opacity:.45;} #bNotif.accesa{opacity:1;}
+  
   .av.pr{border-radius:12px;}
   .av.pr.lm{background-color:#fff!important;color:#1d1d1f;border:2px solid #d9d9de;}
   .cam{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 3px;margin-right:5px;border-radius:5px;font-size:11px;font-weight:800;color:#fff;background:#5c6b52;vertical-align:middle;line-height:1;}
@@ -217,8 +217,8 @@
   <section class="col lista">
     <div class="testa"><h1>ChatI1<small id="sottoLista"></small></h1>
       <button id="bAggElenco" hidden></button>
-      <button class="ib" id="bNotif" style="margin-left:auto" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
-      <button class="ib" id="bTema" title="Tema chiaro o scuro" onclick="giraTema()">☀︎</button>
+      <button class="ib" id="bNotif" style="margin-left:auto;display:none" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
+      <button class="ib" id="bTema" style="margin-left:auto" title="Tema chiaro o scuro" onclick="giraTema()">☀︎</button>
     </div>
     <div class="barra-lista">Ultimi
       <select id="selGiorni" onchange="cambiaGiorni()"><option value="1">1 giorno</option><option value="3" selected>3 giorni</option><option value="7">7 giorni</option><option value="30">30 giorni</option><option value="0">tutte</option></select>
@@ -256,7 +256,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 22:15";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 22:52";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -483,7 +483,9 @@ function misure(){
 }
 // ---------- notifiche (prova): iPad e iPhone da iOS 18.4, app aggiunta alla schermata Home ----------
 let CHIAVE_PUSH="";
-function campanella(attiva){const b=document.getElementById("bNotif"); if(b){b.classList.toggle("accesa",attiva); b.title=attiva?"Notifiche attive su questo dispositivo (tocca per una prova)":"Notifiche spente: tocca per attivarle";}}
+// la campanella compare SOLO dove le notifiche si possono avere ma non sono attive: attivate, sparisce
+function campanella(attiva){const b=document.getElementById("bNotif"); if(!b)return; b.style.display=attiva?"none":""; b.title="Attiva le notifiche su questo dispositivo";
+  const t=document.getElementById("bTema"); if(t)t.style.marginLeft=attiva?"auto":"0";}
 const parametri=j=>"endpoint="+encodeURIComponent(j.endpoint)+"&p256dh="+encodeURIComponent(j.keys.p256dh)+"&auth="+encodeURIComponent(j.keys.auth);
 async function preparaNotifiche(){
   if(!window.pushManager)return;
