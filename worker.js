@@ -1337,6 +1337,7 @@ async function runAutoSend(env, testMode) {
 const TASSA_FONTI = /booking|expedia/i;
 const MAC_TASSA_URL = "https://mac.xast.it/amenitiz-tassa";
 const MAC_WA_URL = "https://mac.xast.it/whatsapp-messaggi";
+const MAC_MEDIA_URL = "https://mac.xast.it/whatsapp-media";
 const MAC_WA_RECENTI_URL = "https://mac.xast.it/whatsapp-recenti";
 
 function domaniRoma() {
@@ -1726,6 +1727,7 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
   const stmts = [];
   const insFlag = [];     // true = riga di INSERT (solo quelle contano come messaggi nuovi)
   const presenti = [];    // impronte dei messaggi di questa lettura: non vanno mai cancellate dalla pulizia
+  const allegati = [];    // foto, vocali ecc.: qui solo il riferimento, il file resta sul Mac
   const pulizie = [];     // copie vecchie (lettore WhatsApp Web) dei messaggi ora letti completi da Beeper
   for (const m of messaggi) {
     const testo = String(m.testo || "").trim();
@@ -1741,6 +1743,7 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
     visti[base] = (visti[base] || 0) + 1;   // due "ok" identici nello stesso minuto restano due
     const h = await chatHash(base + "|" + visti[base]);
     presenti.push(h);
+    if (m.media && /^(local)?mxc:\/\//.test(String(m.media.url || ""))) allegati.push({ h, m: m.media });
     if (m.fonte === "beeper" && canale === "whatsapp" && t9) pulizie.push({ h, dir, ts, testo: testo.slice(0, 4000) });
     const risposta = m.risposta ? 1 : 0, reazioni = String(m.reazioni || "").slice(0, 40);
     stmts.push(env.CHAT.prepare(
@@ -1760,6 +1763,13 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
     if (risposta && t9) {
       stmts.push(env.CHAT.prepare("DELETE FROM messaggi WHERE tel=?1 AND dir=?2 AND ts=?3 AND h<>?4 AND length(testo)>length(?5) AND substr(testo, -length(?5)) = ?5")
         .bind(t9, dir, ts, h, testo.slice(0, 4000))); insFlag.push(false);
+    }
+  }
+  if (allegati.length) {
+    await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_media (h TEXT PRIMARY KEY, url TEXT NOT NULL, tipo TEXT, mime TEXT, nome TEXT)").run();
+    for (const x of allegati) {
+      stmts.push(env.CHAT.prepare("INSERT OR REPLACE INTO chat_media (h,url,tipo,mime,nome) VALUES (?1,?2,?3,?4,?5)")
+        .bind(x.h, String(x.m.url).slice(0, 600), String(x.m.tipo || "file").slice(0, 10), String(x.m.mime || "").slice(0, 80), String(x.m.nome || "").slice(0, 120))); insFlag.push(false);
     }
   }
   const elencoPresenti = JSON.stringify(presenti);
@@ -4614,6 +4624,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         ).bind(t9, bid).first();
         const cv = t9 ? await env.CHAT.prepare("SELECT nome FROM conversazioni WHERE tel=?1").bind(t9).first().catch(() => null) : null;
         const cc = t9 ? await env.CHAT.prepare("SELECT completo FROM contatti WHERE tel=?1").bind(t9).first().catch(() => null) : null;
+        const md = await env.CHAT.prepare("SELECT m.id, x.tipo, x.nome FROM messaggi m JOIN chat_media x ON x.h=m.h WHERE ((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))")
+          .bind(t9, bid).all().catch(() => null);
+        const perId = new Map(((md && md.results) || []).map(x => [x.id, x]));
+        for (const m of ((q && q.results) || [])) { const x = perId.get(m.id); if (x) { m.media = x.tipo; m.media_nome = x.nome; } }
         return jsonRes({ bookingId: bid, tel: t9, tel_completo: (cc && cc.completo) || "", nome: (cv && cv.nome) || "", tradotti, ancora_da_tradurre: (da_tradurre && da_tradurre.n) || 0,
                          messaggi: (q && q.results) || [] });
       }
@@ -4664,6 +4678,26 @@ async function searchOneAccount(env, account, q, maxResults) {
           if (tradotti) await chatVersioneSegna(env);
         })());
         return jsonRes({ esito: "ok", nuovi });
+      }
+      if (action === "chatMedia") {
+        // foto, vocali, allegati: si prendono dal Mac al momento; qui non resta niente
+        const x = env.CHAT ? await env.CHAT.prepare("SELECT x.url, x.mime, x.nome FROM messaggi m JOIN chat_media x ON x.h=m.h WHERE m.id=?1")
+          .bind(parseInt(url.searchParams.get("id") || "0", 10) || 0).first().catch(() => null) : null;
+        if (!x) return jsonRes({ error: "allegato non trovato" }, 404);
+        const r = await fetch(`${MAC_MEDIA_URL}?url=${encodeURIComponent(x.url)}`, { headers: { "X-Trigger-Key": env.TRIGGER_KEY || "" }, signal: AbortSignal.timeout(120000) }).catch(() => null);
+        if (!r || !r.ok) return jsonRes({ error: "il Mac non ha consegnato l'allegato (acceso? Beeper aperto?)" }, 502);
+        const dati = await r.arrayBuffer(), tot = dati.byteLength;
+        const sicuro = /^(image\/(jpeg|png|gif|webp)|audio\/|video\/|application\/pdf)/.test(x.mime || "");
+        const h = { ...CORS, "Content-Type": sicuro ? x.mime : "application/octet-stream", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff",
+                    "Content-Disposition": `${sicuro ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(x.nome || "allegato")}` };
+        // iPhone e iPad chiedono audio e video a pezzi
+        const rg = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
+        if (rg && (rg[1] || rg[2])) {
+          const da = rg[1] ? +rg[1] : Math.max(0, tot - +rg[2]), a = rg[1] && rg[2] ? Math.min(+rg[2], tot - 1) : tot - 1;
+          if (da > a || da >= tot) return new Response(null, { status: 416, headers: { ...h, "Content-Range": `bytes */${tot}` } });
+          return new Response(dati.slice(da, a + 1), { status: 206, headers: { ...h, "Content-Range": `bytes ${da}-${a}/${tot}` } });
+        }
+        return new Response(dati, { status: 200, headers: h });
       }
       if (action === "chatVersione") {
         // una riga sola: l'app la chiede ogni pochi secondi e ricarica solo se e' cambiata
