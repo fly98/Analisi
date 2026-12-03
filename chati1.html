@@ -186,7 +186,8 @@
   <section class="col lista">
     <div class="testa"><h1>ChatI1<small id="sottoLista"></small></h1>
       <button id="bAggElenco" hidden></button>
-      <button class="ib" id="bTema" style="margin-left:auto" title="Tema chiaro o scuro" onclick="giraTema()">☀︎</button>
+      <button class="ib" id="bNotif" style="margin-left:auto" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
+      <button class="ib" id="bTema" title="Tema chiaro o scuro" onclick="giraTema()">☀︎</button>
     </div>
     <div class="barra-lista">Ultimi
       <select id="selGiorni" onchange="cambiaGiorni()"><option value="1">1 giorno</option><option value="3" selected>3 giorni</option><option value="7">7 giorni</option><option value="30">30 giorni</option><option value="0">tutte</option></select>
@@ -224,7 +225,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 20:39";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 20:45";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -415,6 +416,30 @@ function misure(){
   d.textContent=["MISURE (tocca per chiudere)","pagina: "+innerWidth+" × "+innerHeight,"larghezza app: "+Math.round(document.querySelector(".app").getBoundingClientRect().width),
     "schermo: "+screen.width+" × "+screen.height,"margini riservati  alto "+i[0]+" · destra "+i[1]+" · basso "+i[2]+" · sinistra "+i[3],(app?"aperta come app":"aperta nel browser")+" · sistema "+sistema.replace("_",".")].join("\n");
   document.body.appendChild(d);
+}
+// ---------- notifiche (prova): iPad e iPhone da iOS 18.4, app aggiunta alla schermata Home ----------
+let CHIAVE_PUSH="";
+async function preparaNotifiche(){ if(!window.pushManager)return; try{const d=await api("action=chatPushChiave"); CHIAVE_PUSH=d.chiave||"";}catch(e){} }
+const byteDa=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+async function notifiche(){
+  const dillo=(t,c)=>stato("statoLista",t,c);
+  const app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(!window.pushManager){dillo(app?"Questo dispositivo non supporta ancora queste notifiche (serve iOS o iPadOS 18.4 o successivo).":"Apri ChatI1 dall'icona sulla schermata Home, poi tocca di nuovo la campanella.","ko");return;}
+  if(!CHIAVE_PUSH){dillo("Un attimo e tocca di nuovo la campanella…","lavoro");preparaNotifiche();return;}
+  try{
+    // il permesso va chiesto subito, durante il tocco
+    const s=await window.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:byteDa(CHIAVE_PUSH)});
+    const j=s.toJSON(); dillo("Mando la notifica di prova…","lavoro");
+    const q="endpoint="+encodeURIComponent(j.endpoint);
+    let d=await api("action=chatPushIscrivi&"+q+"&p256dh="+encodeURIComponent(j.keys.p256dh)+"&auth="+encodeURIComponent(j.keys.auth));
+    if(d.esito!=="ok")throw new Error(d.error||"iscrizione non riuscita");
+    d=await api("action=chatPushProva&"+q);
+    if(d.esito!=="inviata")throw new Error(d.errore||d.error||"invio non riuscito");
+    dillo("Notifica di prova inviata: deve comparire entro pochi secondi.","");
+    setTimeout(()=>stato("statoLista",""),15000);
+  }catch(e){
+    dillo(e&&e.name==="NotAllowedError"?"Permesso negato: abilita le notifiche di ChatI1 in Impostazioni → Notifiche.":"Notifiche non attivate: "+e.message,"ko");
+  }
 }
 function avvisoDi(...testi){for(const t of testi){const x=String(t||"").trim(); for(const [re,f] of AVVISI)if(re.test(x))return f(x);}return"";}
 function bolla(m){
@@ -721,6 +746,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){guarda();
 setInterval(controllaVersione,300000);
 document.getElementById("sottoLista").textContent="agg. "+VERSIONE;
 document.getElementById("sottoLista").onclick=misure;
+preparaNotifiche();
 controllaVersione();
 
 (async function avvio(){
