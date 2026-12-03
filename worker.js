@@ -1820,9 +1820,20 @@ async function chatAvvisa(env, a) {
     righe.push(s === "[immagine]" ? "📷 Foto" : s === "[vocale]" ? "🎤 Vocale" : s === "[video]" ? "🎬 Video" : s === "[allegato]" ? "📎 Allegato" : s);
   }
   const tot = await env.CHAT.prepare("SELECT COALESCE(SUM(n),0) n FROM chat_nonletti").first().catch(() => null);
-  await pushManda(env, { title: String(a.titolo || "Nuovo messaggio").slice(0, 80), body: righe.join("\n").slice(0, 240),
+  await pushManda(env, { title: String(a.titolo || "Nuovo messaggio").slice(0, 80), body: [await chatRigaPrenotazione(env, a.prenotazione), righe.join("\n").slice(0, 240)].filter(Boolean).join("\n"),
     navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + a.t9, app_badge: String((tot && tot.n) || 1) });
   await env.CHAT.prepare("DELETE FROM push_avvisati WHERE quando<?1").bind(Date.now() - 7 * 86400000).run().catch(() => {});
+}
+
+// prima riga della notifica: la prenotazione (la compone il Mac) piu' l'orario di arrivo, se non e' ancora arrivato
+async function chatRigaPrenotazione(env, p) {
+  if (!p || !p.riga) return "";
+  let riga = String(p.riga).slice(0, 120);
+  if (/arriva (oggi|domani|tra)/.test(riga) && /^\d{4}-\d{2}-\d{2}$/.test(p.arrivo || "") && env.ARRIVI_KV) {
+    const ora = await env.ARRIVI_KV.get(`orario_${p.arrivo}_${String(p.id || "").replace(/\D/g, "")}`).catch(() => "");
+    if (ora) riga += " · 🕐 " + String(ora).slice(0, 20);
+  }
+  return riga;
 }
 
 async function chatNonLettiSegna(env, t9, n) {
@@ -4781,7 +4792,7 @@ async function searchOneAccount(env, account, q, maxResults) {
           const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(-300) });
           nuovi += sv.nuovi; daTradurre.push(t9);
           if (c.non_letti !== undefined) await chatNonLettiSegna(env, t9, c.non_letti);
-          if (Array.isArray(c.da_avvisare) && c.da_avvisare.length) avvisi.push({ t9, titolo: c.titolo || c.nome, messaggi: c.da_avvisare.slice(-3) });
+          if (Array.isArray(c.da_avvisare) && c.da_avvisare.length) avvisi.push({ t9, titolo: c.titolo || c.nome, prenotazione: c.prenotazione, messaggi: c.da_avvisare.slice(-3) });
           const sn = chatStmtNome(env, c.tel, c.nome), sc = chatStmtContatto(env, c.tel); if (sn) nomi.push(sn); if (sc) nomi.push(sc);
         }
         if (nomi.length) await env.CHAT.batch(nomi).catch(() => {});
@@ -4841,7 +4852,9 @@ async function searchOneAccount(env, account, q, maxResults) {
       if (action === "chatPushProva") {
         const endpoint = url.searchParams.get("endpoint") || "";     // vuoto = tutti i dispositivi iscritti
         if (!env.CHAT || (endpoint && !pushIndirizzoValido(endpoint))) return jsonRes({ error: "dispositivo non valido" }, 400);
-        const esiti = await pushManda(env, { title: "ChatI1 · prova", body: "Se leggi questo, le notifiche funzionano 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }, endpoint);
+        const esempio = chatTel(url.searchParams.get("esempio") || "");      // esempio di notifica vera, che apre la chat indicata
+        const esiti = await pushManda(env, esempio ? { title: "Robert Mikkelstrup (esempio)", body: "🛏 Verde · 3–6 dic · arriva oggi · 🕐 22:00\nPossiamo arrivare verso le 23? Grazie!", navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + esempio }
+          : { title: "ChatI1 · prova", body: "Se leggi questo, le notifiche funzionano 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }, endpoint);
         const ok = esiti.length && esiti.every(e => e.stato >= 200 && e.stato < 300);
         return jsonRes({ dispositivi: esiti.length, riusciti: esiti.filter(e => e.stato >= 200 && e.stato < 300).length, esito: ok ? "inviata" : "errore", errore: ok ? "" : (esiti.length ? "il server di Apple ha risposto " + esiti[0].stato + " " + esiti[0].dettaglio : "dispositivo non iscritto") }, ok ? 200 : 502);
       }
