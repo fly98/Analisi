@@ -1918,7 +1918,11 @@ async function pushManda(env, avviso, soloEndpoint) {
   const esiti = [];
   for (const isc of ((q && q.results) || [])) {
     try {
-      const corpo = await pushCifra(isc, testoByte(JSON.stringify({ web_push: 8030, notification: avviso })));
+      // il numerino sull'icona va ACCANTO alla notifica, non dentro, ed e' un numero (0 lo toglie)
+      const { app_badge, ...notifica } = avviso;
+      const messaggio = { web_push: 8030, notification: notifica };
+      if (app_badge !== undefined) messaggio.app_badge = Math.max(0, parseInt(app_badge, 10) || 0);
+      const corpo = await pushCifra(isc, testoByte(JSON.stringify(messaggio)));
       const r = await fetch(isc.endpoint, { method: "POST", body: corpo, signal: AbortSignal.timeout(20000),
         headers: { Authorization: await pushFirma(vapid, isc.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "3600", Urgency: "high" } });
       if (r.status === 404 || r.status === 410) await env.CHAT.prepare("DELETE FROM push_iscritti WHERE endpoint=?1").bind(isc.endpoint).run();
@@ -4890,8 +4894,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         // l'esempio puo' usare i dati di una prenotazione vera (li passa chi prova); l'orario si aggiunge come nelle notifiche vere
         const riga = url.searchParams.get("riga") ? await chatRigaPrenotazione(env, { riga: url.searchParams.get("riga"), arrivo: url.searchParams.get("arrivo"), id: url.searchParams.get("pren") }) : "🟢 Verde · 3–6 dic · arriva oggi · 🕐 22:00";
         const titolo = (url.searchParams.get("titolo") || "Robert Mikkelstrup (esempio)").slice(0, 80);
-        const esiti = await pushManda(env, esempio ? { title: titolo, body: riga + "\n" + (url.searchParams.get("corpo") || "Possiamo arrivare verso le 23? Grazie!").slice(0, 240), navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + esempio }
-          : { title: "ChatI1 · prova", body: "Se leggi questo, le notifiche funzionano 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }, endpoint);
+        const quante = await env.CHAT.prepare("SELECT COUNT(*) n FROM chat_nonletti WHERE n>0").first().catch(() => null);
+        const conNumero = a => Object.assign(a, { app_badge: (quante && quante.n) || 0 });
+        const esiti = await pushManda(env, conNumero(esempio ? { title: titolo, body: riga + "\n" + (url.searchParams.get("corpo") || "Possiamo arrivare verso le 23? Grazie!").slice(0, 240), navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + esempio }
+          : { title: "ChatI1 · prova", body: "Se leggi questo, le notifiche funzionano 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }), endpoint);
         const ok = esiti.length && esiti.every(e => e.stato >= 200 && e.stato < 300);
         return jsonRes({ dispositivi: esiti.length, riusciti: esiti.filter(e => e.stato >= 200 && e.stato < 300).length, esito: ok ? "inviata" : "errore", errore: ok ? "" : (esiti.length ? "il server di Apple ha risposto " + esiti[0].stato + " " + esiti[0].dettaglio : "dispositivo non iscritto") }, ok ? 200 : 502);
       }
