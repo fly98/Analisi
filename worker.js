@@ -1795,6 +1795,73 @@ async function chatNonLettiSegna(env, t9, n) {
   try { await q(); }
   catch (e) { await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_nonletti (tel TEXT PRIMARY KEY, n INTEGER NOT NULL)").run().catch(() => {}); await q().catch(() => {}); }
 }
+// ====== NOTIFICHE sulle app web (03/12/2026): "Declarative Web Push" di Apple, senza service worker ======
+// Il testo viaggia cifrato (RFC 8291) e firmato con una nostra chiave (VAPID), creata una volta e tenuta in D1.
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const daB64u = s => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const unisciByte = (...p) => { const r = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of p) { r.set(x, i); i += x.length; } return r; };
+const testoByte = s => new TextEncoder().encode(s);
+async function pushTabelle(env) {
+  await env.CHAT.batch([
+    env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_vapid (id INTEGER PRIMARY KEY, jwk TEXT NOT NULL, pubblica TEXT NOT NULL)"),
+    env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_iscritti (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, creato INTEGER NOT NULL)")
+  ]);
+}
+async function pushVapid(env) {
+  await pushTabelle(env);
+  let r = await env.CHAT.prepare("SELECT jwk, pubblica FROM push_vapid WHERE id=1").first();
+  if (!r) {
+    const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    await env.CHAT.prepare("INSERT OR IGNORE INTO push_vapid (id,jwk,pubblica) VALUES (1,?1,?2)")
+      .bind(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)), b64u(await crypto.subtle.exportKey("raw", k.publicKey))).run();
+    r = await env.CHAT.prepare("SELECT jwk, pubblica FROM push_vapid WHERE id=1").first();
+  }
+  return r;
+}
+// si scrive solo ai server di notifiche veri: mai a un indirizzo qualsiasi arrivato da fuori
+function pushIndirizzoValido(u) {
+  try { const x = new URL(u); return x.protocol === "https:" && /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com)$/.test(x.hostname); } catch (e) { return false; }
+}
+async function pushCifra(isc, chiaro) {
+  const destPub = daB64u(isc.p256dh), segretoAuth = daB64u(isc.auth);
+  const mie = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const miaPub = new Uint8Array(await crypto.subtle.exportKey("raw", mie.publicKey));
+  const loro = await crypto.subtle.importKey("raw", destPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const comune = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: loro }, mie.privateKey, 256));
+  const hkdf = async (ikm, salt, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info },
+    await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]), n * 8));
+  const ikm = await hkdf(comune, segretoAuth, unisciByte(testoByte("WebPush: info\0"), destPub, miaPub), 32);
+  const sale = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(ikm, sale, testoByte("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(ikm, sale, testoByte("Content-Encoding: nonce\0"), 12);
+  const chiave = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const cifrato = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, chiave, unisciByte(chiaro, new Uint8Array([2]))));
+  return unisciByte(sale, new Uint8Array([0, 0, 16, 0]), new Uint8Array([miaPub.length]), miaPub, cifrato);
+}
+async function pushFirma(vapid, endpoint) {
+  const testa = b64u(testoByte(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const corpo = b64u(testoByte(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://interno1.it" })));
+  const k = await crypto.subtle.importKey("jwk", JSON.parse(vapid.jwk), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const f = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, testoByte(testa + "." + corpo));
+  return `vapid t=${testa}.${corpo}.${b64u(f)}, k=${vapid.pubblica}`;
+}
+// manda a tutti i dispositivi iscritti (o a uno solo). Chi non esiste piu' viene tolto.
+async function pushManda(env, avviso, soloEndpoint) {
+  const vapid = await pushVapid(env);
+  const q = await env.CHAT.prepare("SELECT endpoint,p256dh,auth FROM push_iscritti WHERE (?1='' OR endpoint=?1)").bind(soloEndpoint || "").all();
+  const esiti = [];
+  for (const isc of ((q && q.results) || [])) {
+    try {
+      const corpo = await pushCifra(isc, testoByte(JSON.stringify({ web_push: 8030, notification: avviso })));
+      const r = await fetch(isc.endpoint, { method: "POST", body: corpo, signal: AbortSignal.timeout(20000),
+        headers: { Authorization: await pushFirma(vapid, isc.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "3600", Urgency: "high" } });
+      if (r.status === 404 || r.status === 410) await env.CHAT.prepare("DELETE FROM push_iscritti WHERE endpoint=?1").bind(isc.endpoint).run();
+      esiti.push({ stato: r.status, dettaglio: r.ok ? "" : (await r.text()).slice(0, 200) });
+    } catch (e) { esiti.push({ stato: 0, dettaglio: String(e && e.message || e).slice(0, 200) }); }
+  }
+  return esiti;
+}
+
 async function chatVersioneSegna(env) {
   const q = () => env.CHAT.prepare("INSERT INTO chat_versione (id,v) VALUES (1,?1) ON CONFLICT(id) DO UPDATE SET v=excluded.v").bind(Date.now()).run();
   try { await q(); }
@@ -4716,6 +4783,25 @@ async function searchOneAccount(env, account, q, maxResults) {
         if (j.esito !== "letta") return jsonRes({ esito: j.esito || "errore", errore: j.errore || "il Mac non ha risposto" }, 502);
         await chatNonLettiSegna(env, t9, 0); await chatVersioneSegna(env);
         return jsonRes({ esito: "letta" });
+      }
+      if (action === "chatPushChiave") {
+        if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
+        return jsonRes({ chiave: (await pushVapid(env)).pubblica });
+      }
+      if (action === "chatPushIscrivi") {
+        const endpoint = url.searchParams.get("endpoint") || "", p256dh = url.searchParams.get("p256dh") || "", auth = url.searchParams.get("auth") || "";
+        if (!env.CHAT || !pushIndirizzoValido(endpoint) || !/^[\w-]{80,100}$/.test(p256dh) || !/^[\w-]{16,40}$/.test(auth)) return jsonRes({ error: "iscrizione non valida" }, 400);
+        await pushTabelle(env);
+        await env.CHAT.prepare("INSERT INTO push_iscritti (endpoint,p256dh,auth,creato) VALUES (?1,?2,?3,?4) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth")
+          .bind(endpoint.slice(0, 800), p256dh, auth, Date.now()).run();
+        return jsonRes({ esito: "ok" });
+      }
+      if (action === "chatPushProva") {
+        const endpoint = url.searchParams.get("endpoint") || "";
+        if (!env.CHAT || !pushIndirizzoValido(endpoint)) return jsonRes({ error: "dispositivo non valido" }, 400);
+        const esiti = await pushManda(env, { title: "ChatI1 · prova", body: "Se leggi questo, le notifiche funzionano 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }, endpoint);
+        const ok = esiti.length && esiti.every(e => e.stato >= 200 && e.stato < 300);
+        return jsonRes({ esito: ok ? "inviata" : "errore", errore: ok ? "" : (esiti.length ? "il server di Apple ha risposto " + esiti[0].stato + " " + esiti[0].dettaglio : "dispositivo non iscritto") }, ok ? 200 : 502);
       }
       if (action === "chatVersione") {
         // una riga sola: l'app la chiede ogni pochi secondi e ricarica solo se e' cambiata
