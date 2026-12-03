@@ -233,7 +233,7 @@
   /* iPad: il sistema sfuma cio' che sta subito sotto l'ora e la batteria; la testata scende di quanto basta per starne fuori.
      Dove non c'e' un margine in alto (computer, iPhone a barra laterale) non cambia niente. */
   /* qui il margine di sistema risulta zero ma la sfumatura c'e' lo stesso: spazio fisso, solo sull'iPad aperto come app */
-  html.ipad-app .testa{padding-top:calc(36px + env(safe-area-inset-top));}
+  html.ipad-app .testa{padding-top:calc(26px + env(safe-area-inset-top));}
   /* nel menu dei messaggi non si seleziona niente: ne' faccine ne' testo sotto */
   body.conmenu,body.conmenu *,#menuMsg,#menuMsg *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
   #menuMsg .box.attesa{pointer-events:none;}
@@ -316,7 +316,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 23:31";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 23:32";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
