@@ -1779,6 +1779,12 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
   return { nuovi, totale: stmts.length };
 }
 
+async function chatVersioneSegna(env) {
+  const q = () => env.CHAT.prepare("INSERT INTO chat_versione (id,v) VALUES (1,?1) ON CONFLICT(id) DO UPDATE SET v=excluded.v").bind(Date.now()).run();
+  try { await q(); }
+  catch (e) { await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_versione (id INTEGER PRIMARY KEY, v INTEGER NOT NULL)").run().catch(() => {}); await q().catch(() => {}); }
+}
+
 // Nome della conversazione come lo mostra WhatsApp (rubrica o numero). Un nome fatto di sole cifre
 // non aggiunge niente rispetto al numero e non sostituisce un nome vero gia' noto.
 function chatStmtNome(env, tel, nome) {
@@ -2832,7 +2838,9 @@ const WORKER_DEFAULT = {
       const isOauthCallback = url.pathname.endsWith("/oauth2callback");
       // chiamata interna del giro chat (stesso worker): porta il segreto del Mac, mai esposto fuori
       const internaGiro = !!env.TRIGGER_KEY && request.headers.get("X-Interno") === env.TRIGGER_KEY;
-      if (!internaGiro && !isOauthCallback && !PUBLIC_ACTIONS.has(action || "__default__")) {
+      // il Mac che spinge i messaggi WhatsApp: vale SOLO per chatPush e solo con il segreto del Mac
+      const pushMac = action === "chatPush" && request.method === "POST" && !!env.TRIGGER_KEY && request.headers.get("X-Trigger-Key") === env.TRIGGER_KEY;
+      if (!internaGiro && !pushMac && !isOauthCallback && !PUBLIC_ACTIONS.has(action || "__default__")) {
         const k = url.searchParams.get("k") || request.headers.get("X-App-Key") || "";
         const _buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(k));
         const _hex = [..._buf ? new Uint8Array(_buf) : []].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -4591,7 +4599,8 @@ async function searchOneAccount(env, account, q, maxResults) {
         const bid = (url.searchParams.get("bookingId") || "").trim();
         const t9 = chatTel(url.searchParams.get("tel") || "");
         if (!bid && !t9) return jsonRes({ error: "serve bookingId o tel" }, 400);
-        const tradotti = await chatTraduciPendenti(env, t9, bid).catch(() => 0);
+        // veloce=1: risponde subito con quello che c'e'; la traduzione mancante la chiede la pagina a parte
+        const tradotti = url.searchParams.get("veloce") === "1" ? 0 : await chatTraduciPendenti(env, t9, bid).catch(() => 0);
         const da = (url.searchParams.get("da") || "").slice(0, 10);
         const a = (url.searchParams.get("a") || "").slice(0, 10);
         let sql = "SELECT id,canale,dir,ts,ts_approx,testo,lingua,testo_it,risposta,reazioni FROM messaggi WHERE ((?1<>'' AND tel=?1) OR (?2<>'' AND booking_id=?2))";
@@ -4633,6 +4642,33 @@ async function searchOneAccount(env, account, q, maxResults) {
           await env.CHAT.prepare("UPDATE agg_stato SET attivo=0, json=?1 WHERE id=1").bind(JSON.stringify(st)).run();
         }
         return jsonRes(chatAggPub(st));
+      }
+      if (action === "chatPush") {
+        // Il Mac (beeper-sync.js) manda i messaggi appena arrivano: si salvano e si traducono in sottofondo.
+        if (!pushMac) return jsonRes({ error: "riservata al Mac" }, 403);
+        if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
+        const corpo = await request.json().catch(() => ({}));
+        let nuovi = 0; const nomi = [], daTradurre = [];
+        for (const c of (Array.isArray(corpo.chat) ? corpo.chat : []).slice(0, 6)) {
+          const t9 = chatTel(c.tel);
+          if (!t9 || !Array.isArray(c.messaggi_tutti)) continue;
+          const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(-300) });
+          nuovi += sv.nuovi; daTradurre.push(t9);
+          const sn = chatStmtNome(env, c.tel, c.nome), sc = chatStmtContatto(env, c.tel); if (sn) nomi.push(sn); if (sc) nomi.push(sc);
+        }
+        if (nomi.length) await env.CHAT.batch(nomi).catch(() => {});
+        await chatVersioneSegna(env);
+        ctx.waitUntil((async () => {
+          let tradotti = 0;
+          for (const t9 of daTradurre) tradotti += await chatTraduciPendenti(env, t9, "").catch(() => 0);
+          if (tradotti) await chatVersioneSegna(env);
+        })());
+        return jsonRes({ esito: "ok", nuovi });
+      }
+      if (action === "chatVersione") {
+        // una riga sola: l'app la chiede ogni pochi secondi e ricarica solo se e' cambiata
+        const r = env.CHAT ? await env.CHAT.prepare("SELECT v FROM chat_versione WHERE id=1").first().catch(() => null) : null;
+        return jsonRes({ v: (r && r.v) || 0 });
       }
       if (action === "chatElenco") {
         // elenco conversazioni (una per numero), piu' recenti in alto. giorni=0 = tutte.
