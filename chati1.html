@@ -247,6 +247,25 @@
   #selTesto .corpo,#selTesto .corpo *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;}
   #selTesto .tx{display:block;white-space:pre-wrap;overflow-wrap:anywhere;}
   #selTesto .lab{margin:14px 0 4px;padding-top:10px;border-top:1px dashed var(--line);font-size:11px;text-transform:uppercase;color:var(--muted);}
+  /* foto e video come in WhatsApp: riempiono la bolla con un bordo sottile, angoli tondi; l'ora sopra la foto se non c'e' testo */
+  .msgs .b.visiva{padding:3px 3px 5px;width:min(340px,82%);max-width:min(340px,82%);border-radius:18px;}
+  .b.visiva .med{display:block;width:100%;margin:0;padding:0;border:0;background:#00000014;border-radius:15px;overflow:hidden;line-height:0;cursor:zoom-in;}
+  .b.visiva .med img,.b.visiva video.med{display:block;width:100%;max-width:100%;max-height:420px;min-height:90px;object-fit:cover;border-radius:15px;}
+  .b.visiva>.tx{display:block;padding:6px 9px 0;} .b.visiva .meta{padding:0 8px 0 9px;} .b.visiva .orig{margin-left:9px;margin-right:9px;}
+  .b.visiva .cita,.b.visiva .cn{margin-left:3px;margin-right:3px;margin-top:3px;}
+  .msgs .b.visiva.muta{padding:3px;}
+  .b.visiva.muta .meta{position:absolute;right:11px;bottom:10px;margin:0;padding:2px 8px;border-radius:11px;background:#00000080;color:#fff;}
+  .b.visiva.muta .meta .spt{color:#fff;} .b.visiva.muta .meta .spt.letto{color:#6fd0ff;} .b.visiva.muta .meta .rp{display:none;}
+  /* risposta citata */
+  .b .cita{display:block;max-height:none;border-left:4px solid #e8a33d;background:#0000000d;border-radius:11px;padding:6px 10px 7px;margin:1px -4px 6px;cursor:pointer;min-width:170px;}
+  .b .cita b{display:block;font-size:12.5px;color:#c07f1c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .b .cita span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.35;color:var(--muted);}
+  .b .cita.nostra{border-left-color:var(--accent);} .b .cita.nostra b{color:var(--accent);}
+  :root[data-tema="scuro"] .b .cita{background:#00000038;} :root[data-tema="scuro"] .b .cita.sua b{color:#ffcf70;}
+  .b.lampo{outline:3px solid var(--accent);outline-offset:2px;}
+  .b .cita span{color:var(--ink);opacity:.72;}
+  .b:has(.cita) .meta .rp{display:none;}
+  #lente.grande img{width:auto;height:auto;max-width:96vw;max-height:92vh;border-radius:16px;}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -316,7 +335,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 23:32";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 23:36";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -397,7 +416,7 @@ function testata(c){
   av.className="av"+(f?" foto grande":a.cls); av.style.backgroundColor=f?"":(a.col||""); av.innerHTML=f?esc(iniziali(c))+f:a.html;
   av.style.display="flex"; av.onclick=f?()=>ingrandisci(urlFoto(c)):null;
 }
-function ingrandisci(u){const d=document.createElement("div"); d.id="lente"; d.onclick=()=>d.remove(); const i=document.createElement("img"); i.src=u; i.alt="Foto del contatto"; d.appendChild(i); document.body.appendChild(d);}
+function ingrandisci(u,come){const d=document.createElement("div"); d.id="lente"; if(come)d.className=come; d.onclick=()=>d.remove(); const i=document.createElement("img"); i.src=u; i.alt="Foto del contatto"; d.appendChild(i); document.body.appendChild(d);}
 function avatarDi(c){      // con prenotazione: il riquadro della camera (come in Arrivi) e la data di arrivo; senza: il segnaposto di prima
   const ip=infoPren(c); if(!ip)return {cls:c.foto_v?" foto":"",html:esc(iniziali(c))+imgFoto(c)};     // senza prenotazione: la sua foto
   const st=(ip.b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean);
@@ -571,7 +590,7 @@ function urlMedia(m){return `${WORKER}/?action=chatMedia&id=${m.id}&k=${encodeUR
 function allegato(m){
   if(!m.media)return"";
   const u=esc(urlMedia(m));
-  if(m.media==="img")return `<a class="med" href="${u}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()"><img src="${u}" alt="foto" loading="lazy" onload="immaginePronta()"></a>`;
+  if(m.media==="img")return `<button type="button" class="med foto" onclick="event.stopPropagation();ingrandisci(urlMedia({id:${m.id}}),'grande')" aria-label="Ingrandisci la foto"><img src="${u}" alt="foto" loading="lazy" onload="immaginePronta()"></button>`;
   if(m.media==="audio")return `<audio class="med" controls preload="none" src="${u}" onclick="event.stopPropagation()"></audio>`;
   if(m.media==="video")return `<video class="med" controls playsinline preload="none" src="${u}" onclick="event.stopPropagation()"></video>`;
   return `<a class="med file" href="${u}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${ico("file")} ${esc(m.media_nome||"allegato")}</a>`;
@@ -737,6 +756,16 @@ function ricco(t){
   return `<span class="tx">${h}</span>`;
 }
 const senzaSegni=s=>String(s||"").replace(/```|(^|[^\p{L}\p{N}])[*_~](?=\S)/gu,"$1").replace(/(\S)[*_~](?![\p{L}\p{N}])/gu,"$1");
+// il messaggio citato, come in WhatsApp: barra colorata, di chi era, due righe di testo; toccandolo ci si va
+const compatto=t=>senzaSegni(t).replace(/\s+/g," ").trim().slice(0,60);
+function citazione(m){
+  if(!m.cita)return"";
+  const lista=(SEL&&MEM[chiaveConv(SEL)])||[], c=compatto(m.cita), orig=c&&lista.find(x=>x.id!==m.id&&compatto(x.testo)===c);
+  const nostro=orig&&orig.dir==="out", chi=orig?(nostro?"InternoUno":nomeConv(SEL)):"Messaggio citato";
+  const testo=senzaSegni(orig&&orig.testo_it&&orig.lingua!=="it"?orig.testo_it:m.cita);
+  return `<div class="cita ${nostro?"nostra":"sua"}"${orig?` onclick="event.stopPropagation();vaiA(${orig.id})"`:""}><b>${esc(chi)}</b><span>${esc(testo)}</span></div>`;
+}
+function vaiA(id){const e=document.querySelector(`#msgs .b[data-id="${id}"]`); if(!e)return; e.scrollIntoView({block:"center",behavior:"smooth"}); e.classList.add("lampo"); setTimeout(()=>e.classList.remove("lampo"),1400);}
 function bolla(m){
   const p=PEND[m.id]; if(p){ if(Date.now()>p.fino||p.reazioni===m.reazioni)delete PEND[m.id]; else {m.reazioni=p.reazioni; m.mie=p.mie;} }
   const avviso=avvisoDi(m.testo,m.testo_it);
@@ -749,8 +778,9 @@ function bolla(m){
   const ota=can?` ota ${can.toLowerCase()}`:"";      // Booking e Airbnb si devono distinguere a colpo d'occhio da WhatsApp
   const rea=(m.reazioni||"").trim();
   if(m.az)MSG[m.id]=m;
-  return `<div ${m.az?`data-id="${m.id}"`:""} class="b ${m.dir==="out"?"out":"in"}${m.az?" az":""}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
-    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${m.cita?`<div class="cita">${esc(senzaSegni(m.cita))}</div>`:""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":ricco(trad?m.testo_it:(m.formato||m.testo))}
+  const vis=m.media==="img"||m.media==="video", muta=vis&&SEGNAPOSTO.test(m.testo);
+  return `<div ${m.az?`data-id="${m.id}"`:""} class="b ${m.dir==="out"?"out":"in"}${vis?" visiva":""}${muta?" muta":""}${m.az?" az":""}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
+    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${citazione(m)}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":ricco(trad?m.testo_it:(m.formato||m.testo))}
     ${trad?`<div class="orig">${FLAG[lng]||"🌐"} ${ricco(m.formato||m.testo)}</div>`:""}
     ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
     <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span>${m.dir==="out"?spunta(m):""}</div></div>`;
