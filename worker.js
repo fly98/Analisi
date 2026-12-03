@@ -5588,11 +5588,9 @@ async function searchOneAccount(env, account, q, maxResults) {
         new Date().toLocaleString("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hour12: false }),
         10
       );
-      if (oraRoma === 17) {
-        ctx.waitUntil(runArriviTg(env, null, false));
-      } else {
-        console.log("Cron arrivi: ora locale " + oraRoma + ", salto (attendo le 17)");
-      }
+      // 04/12/2026: il riepilogo delle 17 non parte piu'. Alle 13:30 il Mac (arrivi-invia.js) manda i messaggi
+      // agli arrivi di domani e scrive lui su Telegram la conferma. Il riepilogo resta su ?action=tgArrivi.
+      console.log("Cron arrivi (" + oraRoma + "): sostituito dalla conferma degli invii dal Mac");
     } else {
       console.log("Cron a orario non mappato (" + hourUTC + " UTC): nessuna azione");
     }
