@@ -170,6 +170,12 @@
   .cam{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 3px;margin-right:5px;border-radius:5px;font-size:11px;font-weight:800;color:#fff;background:#5c6b52;vertical-align:middle;line-height:1;}
   .cam.lm{background:#fff;color:#1d1d1f;border:1.5px solid #cfcfd5;}
   .pbox .chip.camc{display:inline-flex;align-items:center;}
+  .av{position:relative;}
+  .av img.ft{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;}
+  .av.pr.foto,.av.foto{border-radius:50%;}
+  .testa .av.grande{width:54px!important;height:54px!important;border:none;cursor:zoom-in;margin:-4px 0;}
+  #lente{position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:center;justify-content:center;cursor:zoom-out;}
+  #lente img{width:min(80vw,80vh,360px);height:auto;border-radius:20px;}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -233,7 +239,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 21:23";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 21:32";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -301,8 +307,18 @@ function cameraDi(nome){
   return {lettera:sigla(nome),col:"",lm:false};
 }
 function badgeCamera(nome){const x=cameraDi(nome); return `<span class="cam${x.lm?" lm":""}"${x.col?` style="background:${x.col}"`:""} title="Camera ${esc(nome)}">${esc(x.lettera)}</span>`;}
+// foto profilo: sta sopra le iniziali (o il riquadro camera), che restano se la foto non arriva
+const urlFoto=c=>`${WORKER}/?action=chatFoto&tel=${encodeURIComponent(c.tel)}&v=${c.foto_v}&k=${encodeURIComponent(chiave())}`;
+function imgFoto(c){return c&&c.tel&&c.foto_v?`<img class="ft" src="${esc(urlFoto(c))}" alt="" onerror="this.parentNode&&this.parentNode.classList.remove('foto');this.remove()">`:"";}
+// in testa alla chat aperta si vede la foto anche con la prenotazione (la camera e' gia' scritta sotto); toccandola si ingrandisce
+function testata(c){
+  const av=document.getElementById("avTesta"), a=avatarDi(c), f=imgFoto(c);
+  av.className="av"+(f?" foto grande":a.cls); av.style.backgroundColor=f?"":(a.col||""); av.innerHTML=f?esc(iniziali(c))+f:a.html;
+  av.style.display="flex"; av.onclick=f?()=>ingrandisci(urlFoto(c)):null;
+}
+function ingrandisci(u){const d=document.createElement("div"); d.id="lente"; d.onclick=()=>d.remove(); const i=document.createElement("img"); i.src=u; i.alt="Foto del contatto"; d.appendChild(i); document.body.appendChild(d);}
 function avatarDi(c){      // con prenotazione: il riquadro della camera (come in Arrivi) e la data di arrivo; senza: il segnaposto di prima
-  const ip=infoPren(c); if(!ip)return {cls:"",html:esc(iniziali(c))};
+  const ip=infoPren(c); if(!ip)return {cls:c.foto_v?" foto":"",html:esc(iniziali(c))+imgFoto(c)};     // senza prenotazione: la sua foto
   const st=(ip.b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean);
   const d=new Date((ip.b.checkin||"").slice(0,10)+"T12:00:00");
   const x=st.length?cameraDi(st[0]):{lettera:"–",col:"",lm:false};
@@ -371,7 +387,7 @@ async function apri(k){
   SEL=c; disegnaElenco(); vista("c");
   document.getElementById("titolo").textContent=nomeConv(c);
   document.getElementById("sottoTitolo").textContent=(c.nome?telMostra(c):"");
-  const av=document.getElementById("avTesta"); av.style.display="flex"; {const a=avatarDi(c); av.className="av"+a.cls; av.style.backgroundColor=a.col||""; av.innerHTML=a.html;}
+  testata(c);
   document.getElementById("piede").style.display="flex";
   disegnaCompo(c);
   const w=document.getElementById("bWa");
@@ -578,7 +594,7 @@ let PBOX_APERTO=false;
 const ORN={};      // orari e note gia' letti, per data di arrivo
 async function disegnaDettagli(c){
   const box=document.getElementById("pbox");
-  {const av=document.getElementById("avTesta"),a=avatarDi(c); av.className="av"+a.cls; av.style.backgroundColor=a.col||""; av.innerHTML=a.html;}
+  testata(c);
   const ip=infoPren(c);
   if(!ip){box.style.display="none";box.innerHTML="";return;}   // nessuna prenotazione: niente box
   const {b,lista}=ip, bk=b.booker||{};
