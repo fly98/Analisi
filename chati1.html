@@ -138,6 +138,9 @@
   :root[data-tema="scuro"] .msgs .b.ota.booking{background:#14264a!important;color:#e6eeff!important;border-color:#4d86e8!important;}
   :root[data-tema="scuro"] .msgs .b.ota.airbnb{background:#42191e!important;color:#ffe9eb!important;border-color:#e0656c!important;}
   :root[data-tema="scuro"] .msgs .b.ota.booking .cn{background:#1f5fd0;}
+  .conv .nl{float:right;min-width:21px;height:21px;margin-left:8px;padding:0 6px;border-radius:11px;background:#00a884;color:#fff;font-size:12px;font-weight:800;line-height:21px;text-align:center;}
+  .conv.nuova .r1,.conv.nuova .r2{font-weight:700;color:var(--ink);}
+  .conv.nuova small{color:#00a884;font-weight:800;}
 </style>
 <script>
 // tema: auto (segue l'iPad: scuro di notte, chiaro di giorno) / chiaro / scuro
@@ -203,7 +206,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 20:04";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 20:09";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -294,8 +297,19 @@ async function caricaElenco(zitto){
   }catch(e){stato("statoLista",e.message,"ko");}
 }
 function cambiaGiorni(){CONV=[];caricaElenco();}
+// ---------- da leggere: il numero viene da WhatsApp (tramite Beeper); si segna letta la chat che apri tu ----------
+const APPENA_LETTE={};      // tel -> quando: il pallino sparisce subito, senza aspettare il server
+const daLeggereDi=c=>c&&c.non_letti>0&&!(APPENA_LETTE[c.tel]&&Date.now()-APPENA_LETTE[c.tel]<20000)?c.non_letti:0;
+async function segnaLetta(c){
+  if(!c||!c.tel||!daLeggereDi(c))return;
+  APPENA_LETTE[c.tel]=Date.now(); disegnaElenco();
+  try{const d=await api("action=chatLetto&tel="+encodeURIComponent(c.tel)); if(d.esito!=="letta")throw new Error(d.errore||d.error||d.esito); c.non_letti=0; delete APPENA_LETTE[c.tel];}
+  catch(e){delete APPENA_LETTE[c.tel]; disegnaElenco(); stato("stato","Non sono riuscito a segnarla come letta su WhatsApp: "+e.message,"ko");}
+}
 function disegnaElenco(){
-  document.getElementById("contaConv").textContent=CONV.length?CONV.length+" conversazioni":"";
+  const tot=CONV.filter(c=>daLeggereDi(c)).length;
+  document.getElementById("contaConv").textContent=CONV.length?CONV.length+" conversazioni"+(tot?" · "+tot+" da leggere":""):"";
+  document.title=(tot?"("+tot+") ":"")+"ChatI1 · InternoUno";
   const el=document.getElementById("elenco");
   if(!CONV.length){
     el.innerHTML='<div class="vuoto">Nessuna conversazione in questo periodo.<br><br>I messaggi nuovi compaiono qui da soli (Mac acceso e Beeper aperto).</div>';
@@ -303,10 +317,11 @@ function disegnaElenco(){
   }
   el.innerHTML=CONV.map(c=>{
     const k=chiaveConv(c); const pren=c.tel&&MAPTEL[t9(c.tel)];
-    return `<div class="conv${SEL&&chiaveConv(SEL)===k?" sel":""}" data-k="${esc(k)}" onclick="apri('${esc(k)}')">
+    const nl=daLeggereDi(c);
+    return `<div class="conv${SEL&&chiaveConv(SEL)===k?" sel":""}${nl?" nuova":""}" data-k="${esc(k)}" onclick="apri('${esc(k)}')">
       <div class="av${avatarDi(c).cls}">${avatarDi(c).html}</div>
       <div class="c"><div class="r1"><span>${esc(nomeConv(c))}${c.lingua?`<span class="fl2" title="${esc(LNG[c.lingua]||c.lingua)}">${FLAG[c.lingua]||"🌐"}</span>`:""}${pren?'<span class="pren">PRENOT.</span>':""}</span><small>${esc(quandoBreve(c.ultimo))}</small></div>
-      <div class="r2">${c.ultima_dir==="out"?"Tu: ":""}${esc(c.anteprima||"")}</div>
+      <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${c.ultima_dir==="out"?"Tu: ":""}${esc(c.anteprima||"")}</div>
       ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">🛏 ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div></div>`;
   }).join("");
 }
@@ -325,8 +340,11 @@ async function apri(k){
   document.getElementById("bAggChat").style.display="none";
   try{history.replaceState(null,"","chati1.html?"+(c.tel?"tel="+c.tel:"b="+c.booking_id));}catch(e){}
   disegnaDettagli(c);
+  segnaLetta(c);
   await caricaMessaggi(c,0);
 }
+// un messaggio arrivato mentre la chat e' gia' aperta si segna letto quando tocchi i messaggi
+document.addEventListener("click",e=>{if(SEL&&e.target.closest&&e.target.closest("#msgs"))segnaLetta(CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)));});
 async function caricaMessaggi(c,tentativo){
   const k=chiaveConv(c);
   if(tentativo===0){ if(MEM[k]){disegnaMessaggi(MEM[k],true);FIRMA[k]=firmaDi(MEM[k]);stato("stato","");} else {delete FIRMA[k];document.getElementById("msgs").innerHTML="";stato("stato","Carico…","lavoro");} }
