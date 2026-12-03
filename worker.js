@@ -1590,8 +1590,8 @@ async function estraiDaMessaggi(env, grezzi, esistente) {
   ].join("\n");
 
   const corpo = JSON.stringify({
-      model: "claude-haiku-4-5",
-      max_tokens: 300,
+      model: "claude-haiku-5-5",
+      max_tokens: 3000,        // il modello ragiona prima di scrivere: il limite deve lasciargli spazio
       system: sistema,
       messages: [{ role: "user", content: (esistente && (esistente.note || esistente.orario)
           ? ("Nota gia' presente su questa prenotazione (da aggiornare, non da sostituire): "
@@ -1601,7 +1601,7 @@ async function estraiDaMessaggi(env, grezzi, esistente) {
         + "che non e' mai l'ora di arrivo. Se le fonti si contraddicono, vale il messaggio piu' recente.\n\n"
         + messaggi.map((m, i) => `[${i + 1}${m.fonte ? " via " + m.fonte : ""}`
             + `${m.data ? " il " + m.data : ""}${m.inviato ? " alle " + m.inviato : ""}] ${m.testo}`).join("\n") }],
-      output_config: { format: { type: "json_schema", schema: {
+      output_config: { effort: "low", format: { type: "json_schema", schema: {
         type: "object", additionalProperties: false,
         properties: {
           orario: { type: "string", description: "HH:MM oppure stringa vuota" },
@@ -2030,10 +2030,10 @@ async function chatTraduciPendenti(env, t9, bookingId) {
     method: "POST",
     headers: { "x-api-key": k, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: "claude-haiku-4-5", max_tokens: 4000, system: sistema,
+      model: "claude-haiku-5-5", max_tokens: 8000, system: sistema,
       messages: [{ role: "user", content: righe.map((m, i) =>
         `[${i + 1}] ${m.dir === "out" ? "PROPRIETARIO" : "OSPITE"}: ${m.testo}`).join("\n") }],
-      output_config: { format: { type: "json_schema", schema: {
+      output_config: { effort: "low", format: { type: "json_schema", schema: {
         type: "object", additionalProperties: false,
         properties: { traduzioni: { type: "array", items: {
           type: "object", additionalProperties: false,
@@ -4727,9 +4727,9 @@ async function searchOneAccount(env, account, q, maxResults) {
           method: "POST",
           headers: { "x-api-key": k, "anthropic-version": "2023-06-01", "content-type": "application/json" },
           body: JSON.stringify({
-            model: "claude-haiku-4-5", max_tokens: 1200, system: sistema,
+            model: "claude-haiku-5-5", max_tokens: 4000, system: sistema,
             messages: [{ role: "user", content: testo }],
-            output_config: { format: { type: "json_schema", schema: {
+            output_config: { effort: "low", format: { type: "json_schema", schema: {
               type: "object", additionalProperties: false,
               properties: { traduzione: { type: "string", description: "il messaggio tradotto, senza virgolette ne' commenti" } },
               required: ["traduzione"]
@@ -5149,9 +5149,9 @@ async function searchOneAccount(env, account, q, maxResults) {
           method: "POST",
           headers: { "x-api-key": k, "anthropic-version": "2023-06-01", "content-type": "application/json" },
           body: JSON.stringify({
-            model: "claude-haiku-4-5", max_tokens: 2000, system: sistema,
+            model: "claude-haiku-5-5", max_tokens: 6000, system: sistema,
             messages: [{ role: "user", content: (contesto ? "Ultimi messaggi della conversazione (per capire il contesto, NON da tradurre):\n" + contesto + "\n\n" : "") + "Messaggio di Filippo da tradurre:\n" + testo }],
-            output_config: { format: { type: "json_schema", schema: {
+            output_config: { effort: "low", format: { type: "json_schema", schema: {
               type: "object", additionalProperties: false,
               properties: { traduzione: { type: "string" }, ritraduzione: { type: "string" } },
               required: ["traduzione", "ritraduzione"] } } }
@@ -5215,6 +5215,13 @@ async function searchOneAccount(env, account, q, maxResults) {
         return jsonRes({ stato, ore: Math.round(ore), ...g, errori, n_errori: nErr,
           whatsapp: w ? { ts: w.ts, totale: w.totale, con_messaggi: w.con_messaggi, n_errori: w.n_errori } : null });
       }
+      if (action === "estraiProva") {
+        // solo per controllare il modello: interpreta i messaggi passati e restituisce il risultato, senza salvare niente
+        let m = []; try { m = JSON.parse(url.searchParams.get("m") || "[]"); } catch (e) {}
+        m = (Array.isArray(m) ? m : []).slice(0, 8).map(x => ({ testo: String(x).slice(0, 400), fonte: "prova" }));
+        if (!m.length) return jsonRes({ error: "nessun messaggio" }, 400);
+        return jsonRes(await estraiDaMessaggi(env, m, null));
+      }
       if (action === "apiCheck") {
         // diagnostica: la chiave Anthropic c'e' ed e' valida? Non mostra mai il valore.
         const k = env.ANTHROPIC_API_KEY || "";
@@ -5222,7 +5229,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         const r = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
           headers: { "x-api-key": k, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-          body: JSON.stringify({ model: "claude-haiku-4-5", max_tokens: 5, messages: [{ role: "user", content: "di' solo: ok" }] })
+          body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 600, output_config: { effort: "low" }, messages: [{ role: "user", content: "di' solo: ok" }] })
         });
         const j = await r.json().catch(() => ({}));
         return jsonRes({
