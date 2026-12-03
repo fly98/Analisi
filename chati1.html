@@ -176,6 +176,9 @@
   .testa .av.grande{width:54px!important;height:54px!important;border:none;cursor:zoom-in;margin:-4px 0;}
   #lente{position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:center;justify-content:center;cursor:zoom-out;}
   #lente img{width:min(80vw,80vh,360px);height:auto;border-radius:20px;}
+  .conv .camcol{flex:none;width:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;}
+  .conv .camcol .cam{width:34px;height:34px;margin:0;border-radius:10px;font-size:16px;box-shadow:0 1px 4px #0000002e;}
+  .conv .camcol .cam:not(:only-child){width:28px;height:22px;border-radius:7px;font-size:12px;}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -239,7 +242,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 21:32";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 21:41";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -360,6 +363,12 @@ async function segnaLetta(c){
   try{const d=await api("action=chatLetto&tel="+encodeURIComponent(c.tel)); if(d.esito!=="letta")throw new Error(d.errore||d.error||d.esito); c.non_letti=0; delete APPENA_LETTE[c.tel];}
   catch(e){delete APPENA_LETTE[c.tel]; disegnaElenco(); stato("stato","Non sono riuscito a segnarla come letta su WhatsApp: "+e.message,"ko");}
 }
+// in fondo alla riga, tutte allineate: l'icona della camera (stile Arrivi). Senza prenotazione il posto resta vuoto.
+function colonnaCamera(c){
+  const ip=infoPren(c); if(!ip)return `<div class="camcol"></div>`;
+  const st=(ip.b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean);
+  return `<div class="camcol">${st.length?st.slice(0,3).map(badgeCamera).join(""):'<span class="cam" title="Camera da assegnare">–</span>'}</div>`;
+}
 function disegnaElenco(){
   const tot=CONV.filter(c=>daLeggereDi(c)).length;
   document.getElementById("contaConv").textContent=CONV.length?CONV.length+" conversazioni"+(tot?" · "+tot+" da leggere":""):"";
@@ -374,10 +383,10 @@ function disegnaElenco(){
     const k=chiaveConv(c); const pren=c.tel&&MAPTEL[t9(c.tel)];
     const nl=daLeggereDi(c);
     return `<div class="conv${SEL&&chiaveConv(SEL)===k?" sel":""}${nl?" nuova":""}" data-k="${esc(k)}" onclick="apri('${esc(k)}')">
-      <div class="av${avatarDi(c).cls}"${avatarDi(c).col?` style="background-color:${avatarDi(c).col}"`:""}>${avatarDi(c).html}</div>
-      <div class="c"><div class="r1"><span>${esc(nomeConv(c))}${c.lingua?`<span class="fl2" title="${esc(LNG[c.lingua]||c.lingua)}">${FLAG[c.lingua]||"🌐"}</span>`:""}${pren?'<span class="pren">PRENOT.</span>':""}</span><small>${esc(quandoBreve(c.ultimo))}</small></div>
+      <div class="av${c.foto_v?" foto":""}">${esc(iniziali(c))}${imgFoto(c)}</div>
+      <div class="c"><div class="r1"><span>${esc(nomeConv(c))}${c.lingua?`<span class="fl2" title="${esc(LNG[c.lingua]||c.lingua)}">${FLAG[c.lingua]||"🌐"}</span>`:""}</span><small>${esc(quandoBreve(c.ultimo))}</small></div>
       <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${avvisoDi(c.anteprima)?`<i>${esc(avvisoDi(c.anteprima))}</i>`:(c.ultima_dir==="out"?(SPUNTA[c.spunta]?`<span class="spt ${c.spunta}">${SPUNTA[c.spunta][0]}</span> `:"")+"Tu: ":"")+esc(c.anteprima||"")}</div>
-      ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">🛏 ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div></div>`;
+      ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">🛏 ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div>${colonnaCamera(c)}</div>`;
   }).join("");
 }
 
