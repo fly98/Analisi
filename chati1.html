@@ -28,7 +28,7 @@
   html,body{height:100%;}
   body{background:var(--paper);color:var(--ink);font-family:var(--sysfont);-webkit-font-smoothing:antialiased;overflow:hidden;}
   button{font-family:inherit;}
-  .app{display:grid;height:100%;grid-template-columns:340px minmax(0,1fr);background:var(--pannello);}
+  .app{display:grid;height:100%;position:relative;grid-template-columns:var(--elenco,390px) minmax(0,1fr);background:var(--pannello);}
   .col{display:flex;flex-direction:column;min-height:0;min-width:0;}
   .col.lista{border-right:1px solid var(--line);}
   .col.dett{border-left:1px solid var(--line);background:var(--pannello);}
@@ -186,6 +186,10 @@
   .conv .camcol .camd{width:44px;height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1;color:#fff;background-color:var(--accent);background-image:linear-gradient(160deg,#ffffff59,transparent 56%);box-shadow:inset 0 1px 0 #ffffff80,0 2px 7px #00000030;}
   .conv .camcol .camd b{font-size:17px;} .conv .camcol .camd i{font-style:normal;font-size:9.5px;font-weight:600;opacity:.92;}
   .conv .camcol .camd.lm{background:#fff;color:#1d1d1f;border:2px solid #d9d9de;}
+  #maniglia{position:absolute;top:0;bottom:0;left:var(--elenco,390px);width:18px;margin-left:-9px;z-index:20;cursor:col-resize;touch-action:none;}
+  #maniglia::after{content:"";position:absolute;left:7px;top:calc(50% - 22px);width:4px;height:44px;border-radius:3px;background:var(--muted);opacity:.35;}
+  #maniglia:hover::after,#maniglia.tiro::after{opacity:.9;background:var(--accent);}
+  @media (max-width:760px){#maniglia{display:none;}}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -205,6 +209,7 @@
 </head>
 <body class="vl">
 <div class="app">
+  <div id="maniglia" title="Trascina per allargare o stringere l'elenco (doppio tocco: misura normale)"></div>
 
   <!-- colonna 1: conversazioni -->
   <section class="col lista">
@@ -249,7 +254,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 21:50";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 22:02";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -513,6 +518,19 @@ function spunta(m){
   const s=SPUNTA[m.spunta]; if(!s)return"";
   const t=s[1]+(m.spunta==="letto"&&m.letto_il?" il "+m.letto_il.replace(" "," alle "):"");
   return `<span class="spt ${m.spunta}" title="${esc(t)}" aria-label="${esc(t)}" onclick="event.stopPropagation();stato('stato','${esc(t)}');setTimeout(()=>stato('stato',''),4000)">${s[0]}</span>`;
+}
+// larghezza dell'elenco: si trascina il bordo; resta quella scelta su ogni dispositivo
+function colonnaRegolabile(){
+  const m=document.getElementById("maniglia"), r=document.documentElement;
+  const limiti=w=>Math.round(Math.max(290,Math.min(w,Math.min(620,innerWidth-330))));
+  let scelta=0; try{scelta=parseInt(localStorage.getItem("chati1_elenco_largo"),10)||0;}catch(e){}
+  const metti=w=>r.style.setProperty("--elenco",limiti(w||390)+"px");
+  metti(scelta); addEventListener("resize",()=>metti(scelta));
+  m.addEventListener("pointerdown",e=>{e.preventDefault(); m.setPointerCapture(e.pointerId); m.classList.add("tiro");
+    const muovi=ev=>{scelta=limiti(ev.clientX-document.querySelector(".app").getBoundingClientRect().left); metti(scelta);};
+    const fine=()=>{m.classList.remove("tiro"); m.removeEventListener("pointermove",muovi); try{if(scelta)localStorage.setItem("chati1_elenco_largo",scelta);}catch(x){}};
+    m.addEventListener("pointermove",muovi); m.addEventListener("pointerup",fine,{once:true}); m.addEventListener("pointercancel",fine,{once:true});});
+  m.addEventListener("dblclick",()=>{scelta=0; try{localStorage.removeItem("chati1_elenco_largo");}catch(x){} metti(0);});
 }
 function avvisoDi(...testi){for(const t of testi){const x=String(t||"").trim(); for(const [re,f] of AVVISI)if(re.test(x))return f(x);}return"";}
 // testo come lo mostra WhatsApp: *grassetto* _corsivo_ ~barrato~ ```codice```, a capo e collegamenti toccabili
@@ -831,6 +849,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){guarda();
 setInterval(controllaVersione,300000);
 document.getElementById("sottoLista").textContent="agg. "+VERSIONE;
 document.getElementById("sottoLista").onclick=misure;
+colonnaRegolabile();
 preparaNotifiche();
 controllaVersione();
 
