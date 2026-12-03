@@ -268,21 +268,26 @@
   #lente.grande img{width:auto;height:auto;max-width:96vw;max-height:92vh;border-radius:16px;}
 </style>
 <script>
-// tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
+// tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
 (function(){
-  function leggi(){try{return localStorage.getItem("chati1_tema")==="scuro"?"scuro":"chiaro";}catch(e){return "chiaro";}}
+  const CHIAVE="chati1_tema2";      // chiave nuova: le scelte fisse di prima non valgono piu', si riparte da automatico
+  function leggi(){try{const t=localStorage.getItem(CHIAVE);return t==="chiaro"||t==="scuro"?t:"auto";}catch(e){return "auto";}}
   let tema=leggi();
+  const buio=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
   function applica(){
-    document.documentElement.setAttribute("data-tema",tema);
-    const mt=document.querySelector('meta[name="theme-color"]'); if(mt)mt.content=tema==="scuro"?"#0b141a":"#f0f2f5";
-    const b=document.getElementById("bTema"); if(b){b.textContent=tema==="scuro"?"☾":"☀︎"; b.title="Tema "+tema+": tocca per cambiare";}
+    const vero=tema==="auto"?(buio&&buio.matches?"scuro":"chiaro"):tema;
+    document.documentElement.setAttribute("data-tema",vero);
+    const mt=document.querySelector('meta[name="theme-color"]'); if(mt)mt.content=vero==="scuro"?"#0b141a":"#f0f2f5";
+    const b=document.getElementById("bTema"); if(b){b.textContent=tema==="auto"?"◐":tema==="scuro"?"☾":"☀︎"; b.title="Tema: "+(tema==="auto"?"automatico, come il sistema":tema)+" (tocca per cambiare)";}
   }
   // iPad (si presenta anche come Mac con lo schermo tattile) aperto dall'icona in Home
   const ipad=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   if(ipad&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad-app");
-  window.giraTema=function(){tema=tema==="scuro"?"chiaro":"scuro"; try{localStorage.setItem("chati1_tema",tema);}catch(e){} applica();};
+  window.giraTema=function(){tema={auto:"chiaro",chiaro:"scuro",scuro:"auto"}[tema]; try{localStorage.setItem(CHIAVE,tema);}catch(e){} applica();};
   applica();
   document.addEventListener("DOMContentLoaded",applica);
+  if(buio){try{buio.addEventListener("change",applica);}catch(e){}}
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)applica();});
 })();
 </script>
 </head>
@@ -335,7 +340,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 23:36";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 23:38";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
