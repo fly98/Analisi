@@ -249,7 +249,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 21:46";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 21:50";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -303,11 +303,11 @@ function infoPren(c){          // prenotazione piu' vicina a oggi per questo num
   const date=isNaN(d1)?"":(isNaN(d2)?`${d1.getDate()} ${m(d1)}`:(d1.getMonth()===d2.getMonth()?`${d1.getDate()}–${d2.getDate()} ${m(d1)}`:`${d1.getDate()} ${m(d1)} – ${d2.getDate()} ${m(d2)}`));
   return {b,lista:l,camera,date};
 }
-// al posto di un numero di telefono, il nome di chi ha prenotato (i nomi veri della rubrica restano)
+// con una prenotazione si mostra sempre il nome di chi ha prenotato (scelta di Filippo); senza, rubrica o numero
 const soloNumero=s=>!s||/^[+\d\s().\-…]+$/.test(String(s).trim());
 const maiuscole=s=>s===s.toLowerCase()||s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s'\-])(\p{L})/gu,(x,a,b)=>a+b.toUpperCase()):s;
 function nomePren(c){const ip=infoPren(c); if(!ip)return""; const bk=ip.b.booker||{}; return maiuscole([bk.first_name,bk.last_name].filter(Boolean).join(" ").trim());}
-function nomeConv(c){return (soloNumero(c.nome)&&nomePren(c))||c.nome||(c.tel?telMostra(c):(c.booking_id?"Prenotazione "+c.booking_id:"?"));}
+function nomeConv(c){return nomePren(c)||c.nome||(c.tel?telMostra(c):(c.booking_id?"Prenotazione "+c.booking_id:"?"));}
 const NUMP={uno:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10};
 function sigla(nome){const n=String(nome||"").trim(); const m=n.match(/\d+/); if(m)return m[0];
   for(const w of n.toLowerCase().split(/\s+/))if(NUMP[w])return String(NUMP[w]); return n.charAt(0).toUpperCase()||"?";}
@@ -338,7 +338,7 @@ function avatarDi(c){      // con prenotazione: il riquadro della camera (come i
   const x=st.length?cameraDi(st[0]):{lettera:"–",col:"",lm:false};
   return {cls:" pr"+(x.lm?" lm":""),col:x.col,html:`<b>${esc(x.lettera+(st.length>1?"+":""))}</b><i>${isNaN(d)?"":d.getDate()+"/"+(d.getMonth()+1)}</i>`};
 }
-function iniziali(c){const n=soloNumero(c.nome)?nomePren(c):c.nome;const m=n.match(/[A-Za-zÀ-ÿ]/g);return m?(m[0]+(n.split(/\s+/)[1]||"").charAt(0)).toUpperCase():"#";}
+function iniziali(c){const n=nomePren(c)||c.nome||"";const m=n.match(/[A-Za-zÀ-ÿ]/g);return m?(m[0]+(n.split(/\s+/)[1]||"").charAt(0)).toUpperCase():"#";}
 function chiaveConv(c){return c.tel||("b"+c.booking_id);}
 function quandoBreve(ts){
   if(!ts)return""; const d=new Date(ts.replace(" ","T")+":00"); const oggi=new Date();
