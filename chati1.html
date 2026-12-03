@@ -165,6 +165,11 @@
   .spt{font-size:12px;font-weight:800;letter-spacing:-3px;padding-right:3px;margin-left:2px;color:var(--muted);cursor:pointer;}
   .spt.letto{color:#1d9bf0;} .spt.errore{color:#c0392b;letter-spacing:0;}
   #bNotif{opacity:.45;} #bNotif.accesa{opacity:1;}
+  .av.pr{border-radius:12px;}
+  .av.pr.lm{background-color:#fff!important;color:#1d1d1f;border:2px solid #d9d9de;}
+  .cam{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 3px;margin-right:5px;border-radius:5px;font-size:11px;font-weight:800;color:#fff;background:#5c6b52;vertical-align:middle;line-height:1;}
+  .cam.lm{background:#fff;color:#1d1d1f;border:1.5px solid #cfcfd5;}
+  .pbox .chip.camc{display:inline-flex;align-items:center;}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -228,7 +233,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 21:16";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 21:23";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -286,11 +291,22 @@ function nomeConv(c){return c.nome||(c.tel?telMostra(c):(c.booking_id?"Prenotazi
 const NUMP={uno:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10};
 function sigla(nome){const n=String(nome||"").trim(); const m=n.match(/\d+/); if(m)return m[0];
   for(const w of n.toLowerCase().split(/\s+/))if(NUMP[w])return String(NUMP[w]); return n.charAt(0).toUpperCase()||"?";}
-function avatarDi(c){      // con prenotazione: camera (sopra) e data di arrivo (sotto); senza: il segnaposto di prima
+// camere con lo stesso aspetto di Arrivi (tenere allineati i colori con arrivi.html):
+// Campaldino = iniziale su colore della camera; Lorenzo il Magnifico = numero su riquadro bianco, sempre uguale
+const COL_CAMERA={gialla:["G","#e0a92e"],marrone:["M","#7a5230"],rossa:["R","#b03a2e"],verde:["V","#5c6b52"],azzurra:["A","#5b8fb0"]};
+function cameraDi(nome){
+  const k=String(nome||"").trim().toLowerCase(), c=COL_CAMERA[k];
+  if(c)return {lettera:c[0],col:c[1],lm:false};
+  if(NUMP[k]&&NUMP[k]<=5)return {lettera:String(NUMP[k]),col:"",lm:true};
+  return {lettera:sigla(nome),col:"",lm:false};
+}
+function badgeCamera(nome){const x=cameraDi(nome); return `<span class="cam${x.lm?" lm":""}"${x.col?` style="background:${x.col}"`:""} title="Camera ${esc(nome)}">${esc(x.lettera)}</span>`;}
+function avatarDi(c){      // con prenotazione: il riquadro della camera (come in Arrivi) e la data di arrivo; senza: il segnaposto di prima
   const ip=infoPren(c); if(!ip)return {cls:"",html:esc(iniziali(c))};
   const st=(ip.b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean);
   const d=new Date((ip.b.checkin||"").slice(0,10)+"T12:00:00");
-  return {cls:" pr",html:`<b>${esc(st.length?sigla(st[0])+(st.length>1?"+":""):"–")}</b><i>${isNaN(d)?"":d.getDate()+"/"+(d.getMonth()+1)}</i>`};
+  const x=st.length?cameraDi(st[0]):{lettera:"–",col:"",lm:false};
+  return {cls:" pr"+(x.lm?" lm":""),col:x.col,html:`<b>${esc(x.lettera+(st.length>1?"+":""))}</b><i>${isNaN(d)?"":d.getDate()+"/"+(d.getMonth()+1)}</i>`};
 }
 function iniziali(c){const n=c.nome||"";const m=n.match(/[A-Za-zÀ-ÿ]/g);return m?(m[0]+(n.split(/\s+/)[1]||"").charAt(0)).toUpperCase():"#";}
 function chiaveConv(c){return c.tel||("b"+c.booking_id);}
@@ -342,7 +358,7 @@ function disegnaElenco(){
     const k=chiaveConv(c); const pren=c.tel&&MAPTEL[t9(c.tel)];
     const nl=daLeggereDi(c);
     return `<div class="conv${SEL&&chiaveConv(SEL)===k?" sel":""}${nl?" nuova":""}" data-k="${esc(k)}" onclick="apri('${esc(k)}')">
-      <div class="av${avatarDi(c).cls}">${avatarDi(c).html}</div>
+      <div class="av${avatarDi(c).cls}"${avatarDi(c).col?` style="background-color:${avatarDi(c).col}"`:""}>${avatarDi(c).html}</div>
       <div class="c"><div class="r1"><span>${esc(nomeConv(c))}${c.lingua?`<span class="fl2" title="${esc(LNG[c.lingua]||c.lingua)}">${FLAG[c.lingua]||"🌐"}</span>`:""}${pren?'<span class="pren">PRENOT.</span>':""}</span><small>${esc(quandoBreve(c.ultimo))}</small></div>
       <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${avvisoDi(c.anteprima)?`<i>${esc(avvisoDi(c.anteprima))}</i>`:(c.ultima_dir==="out"?(SPUNTA[c.spunta]?`<span class="spt ${c.spunta}">${SPUNTA[c.spunta][0]}</span> `:"")+"Tu: ":"")+esc(c.anteprima||"")}</div>
       ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">🛏 ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div></div>`;
@@ -355,7 +371,7 @@ async function apri(k){
   SEL=c; disegnaElenco(); vista("c");
   document.getElementById("titolo").textContent=nomeConv(c);
   document.getElementById("sottoTitolo").textContent=(c.nome?telMostra(c):"");
-  const av=document.getElementById("avTesta"); av.style.display="flex"; {const a=avatarDi(c); av.className="av"+a.cls; av.innerHTML=a.html;}
+  const av=document.getElementById("avTesta"); av.style.display="flex"; {const a=avatarDi(c); av.className="av"+a.cls; av.style.backgroundColor=a.col||""; av.innerHTML=a.html;}
   document.getElementById("piede").style.display="flex";
   disegnaCompo(c);
   const w=document.getElementById("bWa");
@@ -562,7 +578,7 @@ let PBOX_APERTO=false;
 const ORN={};      // orari e note gia' letti, per data di arrivo
 async function disegnaDettagli(c){
   const box=document.getElementById("pbox");
-  {const av=document.getElementById("avTesta"),a=avatarDi(c); av.className="av"+a.cls; av.innerHTML=a.html;}
+  {const av=document.getElementById("avTesta"),a=avatarDi(c); av.className="av"+a.cls; av.style.backgroundColor=a.col||""; av.innerHTML=a.html;}
   const ip=infoPren(c);
   if(!ip){box.style.display="none";box.innerHTML="";return;}   // nessuna prenotazione: niente box
   const {b,lista}=ip, bk=b.booker||{};
@@ -579,7 +595,7 @@ async function disegnaDettagli(c){
   box.className="pbox"+(PBOX_APERTO?" apri":"");
   box.style.display="";
   box.innerHTML=`<div class="riga" onclick="PBOX_APERTO=!PBOX_APERTO;document.getElementById('pbox').classList.toggle('apri')">
-      <b>${esc(nome)}</b><span class="chip">🛏 ${esc(ip.camera||"camera da assegnare")}</span><span class="chip">${esc(ip.date||gg(b.checkin))}</span>
+      <b>${esc(nome)}</b><span class="chip camc">${(b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean).map(badgeCamera).join("")}${esc(ip.camera||"camera da assegnare")}</span><span class="chip">${esc(ip.date||gg(b.checkin))}</span>
       ${orario?`<span class="chip">🕐 ${esc(orario)}</span>`:""}${tassa}<span class="fr">▾</span></div>
     <div class="corpo">
       <div class="sez"><div class="lab">Prenotazione</div>${esc(b.source||"")} · n. ${esc(b.booking_id)}${b.adults?` · ${esc(b.adults)} ospiti`:""}</div>
