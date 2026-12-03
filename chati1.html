@@ -144,6 +144,24 @@
   .msgs .sis{align-self:center;text-align:center;margin:6px auto;}
   .msgs .sis span{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-style:italic;color:var(--muted);background:var(--pannello);border:1px dashed var(--muted);}
   #sottoLista{cursor:pointer;}
+  /* 03/12: una sola riga in basso, niente strisce vuote */
+  .stato:empty{display:none;}
+  .piede{display:none!important;}
+  .compo{padding:6px 8px calc(6px + env(safe-area-inset-bottom));}
+  .compo .riga{gap:6px;align-items:flex-end;}
+  .compo .lg{width:38px;padding:0;justify-content:center;font-size:19px;border-radius:50%;}
+  .compo textarea{min-height:38px;padding:8px 14px;}
+  .compo .btn.invio{flex:none;width:38px;height:38px;padding:0;border-radius:50%;font-size:17px;line-height:38px;}
+  .apriwa{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;color:var(--accent);border:1.5px solid var(--line);background:var(--pannello);}
+  .apriwa svg{width:18px;height:18px;} .apriwa.occ{opacity:.4;}
+  .pbox .riga{flex-wrap:nowrap;overflow:hidden;padding:6px 12px;white-space:nowrap;}
+  .pbox .riga b{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  @media (max-width:430px){.pbox .riga b{display:none;}}
+  .pbox .riga .chip,.pbox .riga .tax{flex:none;}
+  .pbox .tax{display:inline-flex;align-items:center;gap:2px;height:25px;padding:0 8px;border-radius:7px;font-size:13px;font-weight:800;border:1.5px solid var(--line);background:var(--pannello);color:var(--muted);filter:grayscale(1);}
+  .pbox .tax.set{filter:none;color:#2b6ca3;border-color:#2b6ca3;background:#eef4fa;}
+  .pbox .tax.paid{filter:none;color:#3f6b2f;border-color:#5c8b4b;background:#e8f3e2;}
+  .pbox .tax.warn{filter:none;color:#c45a3a;border-color:#c45a3a;background:#fdf0ec;}
 </style>
 <script>
 // tema: auto (segue l'iPad: scuro di notte, chiaro di giorno) / chiaro / scuro
@@ -186,7 +204,8 @@
     <div class="testa">
       <button class="ib solo-telefono" onclick="vista('l')">‹</button>
       <div class="av" id="avTesta" style="width:38px;height:38px;font-size:14px;display:none"></div>
-      <h2 id="titolo">Seleziona una conversazione</h2><span id="sottoTitolo" style="font-size:11.5px;color:var(--muted);flex:none"></span>
+      <h2 id="titolo">Seleziona una conversazione</h2><span id="sottoTitolo" style="font-size:11.5px;color:var(--muted);flex:none;margin-left:auto"></span>
+      <a class="apriwa" id="bWa" onclick="waConTesto(event)" style="display:none" title="Apri questa chat nell'app WhatsApp (se hai scritto qualcosa, lo porta tradotto)" aria-label="Apri nell'app WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>
     </div>
     <div class="pbox" id="pbox" style="display:none"></div>
     <div class="msgs" id="msgs"><div class="vuoto">Scegli una conversazione a sinistra.<br>I messaggi sono sempre in italiano: tocca una bolla con la bandierina per vedere l'originale.</div></div>
@@ -194,14 +213,13 @@
     <div class="compo" id="compo" style="display:none">
       <div class="ant" id="ant"></div>
       <div class="riga">
-        <label class="lg" title="Lingua in cui viene tradotta la risposta"><span id="lgChip">🌐 Lingua</span><select id="lgSel" onchange="cambiaLingua(this.value)"></select></label>
-        <textarea id="bozza" rows="1" oninput="this.style.height='auto';this.style.height=Math.min(140,this.scrollHeight)+'px'"></textarea>
-        <button class="btn" id="bTrad" onclick="inviaDiretto()">Invia</button>
+        <label class="lg" title="Lingua in cui viene tradotta la risposta"><span id="lgChip">🌐</span><select id="lgSel" onchange="cambiaLingua(this.value)"></select></label>
+        <textarea id="bozza" rows="1" placeholder="Scrivi in italiano…" oninput="this.style.height='auto';this.style.height=Math.min(140,this.scrollHeight)+'px'"></textarea>
+        <button class="btn invio" id="bTrad" onclick="inviaDiretto()" title="Traduci e invia" aria-label="Invia">➤</button>
       </div>
     </div>
     <div class="piede" id="piede" style="display:none">
       <button class="btn sec" id="bAggChat" onclick="aggiornaChat()">Aggiorna questa chat</button>
-      <a class="btn" id="bWa" onclick="waConTesto(event)" style="text-decoration:none">Scrivi su WhatsApp</a>
     </div>
   </section>
 
@@ -209,7 +227,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 20:30";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 20:32";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -293,7 +311,7 @@ async function caricaElenco(zitto){
     CONVG=d.conversazioni||[]; CONV=unisci(CONVG); stato("statoLista","");
     try{localStorage.setItem("chati1_elenco",JSON.stringify({g,c:CONVG.slice(0,60)}));}catch(e){}
     if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)); if(n){ if(!n.lingua&&SEL.lingua)n.lingua=SEL.lingua; SEL=n;
-      const ch=document.getElementById("lgChip"); if(ch)ch.textContent=n.lingua?`${FLAG[n.lingua]||"🌐"} ${LNG[n.lingua]||n.lingua}`:"🌐 Scegli lingua";
+      const ch=document.getElementById("lgChip"); if(ch)ch.textContent=n.lingua?(FLAG[n.lingua]||"🌐"):"🌐";
       const ls=document.getElementById("lgSel"); if(ls)ls.value=n.lingua||""; }}
     disegnaElenco();
     scaricaInAnticipo();
@@ -334,7 +352,7 @@ async function apri(k){
   const c=CONV.find(x=>chiaveConv(x)===k); if(!c)return;
   SEL=c; disegnaElenco(); vista("c");
   document.getElementById("titolo").textContent=nomeConv(c);
-  document.getElementById("sottoTitolo").textContent=(c.nome?telMostra(c):"")+(c.tel?" · chiave "+c.tel:"");
+  document.getElementById("sottoTitolo").textContent=(c.nome?telMostra(c):"");
   const av=document.getElementById("avTesta"); av.style.display="flex"; {const a=avatarDi(c); av.className="av"+a.cls; av.innerHTML=a.html;}
   document.getElementById("piede").style.display="flex";
   disegnaCompo(c);
@@ -510,13 +528,17 @@ async function disegnaDettagli(c){
   const iso=(b.checkin||"").slice(0,10);
   const disegna=()=>{
   const v=ORN[iso]||{}; const orario=((v.o||{}).orari||{})[String(b.booking_id)]||"", nota=((v.n||{}).note||{})[String(b.booking_id)]||"";
-  const tassa=b.tassa?(b.tassa.pagata?"tassa pagata":(b.tassa.link?"link tassa pronto":"tassa da fare")):"";
+  const tr=b.tassa||null, te=(tr&&tr.esito)||"";
+  const tWarn=["importo_link_diverso","importi_non_letti","tassa_incoerente","link_attesa_importo_diverso"].includes(te);
+  const tCls=tr&&tr.pagata?"paid":(tr&&tr.link?"set":(tWarn?"warn":""));
+  const tTit=tr&&tr.pagata?"Tassa pagata":(tr&&tr.link?"Tassa: link pronto":(tWarn?"Tassa da controllare":(te==="tassa_in_contanti"?"Tassa: la paga in contanti":"Tassa: nessun link")));
+  const tassa=tr?`<span class="tax ${tCls}" title="${esc(tTit)}" aria-label="${esc(tTit)}" onclick="event.stopPropagation();stato('stato','${tTit.replace(/'/g,"’")}')">${tWarn?"⚠️":"💶"}${tr.pagata?"✓":""}</span>`:"";
   const gg=x=>(x||"").slice(0,10).split("-").reverse().join("/");
   box.className="pbox"+(PBOX_APERTO?" apri":"");
   box.style.display="";
   box.innerHTML=`<div class="riga" onclick="PBOX_APERTO=!PBOX_APERTO;document.getElementById('pbox').classList.toggle('apri')">
-      <b>${esc(nome)}</b><span class="chip">🛏 ${esc(ip.camera||"camera da assegnare")}</span><span class="chip">${esc(gg(b.checkin))} → ${esc(gg(b.checkout))}</span>
-      ${orario?`<span class="chip">🕐 ${esc(orario)}</span>`:""}${tassa?`<span class="chip">💶 ${esc(tassa)}</span>`:""}<span class="fr">▾</span></div>
+      <b>${esc(nome)}</b><span class="chip">🛏 ${esc(ip.camera||"camera da assegnare")}</span><span class="chip">${esc(ip.date||gg(b.checkin))}</span>
+      ${orario?`<span class="chip">🕐 ${esc(orario)}</span>`:""}${tassa}<span class="fr">▾</span></div>
     <div class="corpo">
       <div class="sez"><div class="lab">Prenotazione</div>${esc(b.source||"")} · n. ${esc(b.booking_id)}${b.adults?` · ${esc(b.adults)} ospiti`:""}</div>
       ${nota?`<div class="sez"><div class="lab">Nota</div>📝 ${esc(nota)}</div>`:""}
@@ -539,19 +561,19 @@ function disegnaCompo(c){
   document.getElementById("compo").style.display="";
   const sel=document.getElementById("lgSel");
   sel.innerHTML='<option value="">Scegli la lingua…</option>'+Object.keys(LNG).map(k=>`<option value="${k}"${c.lingua===k?" selected":""}>${FLAG[k]||"🌐"} ${esc(LNG[k])}</option>`).join("");
-  document.getElementById("lgChip").textContent=c.lingua?`${FLAG[c.lingua]||"🌐"} ${LNG[c.lingua]||c.lingua}`:"🌐 Scegli lingua";
+  document.getElementById("lgChip").textContent=c.lingua?(FLAG[c.lingua]||"🌐"):"🌐";
   document.getElementById("bozza").value=""; document.getElementById("bozza").style.height="auto";
   chiudiAnteprima();
   document.getElementById("bozza").disabled=!c.tel; document.getElementById("bTrad").disabled=!c.tel;
 }
 function aggiornaWa(c){
   const w=document.getElementById("bWa"), f=telCompleto(c); if(!f){w.style.display="none";return;}
-  w.href="whatsapp://send?phone="+f; w.style.display=""; w.textContent="Scrivi su WhatsApp";
+  w.href="whatsapp://send?phone="+f; w.style.display="";
 }
 function chiudiAnteprima(){const a=document.getElementById("ant");if(a){a.className="ant";a.innerHTML="";}}
 async function cambiaLingua(v){
   const c=SEL; if(!c||!c.tel||!v)return;
-  c.lingua=v; document.getElementById("lgChip").textContent=`${FLAG[v]||"🌐"} ${LNG[v]||v}`;
+  c.lingua=v; document.getElementById("lgChip").textContent=(FLAG[v]||"🌐");
   chiudiAnteprima(); disegnaElenco();
   try{await api("action=chatLingua&tel="+encodeURIComponent(c.tel)+"&lingua="+encodeURIComponent(v));}catch(e){stato("stato","Lingua non salvata: "+e.message,"ko");}
 }
@@ -569,7 +591,7 @@ let OCCUPATO=false;
 async function inviaDiretto(){
   const c=SEL; if(!c||!c.tel||OCCUPATO)return;
   const testo=document.getElementById("bozza").value.trim(); if(!testo)return;
-  OCCUPATO=true; const b=document.getElementById("bTrad"); b.disabled=true; b.textContent="Invio…";
+  OCCUPATO=true; const b=document.getElementById("bTrad"); b.disabled=true; b.textContent="…";
   try{
     stato("stato","Traduco…","lavoro");
     const tr=await traduciTesto(c,testo);
@@ -582,20 +604,20 @@ async function inviaDiretto(){
     stato("stato",d.esito==="messaggio_inviato"?"Inviato ✓":"Inviato (non ancora confermato)","");
     setTimeout(()=>caricaMessaggi(c,1),1500); setTimeout(()=>caricaMessaggi(c,1),4000);
   }catch(e){stato("stato",e.message,"ko");}
-  OCCUPATO=false; b.disabled=false; b.textContent="Invia";
+  OCCUPATO=false; b.disabled=false; b.textContent="➤";
 }
 // tasto «Scrivi su WhatsApp»: se c'è del testo lo traduce e apre WhatsApp con il testo già nella casella
 async function waConTesto(ev){
   const c=SEL, w=document.getElementById("bWa"), testo=document.getElementById("bozza").value.trim();
   if(!c||!c.tel||!testo||OCCUPATO)return;           // niente testo: il link normale apre la chat vuota
-  ev.preventDefault(); OCCUPATO=true; const prima=w.textContent; w.textContent="Traduco…";
+  ev.preventDefault(); OCCUPATO=true; w.classList.add("occ");
   try{
     const tr=await traduciTesto(c,testo), f=telCompleto(c);
     const url="whatsapp://send?phone="+f+"&text="+encodeURIComponent(tr);
-    w.href=url; w.textContent="Apri WhatsApp con il testo ›";
-    stato("stato","Tradotto in "+(LNG[c.lingua]||c.lingua)+". Se WhatsApp non si apre da solo, tocca «Apri WhatsApp con il testo».","");
+    w.href=url; w.classList.remove("occ");
+    stato("stato","Tradotto in "+(LNG[c.lingua]||c.lingua)+". Se WhatsApp non si apre da solo, tocca di nuovo l'icona in alto.","");
     location.href=url;
-  }catch(e){stato("stato","Traduzione non riuscita: "+e.message,"ko"); w.textContent=prima;}
+  }catch(e){stato("stato","Traduzione non riuscita: "+e.message,"ko"); w.classList.remove("occ");}
   OCCUPATO=false;
 }
 
