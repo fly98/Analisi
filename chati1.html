@@ -205,7 +205,7 @@ function chiave(){
 }
 async function api(q){
   const r=await fetch(`${WORKER}/?${q}&k=${encodeURIComponent(chiave())}`);
-  if(r.status===401){ try{localStorage.removeItem("arrivi_key");}catch(e){} throw new Error("chiave non valida: riapri la pagina e riscrivila"); }
+  if(r.status===401){ try{localStorage.removeItem("arrivi_key");localStorage.removeItem("chati1_elenco");}catch(e){} dbSvuota(); throw new Error("chiave non valida: riapri la pagina e riscrivila"); }
   const t=await r.text();
   try{return JSON.parse(t);}catch(e){throw new Error("risposta non valida dal server ("+r.status+"): "+t.replace(/<[^>]*>/g," ").trim().slice(0,90));}
 }
@@ -263,6 +263,7 @@ async function caricaElenco(zitto){
       const ch=document.getElementById("lgChip"); if(ch)ch.textContent=n.lingua?`${FLAG[n.lingua]||"🌐"} ${LNG[n.lingua]||n.lingua}`:"🌐 Scegli lingua";
       const ls=document.getElementById("lgSel"); if(ls)ls.value=n.lingua||""; }}
     disegnaElenco();
+    scaricaInAnticipo();
   }catch(e){stato("statoLista",e.message,"ko");}
 }
 function cambiaGiorni(){CONV=[];caricaElenco();}
@@ -301,7 +302,7 @@ async function apri(k){
 }
 async function caricaMessaggi(c,tentativo){
   const k=chiaveConv(c);
-  if(tentativo===0){ if(MEM[k]){disegnaMessaggi(MEM[k],true);stato("stato","");} else {document.getElementById("msgs").innerHTML="";stato("stato","Carico…","lavoro");} }
+  if(tentativo===0){ if(MEM[k]){disegnaMessaggi(MEM[k],true);FIRMA[k]=firmaDi(MEM[k]);stato("stato","");} else {delete FIRMA[k];document.getElementById("msgs").innerHTML="";stato("stato","Carico…","lavoro");} }
   const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id);
   try{
     const d=await api("action=chat&veloce=1&"+q);
@@ -309,17 +310,17 @@ async function caricaMessaggi(c,tentativo){
     if(d.error){stato("stato",d.error,"ko");return;}
     if(d.tel_completo&&!c.tel_completo){c.tel_completo=d.tel_completo;document.getElementById("titolo").textContent=nomeConv(c);disegnaElenco();disegnaDettagli(c);const w=document.getElementById("bWa");w.href="whatsapp://send?phone="+d.tel_completo;w.style.display="";}
     if(d.nome&&!c.nome){c.nome=d.nome;document.getElementById("titolo").textContent=nomeConv(c);disegnaElenco();}
-    const ms=d.messaggi||[], firma=JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media]));
+    const ms=d.messaggi||[], firma=firmaDi(ms);
     // mentre ascolti un vocale la pagina non si ridisegna (lo interromperebbe): lo fa al giro dopo
     const suona=tentativo!==0&&[...document.querySelectorAll("#msgs audio,#msgs video")].some(x=>!x.paused);
-    const cambiata=tentativo===0||FIRMA[k]!==firma; MEM[k]=ms;
+    const cambiata=FIRMA[k]!==firma; MEM[k]=ms; conserva(k,ms);
     if(suona){ if(cambiata)setTimeout(()=>caricaMessaggi(c,1),4000); return; }
     FIRMA[k]=firma;
     if(cambiata)disegnaMessaggi(ms,tentativo===0);
     if(!OCCUPATO)stato("stato",ms.length?"":"Nessun messaggio salvato.");
     if(d.ancora_da_tradurre>0&&!TRAD[k]){ TRAD[k]=true;
       api("action=chatTraduci&"+q).then(r=>{TRAD[k]=false; if(r&&r.tradotti&&SEL&&chiaveConv(SEL)===k)caricaMessaggi(c,1);}).catch(()=>{setTimeout(()=>TRAD[k]=false,15000);}); }
-  }catch(e){if(tentativo===0)stato("stato",e.message,"ko");}
+  }catch(e){if(tentativo===0&&SEL&&chiaveConv(SEL)===k)stato("stato",MEM[k]?"Senza collegamento: vedi l'ultima copia salvata.":e.message,"ko");}
 }
 function urlMedia(m){return `${WORKER}/?action=chatMedia&id=${m.id}&k=${encodeURIComponent(chiave())}`;}
 function allegato(m){
@@ -346,7 +347,26 @@ function bolla(m){
     ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
     <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span></div></div>`;
 }
-const MEM={},FIRMA={},TRAD={};
+const MEM={},FIRMA={},TRAD={},SEGNO={};
+// ---------- copia delle chat sul dispositivo: si apre subito, il server serve solo per le novita' ----------
+const DB=new Promise(ok=>{try{const r=indexedDB.open("chati1",1);r.onupgradeneeded=()=>r.result.createObjectStore("chat");r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null);}catch(e){ok(null);}});
+async function dbScrivi(k,v){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").put(v,k);}catch(e){}}
+async function dbSvuota(){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").clear();}catch(e){}}
+async function dbCarica(){const d=await DB;if(!d)return;await new Promise(ok=>{try{const r=d.transaction("chat").objectStore("chat").openCursor();
+  r.onsuccess=()=>{const c=r.result;if(!c)return ok();if(!MEM[c.key]){MEM[c.key]=c.value.ms;SEGNO[c.key]=c.value.segno;}c.continue();};r.onerror=()=>ok();}catch(e){ok();}});}
+const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media]));
+const segnoDi=c=>[c.ultimo,c.n,c.da_tradurre,c.anteprima].join("|");
+const domanda=c=>{const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id); return q;};
+function conserva(k,ms){const c=CONV.find(x=>chiaveConv(x)===k); if(c)SEGNO[k]=segnoDi(c); dbScrivi(k,{ms,segno:SEGNO[k]||""});}
+let SCARICO=false,ANCORA=false;
+async function scaricaInAnticipo(){          // le chat dell'elenco cambiate rispetto alla copia, tre alla volta
+  if(SCARICO){ANCORA=true;return;} SCARICO=true;
+  const coda=CONV.slice(0,80).filter(c=>{const k=chiaveConv(c);return !MEM[k]||SEGNO[k]!==segnoDi(c);});
+  const uno=async()=>{for(let c;(c=coda.shift());){const k=chiaveConv(c),segno=segnoDi(c);
+    try{const d=await api("action=chat&veloce=1&"+domanda(c)); if(d.error)continue; MEM[k]=d.messaggi||[]; SEGNO[k]=segno; dbScrivi(k,{ms:MEM[k],segno});}catch(e){}}};
+  await Promise.all([uno(),uno(),uno()]);
+  SCARICO=false; if(ANCORA){ANCORA=false;scaricaInAnticipo();}
+}
 function disegnaMessaggi(ms,inFondo){
   let h="",ult="";
   for(const m of ms){
@@ -375,6 +395,7 @@ async function caricaPrenotazioni(){
   }catch(e){PRENOTAZIONI=[];}
 }
 let PBOX_APERTO=false;
+const ORN={};      // orari e note gia' letti, per data di arrivo
 async function disegnaDettagli(c){
   const box=document.getElementById("pbox");
   {const av=document.getElementById("avTesta"),a=avatarDi(c); av.className="av"+a.cls; av.innerHTML=a.html;}
@@ -382,13 +403,9 @@ async function disegnaDettagli(c){
   if(!ip){box.style.display="none";box.innerHTML="";return;}   // nessuna prenotazione: niente box
   const {b,lista}=ip, bk=b.booker||{};
   const nome=[bk.first_name,bk.last_name].filter(Boolean).join(" ")||"Ospite";
-  let orario="",nota="";
-  try{
-    const iso=(b.checkin||"").slice(0,10);
-    const [o,n]=await Promise.all([api("action=getOrari&date="+iso),api("action=getNote&date="+iso)]);
-    orario=(o.orari||{})[String(b.booking_id)]||""; nota=(n.note||{})[String(b.booking_id)]||"";
-  }catch(e){}
-  if(!SEL||chiaveConv(SEL)!==chiaveConv(c))return;
+  const iso=(b.checkin||"").slice(0,10);
+  const disegna=()=>{
+  const v=ORN[iso]||{}; const orario=((v.o||{}).orari||{})[String(b.booking_id)]||"", nota=((v.n||{}).note||{})[String(b.booking_id)]||"";
   const tassa=b.tassa?(b.tassa.pagata?"tassa pagata":(b.tassa.link?"link tassa pronto":"tassa da fare")):"";
   const gg=x=>(x||"").slice(0,10).split("-").reverse().join("/");
   box.className="pbox"+(PBOX_APERTO?" apri":"");
@@ -403,6 +420,14 @@ async function disegnaDettagli(c){
       ${lista.length>1?`<div class="sez"><div class="lab">Altre prenotazioni con questo numero</div>${lista.filter(x=>x!==b).map(x=>`<div>${esc(gg(x.checkin))} → ${esc(gg(x.checkout))} · ${esc(x.source||"")}</div>`).join("")}</div>`:""}
       <div class="sez"><a class="btn sec" href="arrivi.html?cerca=${encodeURIComponent(b.booking_id)}" style="text-decoration:none;display:inline-block">Apri questa prenotazione in Arrivi</a></div>
     </div>`;
+  };
+  disegna();
+  if(ORN[iso]&&Date.now()-ORN[iso].t<60000)return;
+  try{
+    const [o,n]=await Promise.all([api("action=getOrari&date="+iso),api("action=getNote&date="+iso)]);
+    ORN[iso]={o,n,t:Date.now()};
+    if(SEL&&chiaveConv(SEL)===chiaveConv(c))disegna();
+  }catch(e){}
 }
 
 // ---------- risposta: scrivo in italiano, traduce nella lingua della chat, controllo, invio ----------
@@ -573,6 +598,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)guarda();}
 
 (async function avvio(){
   try{const m=JSON.parse(localStorage.getItem("chati1_elenco")||"null"); if(m&&m.g===document.getElementById("selGiorni").value){CONV=m.c||[];disegnaElenco();}}catch(e){}
+  await dbCarica();
   await guarda();
   await caricaElenco(true);
   setInterval(guarda,3000);
