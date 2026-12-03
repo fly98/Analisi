@@ -232,7 +232,8 @@
   :root{--chiaro:#eef1f4;}
   /* iPad: il sistema sfuma cio' che sta subito sotto l'ora e la batteria; la testata scende di quanto basta per starne fuori.
      Dove non c'e' un margine in alto (computer, iPhone a barra laterale) non cambia niente. */
-  @media (min-width:761px){ .testa{padding-top:calc(10px + env(safe-area-inset-top) + min(env(safe-area-inset-top), 30px));} }
+  /* qui il margine di sistema risulta zero ma la sfumatura c'e' lo stesso: spazio fisso, solo sull'iPad aperto come app */
+  html.ipad-app .testa{padding-top:calc(36px + env(safe-area-inset-top));}
   /* nel menu dei messaggi non si seleziona niente: ne' faccine ne' testo sotto */
   body.conmenu,body.conmenu *,#menuMsg,#menuMsg *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
   #menuMsg .box.attesa{pointer-events:none;}
@@ -257,6 +258,9 @@
     const mt=document.querySelector('meta[name="theme-color"]'); if(mt)mt.content=tema==="scuro"?"#0b141a":"#f0f2f5";
     const b=document.getElementById("bTema"); if(b){b.textContent=tema==="scuro"?"☾":"☀︎"; b.title="Tema "+tema+": tocca per cambiare";}
   }
+  // iPad (si presenta anche come Mac con lo schermo tattile) aperto dall'icona in Home
+  const ipad=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  if(ipad&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad-app");
   window.giraTema=function(){tema=tema==="scuro"?"chiaro":"scuro"; try{localStorage.setItem("chati1_tema",tema);}catch(e){} applica();};
   applica();
   document.addEventListener("DOMContentLoaded",applica);
@@ -312,7 +316,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 23:28";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 23:31";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
