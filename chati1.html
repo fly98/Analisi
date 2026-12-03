@@ -279,6 +279,9 @@
   #allegaBox figcaption{font-size:11.5px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere;}
   #allegaBox textarea{resize:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:9px 12px;font:inherit;font-size:16px;outline:none;}
   #allegaBox .az{display:flex;justify-content:flex-end;gap:8px;} #allegaBox .stato{border:0;background:none;padding:0;}
+  .b .trascr{margin:2px 0 3px;max-width:300px;font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;}
+  .b .trascr.doppia{cursor:pointer;} .b .trascr.doppia>span:first-child::after{content:" 🌐";font-size:11px;opacity:.7;}
+  .b .trascr .or{display:none;margin-top:5px;padding-top:5px;border-top:1px solid var(--line);opacity:.75;} .b .trascr.apri .or{display:block;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -355,7 +358,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 23:46";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 23:57";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -607,11 +610,17 @@ async function caricaMessaggi(c,tentativo){
   }catch(e){if(tentativo===0&&SEL&&chiaveConv(SEL)===k)stato("stato",MEM[k]?"Senza collegamento: vedi l'ultima copia salvata.":e.message,"ko");}
 }
 function urlMedia(m){return `${WORKER}/?action=chatMedia&id=${m.id}&k=${encodeURIComponent(chiave())}`;}
+// il testo del vocale (trascritto sul Mac): in italiano, e toccandolo l'originale
+function trascrizione(m){
+  if(!m.voce)return"";
+  const trad=m.voce_it&&m.voce_it.trim()&&m.voce_lingua!=="it", l=m.voce_lingua||"";
+  return `<div class="trascr${trad?" doppia":""}" ${trad?`onclick="event.stopPropagation();this.classList.toggle('apri')" title="Detto in ${esc(LNG[l]||l)}: tocca per l'originale"`:""}><span>${esc(trad?m.voce_it:m.voce)}</span>${trad?`<span class="or">${FLAG[l]||"🌐"} ${esc(m.voce)}</span>`:""}</div>`;
+}
 function allegato(m){
   if(!m.media)return"";
   const u=esc(urlMedia(m));
   if(m.media==="img")return `<button type="button" class="med foto" onclick="event.stopPropagation();ingrandisci(urlMedia({id:${m.id}}),'grande')" aria-label="Ingrandisci la foto"><img src="${u}" alt="foto" loading="lazy" onload="immaginePronta()"></button>`;
-  if(m.media==="audio")return `<audio class="med" controls preload="none" src="${u}" onclick="event.stopPropagation()"></audio>`;
+  if(m.media==="audio")return `<audio class="med" controls preload="none" src="${u}" onclick="event.stopPropagation()"></audio>${trascrizione(m)}`;
   if(m.media==="video")return `<video class="med" controls playsinline preload="none" src="${u}" onclick="event.stopPropagation()"></video>`;
   return `<a class="med file" href="${u}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${ico("file")} ${esc(m.media_nome||"allegato")}</a>`;
 }
@@ -705,7 +714,8 @@ function rispondiA(id){
 const togliSelezione=()=>{try{getSelection().removeAllRanges();}catch(e){}};
 function chiudiMenu(){const x=document.getElementById("menuMsg"); if(x)x.remove(); document.body.classList.remove("conmenu"); togliSelezione();}
 function menuMsg(id,el){
-  const m=MSG[id]; if(!m)return; chiudiMenu();
+  let m=MSG[id]; if(!m)return; chiudiMenu();
+  if(m.media==="audio"&&m.voce)m=Object.assign({},m,{testo:m.voce,formato:"",testo_it:m.voce_it,lingua:m.voce_it?m.voce_lingua:"it"});   // di un vocale si copia il testo
   const mie=(m.mie||"").split(" ").filter(Boolean);
   // sollevando il dito dopo la pressione lunga puo' arrivare un «clic» sullo sfondo: il menu appena aperto lo ignora
   const aperto=Date.now(), d=document.createElement("div"); d.id="menuMsg"; d.onclick=e=>{if(e.target===d&&Date.now()-aperto>450)chiudiMenu();};
@@ -886,7 +896,7 @@ async function dbScrivi(k,v){const d=await DB;if(!d)return;try{d.transaction("ch
 async function dbSvuota(){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").clear();}catch(e){}}
 async function dbCarica(){const d=await DB;if(!d)return;await new Promise(ok=>{try{const r=d.transaction("chat").objectStore("chat").openCursor();
   r.onsuccess=()=>{const c=r.result;if(!c)return ok();if(!MEM[c.key]){MEM[c.key]=c.value.ms;SEGNO[c.key]=c.value.segno;}c.continue();};r.onerror=()=>ok();}catch(e){ok();}});}
-const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta,m.formato,m.az,m.mie,m.cita]));
+const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta,m.formato,m.az,m.mie,m.cita,m.voce,m.voce_it]));
 const segnoDi=c=>[c.ultimo,c.n,c.da_tradurre,c.anteprima,(c.altre||[]).join(",")].join("|");
 const domanda=c=>{const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id); return q;};
 function conserva(k,ms){const c=CONV.find(x=>chiaveConv(x)===k); if(c)SEGNO[k]=segnoDi(c); dbScrivi(k,{ms,segno:SEGNO[k]||""});}
