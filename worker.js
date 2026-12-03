@@ -1831,9 +1831,10 @@ async function chatAvvisa(env, a) {
     const s = senzaSegni((x && x.testo_it) || t);
     righe.push(s === "[immagine]" ? "📷 Foto" : s === "[vocale]" ? "🎤 Vocale" : s === "[video]" ? "🎬 Video" : s === "[allegato]" ? "📎 Allegato" : s);
   }
-  const tot = await env.CHAT.prepare("SELECT COALESCE(SUM(n),0) n FROM chat_nonletti").first().catch(() => null);
+  // il numerino sull'icona conta le CHAT da leggere, come nell'app; puo' essere zero (per esempio dopo una risposta automatica)
+  const tot = await env.CHAT.prepare("SELECT COUNT(*) n FROM chat_nonletti WHERE n>0").first().catch(() => null);
   await pushManda(env, { title: String(a.titolo || "Nuovo messaggio").slice(0, 80), body: [await chatRigaPrenotazione(env, a.prenotazione), righe.join("\n").slice(0, 240)].filter(Boolean).join("\n"),
-    navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + a.t9, app_badge: String((tot && tot.n) || 1) });
+    navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + a.t9, app_badge: String((tot && tot.n) || 0) });
   await env.CHAT.prepare("DELETE FROM push_avvisati WHERE quando<?1").bind(Date.now() - 7 * 86400000).run().catch(() => {});
 }
 
