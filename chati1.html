@@ -123,6 +123,21 @@
   .b video{max-width:min(300px,100%);border-radius:8px;}
   .b audio{width:260px;max-width:100%;}
   .b .file{color:inherit;font-weight:600;word-break:break-all;}
+  /* messaggi arrivati da Booking o Airbnb: colore, bordo ed etichetta propri */
+  .msgs .b.ota.booking{background:#dce9ff!important;color:#0b1f44!important;border:2px solid #003b95!important;}
+  .msgs .b.ota.airbnb{background:#ffe4e6!important;color:#4a0d14!important;border:2px solid #e0484f!important;}
+  .msgs .b.ota .cn{display:block;width:max-content;margin:0 0 6px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.2px;color:#fff!important;opacity:1;}
+  .msgs .b.ota.booking .cn{background:#003b95;}
+  .msgs .b.ota.airbnb .cn{background:#e0484f;}
+  .msgs .b.ota .meta,.msgs .b.ota .orig{color:inherit!important;opacity:.75;}
+  @media (prefers-color-scheme:dark){
+  :root:not([data-tema="chiaro"]) .msgs .b.ota.booking{background:#14264a!important;color:#e6eeff!important;border-color:#4d86e8!important;}
+  :root:not([data-tema="chiaro"]) .msgs .b.ota.airbnb{background:#42191e!important;color:#ffe9eb!important;border-color:#e0656c!important;}
+  :root:not([data-tema="chiaro"]) .msgs .b.ota.booking .cn{background:#1f5fd0;}
+  }
+  :root[data-tema="scuro"] .msgs .b.ota.booking{background:#14264a!important;color:#e6eeff!important;border-color:#4d86e8!important;}
+  :root[data-tema="scuro"] .msgs .b.ota.airbnb{background:#42191e!important;color:#ffe9eb!important;border-color:#e0656c!important;}
+  :root[data-tema="scuro"] .msgs .b.ota.booking .cn{background:#1f5fd0;}
 </style>
 <script>
 // tema: auto (segue l'iPad: scuro di notte, chiaro di giorno) / chiaro / scuro
@@ -340,9 +355,10 @@ function bolla(m){
   const nome=LNG[lng]||lng;
   const tip=m.dir==="out"?`Inviato in ${nome} · tocca per vedere il testo inviato`:`Scritto in ${nome} · tocca per vedere l'originale`;
   const can=m.canale==="whatsapp"?"":(m.canale==="airbnb"?"Airbnb":"Booking");
+  const ota=can?` ota ${can.toLowerCase()}`:"";      // Booking e Airbnb si devono distinguere a colpo d'occhio da WhatsApp
   const rea=(m.reazioni||"").trim();
-  return `<div class="b ${m.dir==="out"?"out":"in"}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
-    ${can?`<div class="cn">${can}</div>`:""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":esc(trad?m.testo_it:m.testo)}
+  return `<div class="b ${m.dir==="out"?"out":"in"}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
+    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":esc(trad?m.testo_it:m.testo)}
     ${trad?`<div class="orig">${FLAG[lng]||"🌐"} ${esc(m.testo)}</div>`:""}
     ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
     <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span></div></div>`;
@@ -357,9 +373,9 @@ function unisci(grezze){
     if(c.tel)continue;
     const bid=String(c.booking_id||""), t=BTEL[bid]; if(!t)continue;
     const g=perTel.get(t);
-    if(!g){c.tel=t;c.altre=[bid];perTel.set(t,c);continue;}
+    if(!g){c.tel=t;c.altre=[bid];c.anteprima="🔵 Booking/Airbnb · "+(c.anteprima||"");perTel.set(t,c);continue;}
     (g.altre=g.altre||[]).push(bid);
-    if(String(c.ultimo||"")>String(g.ultimo||"")){g.ultimo=c.ultimo;g.anteprima=c.anteprima;g.ultima_dir=c.ultima_dir;}
+    if(String(c.ultimo||"")>String(g.ultimo||"")){g.ultimo=c.ultimo;g.anteprima="🔵 Booking/Airbnb · "+(c.anteprima||"");g.ultima_dir=c.ultima_dir;}
     g.n=(g.n||0)+(c.n||0); g.da_tradurre=(g.da_tradurre||0)+(c.da_tradurre||0); if(!g.lingua)g.lingua=c.lingua;
     fuori.push(c);
   }
