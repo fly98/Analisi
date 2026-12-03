@@ -4853,7 +4853,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         const endpoint = url.searchParams.get("endpoint") || "";     // vuoto = tutti i dispositivi iscritti
         if (!env.CHAT || (endpoint && !pushIndirizzoValido(endpoint))) return jsonRes({ error: "dispositivo non valido" }, 400);
         const esempio = chatTel(url.searchParams.get("esempio") || "");      // esempio di notifica vera, che apre la chat indicata
-        const esiti = await pushManda(env, esempio ? { title: "Robert Mikkelstrup (esempio)", body: "🛏 Verde · 3–6 dic · arriva oggi · 🕐 22:00\nPossiamo arrivare verso le 23? Grazie!", navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + esempio }
+        // l'esempio puo' usare i dati di una prenotazione vera (li passa chi prova); l'orario si aggiunge come nelle notifiche vere
+        const riga = url.searchParams.get("riga") ? await chatRigaPrenotazione(env, { riga: url.searchParams.get("riga"), arrivo: url.searchParams.get("arrivo"), id: url.searchParams.get("pren") }) : "🟢 Verde · 3–6 dic · arriva oggi · 🕐 22:00";
+        const titolo = (url.searchParams.get("titolo") || "Robert Mikkelstrup (esempio)").slice(0, 80);
+        const esiti = await pushManda(env, esempio ? { title: titolo, body: riga + "\n" + (url.searchParams.get("corpo") || "Possiamo arrivare verso le 23? Grazie!").slice(0, 240), navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + esempio }
           : { title: "ChatI1 · prova", body: "Se leggi questo, le notifiche funzionano 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }, endpoint);
         const ok = esiti.length && esiti.every(e => e.stato >= 200 && e.stato < 300);
         return jsonRes({ dispositivi: esiti.length, riusciti: esiti.filter(e => e.stato >= 200 && e.stato < 300).length, esito: ok ? "inviata" : "errore", errore: ok ? "" : (esiti.length ? "il server di Apple ha risposto " + esiti[0].stato + " " + esiti[0].dettaglio : "dispositivo non iscritto") }, ok ? 200 : 502);
