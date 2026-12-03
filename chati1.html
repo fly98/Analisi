@@ -143,6 +143,7 @@
   .conv.nuova small{color:#00a884;font-weight:800;}
   .msgs .sis{align-self:center;text-align:center;margin:6px auto;}
   .msgs .sis span{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-style:italic;color:var(--muted);background:var(--pannello);border:1px dashed var(--muted);}
+  #sottoLista{cursor:pointer;}
 </style>
 <script>
 // tema: auto (segue l'iPad: scuro di notte, chiaro di giorno) / chiaro / scuro
@@ -208,7 +209,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 20:20";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 20:30";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -388,6 +389,18 @@ const AVVISI=[
   [/^(new messages (are )?set to disappear|(i )?nuovi messaggi (sono )?impostati per (scomparire|sparire)|automatically enabled disappearing)/i,t=>{const m=t.match(/(\d+)\s*(month|mes|day|giorn|week|settiman|hour|or[ae])/i);
     return "⏳ Messaggi effimeri attivi"+(m?": spariscono dopo "+m[1]+" "+({month:"mesi",mes:"mesi",day:"giorni",giorn:"giorni",week:"settimane",settiman:"settimane",hour:"ore",ora:"ore",ore:"ore"}[m[2].toLowerCase()]||""):"")}],
   [/^(disappearing messages (were |was )?(turned off|disabled)|messages (are )?no longer set to disappear|(i )?messaggi effimeri (sono stati )?disattivati)/i,()=>"⏳ Messaggi effimeri disattivati"]];
+// tocco sulla data di aggiornamento: quanto spazio concede il dispositivo alla pagina (per capire la fascia laterale)
+function misure(){
+  const box=document.getElementById("misure"); if(box){box.remove();return;}
+  const p=document.createElement("div"); p.style.cssText="position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+  document.body.appendChild(p); const c=getComputedStyle(p), i=[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft].map(x=>Math.round(parseFloat(x)||0)); p.remove();
+  const d=document.createElement("div"); d.id="misure"; d.onclick=()=>d.remove();
+  d.style.cssText="position:fixed;left:12px;right:12px;top:90px;z-index:99;padding:14px;border-radius:12px;background:#111b21;color:#fff;font:600 15px/1.7 -apple-system,sans-serif;white-space:pre-line;box-shadow:0 8px 30px #0008";
+  const sistema=(navigator.userAgent.match(/OS (\d+[_.]\d+)/)||[])[1]||"?", app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  d.textContent=["MISURE (tocca per chiudere)","pagina: "+innerWidth+" × "+innerHeight,"larghezza app: "+Math.round(document.querySelector(".app").getBoundingClientRect().width),
+    "schermo: "+screen.width+" × "+screen.height,"margini riservati  alto "+i[0]+" · destra "+i[1]+" · basso "+i[2]+" · sinistra "+i[3],(app?"aperta come app":"aperta nel browser")+" · sistema "+sistema.replace("_",".")].join("\n");
+  document.body.appendChild(d);
+}
 function avvisoDi(...testi){for(const t of testi){const x=String(t||"").trim(); for(const [re,f] of AVVISI)if(re.test(x))return f(x);}return"";}
 function bolla(m){
   const avviso=avvisoDi(m.testo,m.testo_it);
@@ -688,6 +701,7 @@ async function guarda(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){guarda();controllaVersione();}});
 setInterval(controllaVersione,300000);
 document.getElementById("sottoLista").textContent="agg. "+VERSIONE;
+document.getElementById("sottoLista").onclick=misure;
 controllaVersione();
 
 (async function avvio(){
