@@ -1836,6 +1836,13 @@ async function chatRigaPrenotazione(env, p) {
   return riga;
 }
 
+// foto profilo dei contatti: una miniatura per numero
+async function chatFotoSalva(env, t9, f) {
+  const q = () => env.CHAT.prepare("INSERT INTO chat_foto (tel,v,dati) VALUES (?1,?2,?3) ON CONFLICT(tel) DO UPDATE SET v=excluded.v, dati=excluded.dati").bind(t9, f.v, f.dati).run();
+  try { await q(); }
+  catch (e) { await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_foto (tel TEXT PRIMARY KEY, v TEXT NOT NULL, dati TEXT NOT NULL)").run().catch(() => {}); await q().catch(() => {}); }
+}
+
 async function chatNonLettiSegna(env, t9, n) {
   const q = () => env.CHAT.prepare("INSERT INTO chat_nonletti (tel,n) VALUES (?1,?2) ON CONFLICT(tel) DO UPDATE SET n=excluded.n").bind(t9, Math.max(0, Math.min(999, parseInt(n, 10) || 0))).run();
   try { await q(); }
@@ -4791,6 +4798,7 @@ async function searchOneAccount(env, account, q, maxResults) {
           if (!t9 || !Array.isArray(c.messaggi_tutti)) continue;
           const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(-300) });
           nuovi += sv.nuovi; daTradurre.push(t9);
+          if (c.foto && /^[A-Za-z0-9+\/=]{100,90000}$/.test(c.foto.dati || "") && /^[0-9a-f]{12}$/.test(c.foto.v || "")) await chatFotoSalva(env, t9, c.foto);
           if (c.non_letti !== undefined) await chatNonLettiSegna(env, t9, c.non_letti);
           if (Array.isArray(c.da_avvisare) && c.da_avvisare.length) avvisi.push({ t9, titolo: c.titolo || c.nome, prenotazione: c.prenotazione, messaggi: c.da_avvisare.slice(-3) });
           const sn = chatStmtNome(env, c.tel, c.nome), sc = chatStmtContatto(env, c.tel); if (sn) nomi.push(sn); if (sc) nomi.push(sc);
@@ -4805,6 +4813,13 @@ async function searchOneAccount(env, account, q, maxResults) {
           for (const a of avvisi) await chatAvvisa(env, a).catch(e => console.log("avviso non riuscito:", e && e.message));
         })());
         return jsonRes({ esito: "ok", nuovi });
+      }
+      if (action === "chatFoto") {
+        const t9 = chatTel(url.searchParams.get("tel") || "");
+        const x = env.CHAT && t9 ? await env.CHAT.prepare("SELECT dati FROM chat_foto WHERE tel=?1").bind(t9).first().catch(() => null) : null;
+        if (!x) return jsonRes({ error: "nessuna foto" }, 404);
+        // l'indirizzo contiene la versione: il dispositivo se la puo' tenere
+        return new Response(Uint8Array.from(atob(x.dati), c => c.charCodeAt(0)), { headers: { ...CORS, "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=2592000", "X-Content-Type-Options": "nosniff" } });
       }
       if (action === "chatMedia") {
         // foto, vocali, allegati: si prendono dal Mac al momento; qui non resta niente
@@ -4884,6 +4899,9 @@ async function searchOneAccount(env, account, q, maxResults) {
         const nl = await env.CHAT.prepare("SELECT tel,n FROM chat_nonletti WHERE n>0").all().catch(() => null);
         const daLeggere = new Map(((nl && nl.results) || []).map(x => [x.tel, x.n]));
         for (const c of ((q && q.results) || [])) c.non_letti = (c.tel && daLeggere.get(c.tel)) || 0;
+        const ft = await env.CHAT.prepare("SELECT tel,v FROM chat_foto").all().catch(() => null);
+        const conFoto = new Map(((ft && ft.results) || []).map(x => [x.tel, x.v]));
+        for (const c of ((q && q.results) || [])) { const v = c.tel && conFoto.get(c.tel); if (v) c.foto_v = v; }
         const us = await env.CHAT.prepare("SELECT m.tel, m.ts, s.stato FROM messaggi m JOIN chat_spunte s ON s.h=m.h WHERE m.ts>=?1 ORDER BY m.ts, m.id")
           .bind(new Date(Date.now() - 8 * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })).all().catch(() => null);
         const ultime = new Map(((us && us.results) || []).map(x => [x.tel, x]));
