@@ -1728,6 +1728,7 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
   const stmts = [];
   const insFlag = [];     // true = riga di INSERT (solo quelle contano come messaggi nuovi)
   const presenti = [];    // impronte dei messaggi di questa lettura: non vanno mai cancellate dalla pulizia
+  const spunte = [];      // inviato / consegnato / letto dei messaggi nostri
   const allegati = [];    // foto, vocali ecc.: qui solo il riferimento, il file resta sul Mac
   const pulizie = [];     // copie vecchie (lettore WhatsApp Web) dei messaggi ora letti completi da Beeper
   for (const m of messaggi) {
@@ -1744,6 +1745,7 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
     visti[base] = (visti[base] || 0) + 1;   // due "ok" identici nello stesso minuto restano due
     const h = await chatHash(base + "|" + visti[base]);
     presenti.push(h);
+    if (dir === "out" && SPUNTE[m.spunta] !== undefined) spunte.push({ h, stato: m.spunta, rango: SPUNTE[m.spunta], letto: String(m.letto_il || "").slice(0, 20) });
     if (m.media && /^(local)?mxc:\/\//.test(String(m.media.url || ""))) allegati.push({ h, m: m.media });
     if (m.fonte === "beeper" && canale === "whatsapp" && t9) pulizie.push({ h, dir, ts, testo: testo.slice(0, 4000) });
     const risposta = m.risposta ? 1 : 0, reazioni = String(m.reazioni || "").slice(0, 40);
@@ -1773,6 +1775,13 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
         .bind(x.h, String(x.m.url).slice(0, 600), String(x.m.tipo || "file").slice(0, 10), String(x.m.mime || "").slice(0, 80), String(x.m.nome || "").slice(0, 120))); insFlag.push(false);
     }
   }
+  if (spunte.length) {
+    await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_spunte (h TEXT PRIMARY KEY, stato TEXT NOT NULL, rango INTEGER NOT NULL, letto_il TEXT)").run();
+    for (const x of spunte) {       // una spunta non torna mai indietro
+      stmts.push(env.CHAT.prepare("INSERT INTO chat_spunte (h,stato,rango,letto_il) VALUES (?1,?2,?3,?4) ON CONFLICT(h) DO UPDATE SET stato=excluded.stato, rango=excluded.rango, letto_il=excluded.letto_il WHERE excluded.rango>chat_spunte.rango")
+        .bind(x.h, x.stato, x.rango, x.letto)); insFlag.push(false);
+    }
+  }
   const elencoPresenti = JSON.stringify(presenti);
   for (const p of pulizie) {
     const v = chatVecchiaCopia(p.testo);
@@ -1788,6 +1797,32 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
     res.forEach((r, k) => { if (insFlag[i + k]) nuovi += (r.meta && r.meta.changes) || 0; });
   }
   return { nuovi, totale: stmts.length };
+}
+
+const SPUNTE = { errore: 0, inviato: 1, consegnato: 2, letto: 3 };
+
+// ---- notifica sui dispositivi iscritti: solo messaggi dell'ospite mai avvisati prima, col testo in italiano ----
+async function chatAvvisa(env, a) {
+  await pushTabelle(env);
+  await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_avvisati (chiave TEXT PRIMARY KEY, quando INTEGER NOT NULL)").run();
+  const isc = await env.CHAT.prepare("SELECT COUNT(*) n FROM push_iscritti").first();
+  const nuovi = [];
+  for (const m of a.messaggi) {
+    const testo = String(m.testo || "").trim(); if (!testo || Date.now() - (+m.ts || 0) > 15 * 60000) continue;
+    const r = await env.CHAT.prepare("INSERT OR IGNORE INTO push_avvisati (chiave,quando) VALUES (?1,?2)").bind(await chatHash(a.t9 + "|" + m.ts + "|" + testo), Date.now()).run();
+    if (r.meta && r.meta.changes) nuovi.push(testo);
+  }
+  if (!nuovi.length || !(isc && isc.n)) return;
+  const righe = [];
+  for (const t of nuovi) {
+    const x = await env.CHAT.prepare("SELECT testo_it FROM messaggi WHERE tel=?1 AND testo=?2 ORDER BY id DESC LIMIT 1").bind(a.t9, t.slice(0, 4000)).first().catch(() => null);
+    const s = (x && x.testo_it) || t;
+    righe.push(s === "[immagine]" ? "📷 Foto" : s === "[vocale]" ? "🎤 Vocale" : s === "[video]" ? "🎬 Video" : s === "[allegato]" ? "📎 Allegato" : s);
+  }
+  const tot = await env.CHAT.prepare("SELECT COALESCE(SUM(n),0) n FROM chat_nonletti").first().catch(() => null);
+  await pushManda(env, { title: String(a.titolo || "Nuovo messaggio").slice(0, 80), body: righe.join("\n").slice(0, 240),
+    navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + a.t9, app_badge: String((tot && tot.n) || 1) });
+  await env.CHAT.prepare("DELETE FROM push_avvisati WHERE quando<?1").bind(Date.now() - 7 * 86400000).run().catch(() => {});
 }
 
 async function chatNonLettiSegna(env, t9, n) {
@@ -4701,6 +4736,10 @@ async function searchOneAccount(env, account, q, maxResults) {
           .bind(t9, bid).all().catch(() => null);
         const perId = new Map(((md && md.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = perId.get(m.id); if (x) { m.media = x.tipo; m.media_nome = x.nome; } }
+        const sp = await env.CHAT.prepare("SELECT m.id, s.stato, s.letto_il FROM messaggi m JOIN chat_spunte s ON s.h=m.h WHERE ((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))")
+          .bind(t9, bid).all().catch(() => null);
+        const spId = new Map(((sp && sp.results) || []).map(x => [x.id, x]));
+        for (const m of ((q && q.results) || [])) { const x = spId.get(m.id); if (x) { m.spunta = x.stato; m.letto_il = x.letto_il || ""; } }
         return jsonRes({ bookingId: bid, tel: t9, tel_completo: (cc && cc.completo) || "", nome: (cv && cv.nome) || "", tradotti, ancora_da_tradurre: (da_tradurre && da_tradurre.n) || 0,
                          messaggi: (q && q.results) || [] });
       }
@@ -4735,13 +4774,14 @@ async function searchOneAccount(env, account, q, maxResults) {
         if (!pushMac) return jsonRes({ error: "riservata al Mac" }, 403);
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
         const corpo = await request.json().catch(() => ({}));
-        let nuovi = 0; const nomi = [], daTradurre = [];
+        let nuovi = 0; const nomi = [], daTradurre = [], avvisi = [];
         for (const c of (Array.isArray(corpo.chat) ? corpo.chat : []).slice(0, 6)) {
           const t9 = chatTel(c.tel);
           if (!t9 || !Array.isArray(c.messaggi_tutti)) continue;
           const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(-300) });
           nuovi += sv.nuovi; daTradurre.push(t9);
           if (c.non_letti !== undefined) await chatNonLettiSegna(env, t9, c.non_letti);
+          if (Array.isArray(c.da_avvisare) && c.da_avvisare.length) avvisi.push({ t9, titolo: c.titolo || c.nome, messaggi: c.da_avvisare.slice(-3) });
           const sn = chatStmtNome(env, c.tel, c.nome), sc = chatStmtContatto(env, c.tel); if (sn) nomi.push(sn); if (sc) nomi.push(sc);
         }
         if (nomi.length) await env.CHAT.batch(nomi).catch(() => {});
@@ -4750,6 +4790,8 @@ async function searchOneAccount(env, account, q, maxResults) {
           let tradotti = 0;
           for (const t9 of daTradurre) tradotti += await chatTraduciPendenti(env, t9, "").catch(() => 0);
           if (tradotti) await chatVersioneSegna(env);
+          // la notifica parte dopo la traduzione, cosi' arriva gia' in italiano
+          for (const a of avvisi) await chatAvvisa(env, a).catch(e => console.log("avviso non riuscito:", e && e.message));
         })());
         return jsonRes({ esito: "ok", nuovi });
       }
@@ -4797,11 +4839,11 @@ async function searchOneAccount(env, account, q, maxResults) {
         return jsonRes({ esito: "ok" });
       }
       if (action === "chatPushProva") {
-        const endpoint = url.searchParams.get("endpoint") || "";
-        if (!env.CHAT || !pushIndirizzoValido(endpoint)) return jsonRes({ error: "dispositivo non valido" }, 400);
+        const endpoint = url.searchParams.get("endpoint") || "";     // vuoto = tutti i dispositivi iscritti
+        if (!env.CHAT || (endpoint && !pushIndirizzoValido(endpoint))) return jsonRes({ error: "dispositivo non valido" }, 400);
         const esiti = await pushManda(env, { title: "ChatI1 · prova", body: "Se leggi questo, le notifiche funzionano 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }, endpoint);
         const ok = esiti.length && esiti.every(e => e.stato >= 200 && e.stato < 300);
-        return jsonRes({ esito: ok ? "inviata" : "errore", errore: ok ? "" : (esiti.length ? "il server di Apple ha risposto " + esiti[0].stato + " " + esiti[0].dettaglio : "dispositivo non iscritto") }, ok ? 200 : 502);
+        return jsonRes({ dispositivi: esiti.length, riusciti: esiti.filter(e => e.stato >= 200 && e.stato < 300).length, esito: ok ? "inviata" : "errore", errore: ok ? "" : (esiti.length ? "il server di Apple ha risposto " + esiti[0].stato + " " + esiti[0].dettaglio : "dispositivo non iscritto") }, ok ? 200 : 502);
       }
       if (action === "chatVersione") {
         // una riga sola: l'app la chiede ogni pochi secondi e ricarica solo se e' cambiata
@@ -4826,6 +4868,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         const nl = await env.CHAT.prepare("SELECT tel,n FROM chat_nonletti WHERE n>0").all().catch(() => null);
         const daLeggere = new Map(((nl && nl.results) || []).map(x => [x.tel, x.n]));
         for (const c of ((q && q.results) || [])) c.non_letti = (c.tel && daLeggere.get(c.tel)) || 0;
+        const us = await env.CHAT.prepare("SELECT m.tel, m.ts, s.stato FROM messaggi m JOIN chat_spunte s ON s.h=m.h WHERE m.ts>=?1 ORDER BY m.ts, m.id")
+          .bind(new Date(Date.now() - 8 * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })).all().catch(() => null);
+        const ultime = new Map(((us && us.results) || []).map(x => [x.tel, x]));
+        for (const c of ((q && q.results) || [])) { const x = ultime.get(c.tel); if (x && c.ultima_dir === "out" && x.ts === c.ultimo) c.spunta = x.stato; }
         return jsonRes({ giorni: g, conversazioni: (q && q.results) || [] });
       }
       if (action === "chatLeggi") {
