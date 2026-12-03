@@ -238,7 +238,7 @@ async function handleChat(request, env, slug) {
         "anthropic-version": "2023-06-01"
       },
       body: JSON.stringify({
-        ...(prova || { model: "claude-haiku-4-5", max_tokens: 400 }),
+        ...(prova || { model: "claude-haiku-5-5", max_tokens: 1500, output_config: { effort: "low" } }),
         system: systemPrompt(slug, lang),
         messages: apiMessages
       })
@@ -478,8 +478,9 @@ async function translateEventi(env, eventiSrc, sourceLang) {
         "anthropic-version": "2023-06-01"
       },
       body: JSON.stringify({
-        model: "claude-haiku-4-5",
-        max_tokens: 8000,
+        model: "claude-haiku-5-5",
+        max_tokens: 16000,
+        output_config: { effort: "low" },
         system: `Sei un traduttore professionista per un'app di ospitalità turistica a Roma. Ricevi un array JSON di oggetti {id,titolo,descr} nella lingua sorgente "${sourceLang}". Restituisci SOLO un oggetto JSON valido (nessun testo extra, nessun blocco markdown) con questa struttura esatta: {${targets.map(l => `"${l}":[{"titolo":"","descr":""}]`).join(",")}}. Ogni array deve avere esattamente lo stesso numero di elementi, nello stesso ordine dell'input. Traduci in modo naturale e scorrevole, non letterale, mantenendo nomi propri di luoghi/eventi quando appropriato.`,
         messages: [{ role: "user", content: JSON.stringify(input) }]
       })
@@ -867,7 +868,7 @@ function arriviParlati(testo, iso) {
 
 
 const ALEXA_SKILL_ID = "amzn1.ask.skill.e819a2c6-425e-4ff3-b5ef-62a8fe218464";
-const ALEXA_FAST = "claude-haiku-4-5";
+const ALEXA_FAST = "claude-haiku-5-5";
 const ALEXA_SMART = "claude-sonnet-5";
 
 const ALEXA_SYSTEM = `Sei l'assistente vocale di Filippo. Parli da un altoparlante Alexa in casa sua, a Roma.
@@ -939,7 +940,7 @@ async function alexaAsk(env, messages, model) {
         "x-api-key": env.ANTHROPIC_API_KEY,
         "anthropic-version": "2023-06-01"
       },
-      body: JSON.stringify({ model: model, max_tokens: 300, system: ALEXA_SYSTEM, messages: messages })
+      body: JSON.stringify(Object.assign({ model: model, max_tokens: 300, system: ALEXA_SYSTEM, messages: messages }, model === ALEXA_FAST ? { max_tokens: 1500, output_config: { effort: "low" } } : {}))
     });
     if (!r.ok) return "Errore dal modello, codice " + r.status + ".";
     const d = await r.json();
@@ -1075,8 +1076,9 @@ async function handleRecensioniAnalizza(request, env, url) {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-haiku-4-5",
-        max_tokens: 2000,
+        model: "claude-haiku-5-5",
+        max_tokens: 4000,
+        output_config: { effort: "low" },
         messages: [{ role: "user", content: prompt }],
       }),
     });
@@ -1155,8 +1157,9 @@ async function handleRecensioniRispondi(request, env, url) {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-haiku-4-5",
-        max_tokens: 4000,
+        model: "claude-haiku-5-5",
+        max_tokens: 8000,
+        output_config: { effort: "low" },
         messages: [{ role: "user", content: prompt }],
       }),
     });
