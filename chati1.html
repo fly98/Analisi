@@ -282,6 +282,11 @@
   .b .trascr{margin:2px 0 3px;max-width:300px;font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;}
   .b .trascr.doppia{cursor:pointer;} .b .trascr.doppia>span:first-child::after{content:" 🌐";font-size:11px;opacity:.7;}
   .b .trascr .or{display:none;margin-top:5px;padding-top:5px;border-top:1px solid var(--line);opacity:.75;} .b .trascr.apri .or{display:block;}
+  .conv .fatto{flex:none;align-self:center;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--accent);background:none;color:var(--accent);font-size:15px;font-weight:800;cursor:pointer;}
+  .rsom{padding:12px 14px 8px;} .rsom b{display:block;font-size:15px;} .rsom span{font-size:12.5px;color:var(--muted);}
+  .rcard{margin:6px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--pannello);cursor:pointer;}
+  .rcard.prova{opacity:.6;} .rcard .r1{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;} .rcard .r1 small{font-weight:500;color:var(--muted);white-space:nowrap;}
+  .rcard .dom{margin-top:6px;font-size:13px;color:var(--muted);border-left:3px solid #e8a33d;padding-left:8px;} .rcard .ris{margin-top:6px;font-size:13.5px;line-height:1.4;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -320,7 +325,7 @@
     </div>
     <div class="cerca"><span aria-hidden="true"></span><input id="cerca" type="search" placeholder="Cerca nome, numero o camera" autocomplete="off" oninput="cercaOra()"></div>
     <div class="filtri" id="filtri">
-      <button type="button" data-f="tutte" class="on" onclick="filtra('tutte')">Tutte</button><button type="button" data-f="leggere" onclick="filtra('leggere')">Da leggere<em></em></button><button type="button" data-f="casa" onclick="filtra('casa')">In casa</button><button type="button" data-f="arrivo" onclick="filtra('arrivo')">In arrivo</button>
+      <button type="button" data-f="tutte" class="on" onclick="filtra('tutte')">Tutte</button><button type="button" data-f="leggere" onclick="filtra('leggere')">Da leggere<em></em></button><button type="button" data-f="rispondere" onclick="filtra('rispondere')">Da rispondere<em></em></button><button type="button" data-f="ai" onclick="filtra('ai')" title="Risposte automatiche">✨ AI</button><button type="button" data-f="casa" onclick="filtra('casa')">In casa</button><button type="button" data-f="arrivo" onclick="filtra('arrivo')">In arrivo</button>
       <label title="Quanto indietro mostrare in «Tutte»"><select id="selGiorni" onchange="cambiaGiorni()"><option value="1">1 g</option><option value="3" selected>3 g</option><option value="7">7 g</option><option value="30">30 g</option><option value="0">tutto</option></select></label><span id="contaConv" hidden></span></div>
     <div class="prog" id="prog" style="display:none"><div class="pt" id="progT"></div><div class="ps" id="progS"></div><div class="ps" id="progN" style="color:#c0392b"></div><button class="btn sec" style="margin-top:6px;padding:4px 12px;font-size:12px" onclick="api('action=chatStop');document.getElementById('progN').textContent='Interrompo appena finisce la lettura in corso…'">Interrompi</button><div class="pb"><i id="progB"></i></div></div>
     <div class="stato" id="statoLista"></div>
@@ -358,7 +363,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 23:57";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 00:41";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -498,7 +503,7 @@ const prenDi=c=>(c&&c.tel&&MAPTEL[t9(c.tel)])||[];
 const inCasa=(b,o)=>(b.checkin||"").slice(0,10)<=o&&(b.checkout||"").slice(0,10)>=o;
 const inArrivo=(b,o)=>(b.checkin||"").slice(0,10)>=o;
 // ricerca, «In casa» e «In arrivo» guardano in tutto l'archivio, non solo negli ultimi giorni
-const serveTutto=()=>CERCA||FILTRO==="casa"||FILTRO==="arrivo";
+const serveTutto=()=>CERCA||FILTRO==="casa"||FILTRO==="arrivo"||FILTRO==="rispondere";
 async function caricaTutte(){
   if(CARICO_TUTTE||(TUTTE&&TUTTE_V===VERS))return; CARICO_TUTTE=true; const v=VERS;
   try{const d=await api("action=chatElenco&giorni=0"); if(!d.error){TUTTE=unisci(d.conversazioni||[]); TUTTE_V=v; disegnaElenco();}}catch(e){}
@@ -512,15 +517,37 @@ function visibili(){
     return l.filter(c=>{const testo=piano([nomeConv(c),c.nome,c.tel,c.tel_completo,c.anteprima,...prenDi(c).flatMap(b=>[...(b.rooms||[]).map(r=>r.individual_room_name),(b.booker||{}).first_name,(b.booker||{}).last_name,b.booking_id])].join(" "));
       return parole.every(p=>testo.includes(p))||(cifre.length>=5&&String(c.tel||"").includes(cifre.slice(-9)));});}
   if(FILTRO==="leggere")return l.filter(c=>daLeggereDi(c));
+  if(FILTRO==="rispondere")return l.filter(c=>daRisp(c)).sort((a,b)=>String(b.da_rispondere).localeCompare(String(a.da_rispondere)));
   if(FILTRO==="casa")return l.filter(c=>prenDi(c).some(b=>inCasa(b,o)));
   if(FILTRO==="arrivo"){const primo=c=>prenDi(c).filter(b=>inArrivo(b,o)).map(b=>(b.checkin||"").slice(0,10)).sort()[0];
     return l.filter(primo).sort((a,b)=>primo(a).localeCompare(primo(b))||String(b.ultimo||"").localeCompare(String(a.ultimo||"")));}
   return l;
 }
-function filtra(f){FILTRO=f; document.querySelectorAll("#filtri button").forEach(b=>b.classList.toggle("on",b.dataset.f===f)); if(serveTutto())caricaTutte(); disegnaElenco(); document.getElementById("elenco").scrollTop=0;}
+// ---------- «Da rispondere» ----------
+const GESTITE={};
+const daRisp=c=>c&&c.da_rispondere&&!(GESTITE[c.tel]>=c.da_rispondere)?c.da_rispondere:"";
+async function gestita(e,k){e.stopPropagation(); const c=trovaConv(k); if(!c||!c.da_rispondere)return; const ts=c.da_rispondere; GESTITE[c.tel]=ts; disegnaElenco();
+  try{const d=await api("action=chatGestita&tel="+c.tel+"&ts="+encodeURIComponent(ts)); if(d.esito!=="ok")throw 0;}catch(x){delete GESTITE[c.tel]; disegnaElenco(); stato("statoLista","Non salvato, riprova.","ko");}}
+// ---------- report delle risposte automatiche ----------
+let REPORT=null, REPORT_V=null;
+async function caricaReport(){
+  if(REPORT&&REPORT_V===VERS)return; const v=VERS;
+  try{const d=await api("action=chatRisposte&giorni=14"); if(d.error)throw new Error(d.error); REPORT=d.risposte||[]; REPORT_V=v;}catch(e){REPORT=REPORT||[]; stato("statoLista","Report non disponibile: "+e.message,"ko");}
+  if(FILTRO==="ai")disegnaElenco();
+}
+function disegnaReport(el){
+  if(!REPORT){el.innerHTML='<div class="vuoto">Carico le risposte automatiche…</div>'; caricaReport(); return;}
+  const o=new Date().toLocaleDateString("sv-SE"), sette=new Date(Date.now()-7*86400000).toLocaleDateString("sv-SE");
+  const prova=r=>String(r.tel)==="331543234", veri=REPORT.filter(r=>!prova(r));
+  const nome=r=>{const c=trovaConv(chiaveConv({tel:r.tel})); return c?nomeConv(c):(r.nome||"+"+r.tel);};
+  const conto=`<div class="rsom"><b>Risposte automatiche</b><span>Ospiti: oggi ${veri.filter(r=>r.ts.slice(0,10)===o).length} · 7 giorni ${veri.filter(r=>r.ts.slice(0,10)>=sette).length} · 14 giorni ${veri.length}${REPORT.length>veri.length?" · tue prove "+(REPORT.length-veri.length):""}</span></div>`;
+  el.innerHTML=conto+(REPORT.length?REPORT.map(r=>`<div class="rcard${prova(r)?" prova":""}" onclick="apriTel('${esc(r.tel)}')"><div class="r1"><span>${esc(nome(r))}${prova(r)?" · prova":""}</span><small>${esc(r.ts.slice(8,10)+"/"+r.ts.slice(5,7)+" "+r.ts.slice(11,16))}</small></div>${r.domanda?`<div class="dom">${esc(r.domanda)}</div>`:""}<div class="ris">✨ ${esc(r.risposta)}</div></div>`).join(""):'<div class="vuoto">Nessuna risposta automatica negli ultimi 14 giorni.</div>');
+}
+function apriTel(t){const c=CONV.concat(TUTTE||[]).find(x=>x.tel===t); if(c)apri(chiaveConv(c)); else {caricaTutte().then(()=>{const y=(TUTTE||[]).find(x=>x.tel===t); if(y)apri(chiaveConv(y));});}}
+function filtra(f){FILTRO=f; if(f==="ai")REPORT_V=null,caricaReport(); document.querySelectorAll("#filtri button").forEach(b=>b.classList.toggle("on",b.dataset.f===f)); if(serveTutto())caricaTutte(); disegnaElenco(); document.getElementById("elenco").scrollTop=0;}
 function cercaOra(){CERCA=document.getElementById("cerca").value.trim(); if(CERCA)caricaTutte(); disegnaElenco(); document.getElementById("elenco").scrollTop=0;}
 const trovaConv=k=>CONV.find(x=>chiaveConv(x)===k)||(TUTTE||[]).find(x=>chiaveConv(x)===k);
-const VUOTO={tutte:"Nessuna conversazione in questo periodo.",leggere:"Hai letto tutto.",casa:"Nessuna chat con ospiti in casa oggi.",arrivo:"Nessuna chat con arrivi in programma."};
+const VUOTO={tutte:"Nessuna conversazione in questo periodo.",leggere:"Hai letto tutto.",rispondere:"Non c'è nessuno in attesa di risposta.",casa:"Nessuna chat con ospiti in casa oggi.",arrivo:"Nessuna chat con arrivi in programma."};
 
 // ---------- icone disegnate (al posto delle faccine) ----------
 const ICO={letto:'<path d="M3 18v-7h18v7M3 15h18M6 11V7h12v4"/>',ora:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',euro:'<path d="M17 6.5a7 7 0 1 0 0 11M4 10.5h9M4 13.5h8"/>',
@@ -552,6 +579,8 @@ function disegnaElenco(){
   try{ if(navigator.setAppBadge){ tot?navigator.setAppBadge(tot):navigator.clearAppBadge(); } }catch(e){}
   const el=document.getElementById("elenco");
   document.querySelector('#filtri [data-f="leggere"] em').textContent=tot?" "+tot:"";
+  const attesa=CONV.filter(c=>daRisp(c)).length; document.querySelector('#filtri [data-f="rispondere"] em').textContent=attesa?" "+attesa:"";
+  if(FILTRO==="ai"&&!CERCA){disegnaReport(el); return;}
   const lista=visibili();
   if(CONV.length&&!lista.length){el.innerHTML=`<div class="vuoto">${CERCA?(CARICO_TUTTE?"Cerco…":"Nessun risultato."):VUOTO[FILTRO]}</div>`;return;}
   if(!CONV.length){
@@ -565,7 +594,7 @@ function disegnaElenco(){
       <div class="av${c.foto_v?" foto":""}">${esc(iniziali(c))}${imgFoto(c)}</div>
       <div class="c"><div class="r1"><span>${esc(nomeConv(c))}${c.lingua?`<span class="fl2" title="${esc(LNG[c.lingua]||c.lingua)}">${FLAG[c.lingua]||"🌐"}</span>`:""}</span><small>${esc(quandoBreve(c.ultimo))}</small></div>
       <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${avvisoDi(c.anteprima)?`<i>${esc(avvisoDi(c.anteprima))}</i>`:(c.ultima_dir==="out"?(SPUNTA[c.spunta]?`<span class="spt ${c.spunta}">${SPUNTA[c.spunta][0]}</span> `:"")+"Tu: ":"")+esc(senzaSegni(c.anteprima))}</div>
-      ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">${ico("letto")} ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div>${colonnaCamera(c)}</div>`;
+      ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">${ico("letto")} ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div>${colonnaCamera(c)}${FILTRO==="rispondere"&&daRisp(c)?`<button type="button" class="fatto" onclick="gestita(event,'${esc(k)}')" title="Non serve rispondere" aria-label="Segna come gestita">✓</button>`:""}</div>`;
   }).join("");
 }
 
