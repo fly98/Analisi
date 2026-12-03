@@ -141,6 +141,8 @@
   .conv .nl{float:right;min-width:21px;height:21px;margin-left:8px;padding:0 6px;border-radius:11px;background:#00a884;color:#fff;font-size:12px;font-weight:800;line-height:21px;text-align:center;}
   .conv.nuova .r1,.conv.nuova .r2{font-weight:700;color:var(--ink);}
   .conv.nuova small{color:#00a884;font-weight:800;}
+  .msgs .sis{align-self:center;text-align:center;margin:6px auto;}
+  .msgs .sis span{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-style:italic;color:var(--muted);background:var(--pannello);border:1px dashed var(--muted);}
 </style>
 <script>
 // tema: auto (segue l'iPad: scuro di notte, chiaro di giorno) / chiaro / scuro
@@ -206,7 +208,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 20:09";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 20:20";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -321,7 +323,7 @@ function disegnaElenco(){
     return `<div class="conv${SEL&&chiaveConv(SEL)===k?" sel":""}${nl?" nuova":""}" data-k="${esc(k)}" onclick="apri('${esc(k)}')">
       <div class="av${avatarDi(c).cls}">${avatarDi(c).html}</div>
       <div class="c"><div class="r1"><span>${esc(nomeConv(c))}${c.lingua?`<span class="fl2" title="${esc(LNG[c.lingua]||c.lingua)}">${FLAG[c.lingua]||"🌐"}</span>`:""}${pren?'<span class="pren">PRENOT.</span>':""}</span><small>${esc(quandoBreve(c.ultimo))}</small></div>
-      <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${c.ultima_dir==="out"?"Tu: ":""}${esc(c.anteprima||"")}</div>
+      <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${avvisoDi(c.anteprima)?`<i>${esc(avvisoDi(c.anteprima))}</i>`:(c.ultima_dir==="out"?"Tu: ":"")+esc(c.anteprima||"")}</div>
       ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">🛏 ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div></div>`;
   }).join("");
 }
@@ -379,7 +381,17 @@ function allegato(m){
 let VICINO_AL_FONDO=true;
 function immaginePronta(){const b=document.getElementById("msgs"); if(VICINO_AL_FONDO)b.scrollTop=b.scrollHeight;}
 const SEGNAPOSTO=/^\[(immagine|video|vocale|allegato)\]$/;
+// avvisi di WhatsApp (chiamate, messaggi effimeri): non sono parole del cliente, si mostrano come riga di servizio
+const AVVISI=[
+  [/^(incoming (voice |video )?call\. use the whatsapp app|chiamata (vocale |video )?in arrivo\. usa l.app)/i,()=>"📞 Chiamata in arrivo su WhatsApp"],
+  [/^(missed (voice |video )?call\.?$|chiamata (vocale |video )?persa\.?$)/i,()=>"📵 Chiamata persa su WhatsApp"],
+  [/^(new messages (are )?set to disappear|(i )?nuovi messaggi (sono )?impostati per (scomparire|sparire)|automatically enabled disappearing)/i,t=>{const m=t.match(/(\d+)\s*(month|mes|day|giorn|week|settiman|hour|or[ae])/i);
+    return "⏳ Messaggi effimeri attivi"+(m?": spariscono dopo "+m[1]+" "+({month:"mesi",mes:"mesi",day:"giorni",giorn:"giorni",week:"settimane",settiman:"settimane",hour:"ore",ora:"ore",ore:"ore"}[m[2].toLowerCase()]||""):"")}],
+  [/^(disappearing messages (were |was )?(turned off|disabled)|messages (are )?no longer set to disappear|(i )?messaggi effimeri (sono stati )?disattivati)/i,()=>"⏳ Messaggi effimeri disattivati"]];
+function avvisoDi(...testi){for(const t of testi){const x=String(t||"").trim(); for(const [re,f] of AVVISI)if(re.test(x))return f(x);}return"";}
 function bolla(m){
+  const avviso=avvisoDi(m.testo,m.testo_it);
+  if(avviso)return `<div class="sis"><span>${esc(avviso)} · ${esc((m.ts||"").slice(11,16))}</span></div>`;
   const trad=m.testo_it&&m.testo_it.trim()&&m.lingua&&m.lingua!=="it";
   const lng=m.lingua||"";
   const nome=LNG[lng]||lng;
