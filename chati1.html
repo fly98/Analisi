@@ -162,6 +162,9 @@
   .pbox .tax.set{filter:none;color:#2b6ca3;border-color:#2b6ca3;background:#eef4fa;}
   .pbox .tax.paid{filter:none;color:#3f6b2f;border-color:#5c8b4b;background:#e8f3e2;}
   .pbox .tax.warn{filter:none;color:#c45a3a;border-color:#c45a3a;background:#fdf0ec;}
+  .spt{font-size:12px;font-weight:800;letter-spacing:-3px;padding-right:3px;margin-left:2px;color:var(--muted);cursor:pointer;}
+  .spt.letto{color:#1d9bf0;} .spt.errore{color:#c0392b;letter-spacing:0;}
+  #bNotif{opacity:.45;} #bNotif.accesa{opacity:1;}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -225,7 +228,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 20:45";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 21:16";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -329,6 +332,7 @@ function disegnaElenco(){
   const tot=CONV.filter(c=>daLeggereDi(c)).length;
   document.getElementById("contaConv").textContent=CONV.length?CONV.length+" conversazioni"+(tot?" · "+tot+" da leggere":""):"";
   document.title=(tot?"("+tot+") ":"")+"ChatI1 · InternoUno";
+  try{ if(navigator.setAppBadge){ tot?navigator.setAppBadge(tot):navigator.clearAppBadge(); } }catch(e){}
   const el=document.getElementById("elenco");
   if(!CONV.length){
     el.innerHTML='<div class="vuoto">Nessuna conversazione in questo periodo.<br><br>I messaggi nuovi compaiono qui da soli (Mac acceso e Beeper aperto).</div>';
@@ -340,7 +344,7 @@ function disegnaElenco(){
     return `<div class="conv${SEL&&chiaveConv(SEL)===k?" sel":""}${nl?" nuova":""}" data-k="${esc(k)}" onclick="apri('${esc(k)}')">
       <div class="av${avatarDi(c).cls}">${avatarDi(c).html}</div>
       <div class="c"><div class="r1"><span>${esc(nomeConv(c))}${c.lingua?`<span class="fl2" title="${esc(LNG[c.lingua]||c.lingua)}">${FLAG[c.lingua]||"🌐"}</span>`:""}${pren?'<span class="pren">PRENOT.</span>':""}</span><small>${esc(quandoBreve(c.ultimo))}</small></div>
-      <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${avvisoDi(c.anteprima)?`<i>${esc(avvisoDi(c.anteprima))}</i>`:(c.ultima_dir==="out"?"Tu: ":"")+esc(c.anteprima||"")}</div>
+      <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${avvisoDi(c.anteprima)?`<i>${esc(avvisoDi(c.anteprima))}</i>`:(c.ultima_dir==="out"?(SPUNTA[c.spunta]?`<span class="spt ${c.spunta}">${SPUNTA[c.spunta][0]}</span> `:"")+"Tu: ":"")+esc(c.anteprima||"")}</div>
       ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">🛏 ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div></div>`;
   }).join("");
 }
@@ -419,7 +423,15 @@ function misure(){
 }
 // ---------- notifiche (prova): iPad e iPhone da iOS 18.4, app aggiunta alla schermata Home ----------
 let CHIAVE_PUSH="";
-async function preparaNotifiche(){ if(!window.pushManager)return; try{const d=await api("action=chatPushChiave"); CHIAVE_PUSH=d.chiave||"";}catch(e){} }
+function campanella(attiva){const b=document.getElementById("bNotif"); if(b){b.classList.toggle("accesa",attiva); b.title=attiva?"Notifiche attive su questo dispositivo (tocca per una prova)":"Notifiche spente: tocca per attivarle";}}
+const parametri=j=>"endpoint="+encodeURIComponent(j.endpoint)+"&p256dh="+encodeURIComponent(j.keys.p256dh)+"&auth="+encodeURIComponent(j.keys.auth);
+async function preparaNotifiche(){
+  if(!window.pushManager)return;
+  try{const d=await api("action=chatPushChiave"); CHIAVE_PUSH=d.chiave||"";}catch(e){}
+  try{ const s=window.pushManager.getSubscription&&await window.pushManager.getSubscription();     // gia' attive: si rinnova l'iscrizione, senza chiedere niente
+    if(s){const r=await api("action=chatPushIscrivi&"+parametri(s.toJSON())); campanella(r.esito==="ok");} else campanella(false);
+  }catch(e){campanella(false);}
+}
 const byteDa=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 async function notifiche(){
   const dillo=(t,c)=>stato("statoLista",t,c);
@@ -435,11 +447,19 @@ async function notifiche(){
     if(d.esito!=="ok")throw new Error(d.error||"iscrizione non riuscita");
     d=await api("action=chatPushProva&"+q);
     if(d.esito!=="inviata")throw new Error(d.errore||d.error||"invio non riuscito");
+    campanella(true);
     dillo("Notifica di prova inviata: deve comparire entro pochi secondi.","");
     setTimeout(()=>stato("statoLista",""),15000);
   }catch(e){
     dillo(e&&e.name==="NotAllowedError"?"Permesso negato: abilita le notifiche di ChatI1 in Impostazioni → Notifiche.":"Notifiche non attivate: "+e.message,"ko");
   }
+}
+// spunte dei messaggi nostri, come in WhatsApp. Se Beeper non sa, non si mostra niente.
+const SPUNTA={errore:["!","Non inviato"],inviato:["✓","Inviato"],consegnato:["✓✓","Consegnato"],letto:["✓✓","Letto"]};
+function spunta(m){
+  const s=SPUNTA[m.spunta]; if(!s)return"";
+  const t=s[1]+(m.spunta==="letto"&&m.letto_il?" il "+m.letto_il.replace(" "," alle "):"");
+  return `<span class="spt ${m.spunta}" title="${esc(t)}" aria-label="${esc(t)}" onclick="event.stopPropagation();stato('stato','${esc(t)}');setTimeout(()=>stato('stato',''),4000)">${s[0]}</span>`;
 }
 function avvisoDi(...testi){for(const t of testi){const x=String(t||"").trim(); for(const [re,f] of AVVISI)if(re.test(x))return f(x);}return"";}
 function bolla(m){
@@ -456,7 +476,7 @@ function bolla(m){
     ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":esc(trad?m.testo_it:m.testo)}
     ${trad?`<div class="orig">${FLAG[lng]||"🌐"} ${esc(m.testo)}</div>`:""}
     ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
-    <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span></div></div>`;
+    <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span>${m.dir==="out"?spunta(m):""}</div></div>`;
 }
 const MEM={},FIRMA={},TRAD={},SEGNO={};
 // ---------- una sola chat per cliente: i messaggi Booking/Airbnb (archiviati per numero di prenotazione) stanno con il suo numero ----------
@@ -496,7 +516,7 @@ async function dbScrivi(k,v){const d=await DB;if(!d)return;try{d.transaction("ch
 async function dbSvuota(){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").clear();}catch(e){}}
 async function dbCarica(){const d=await DB;if(!d)return;await new Promise(ok=>{try{const r=d.transaction("chat").objectStore("chat").openCursor();
   r.onsuccess=()=>{const c=r.result;if(!c)return ok();if(!MEM[c.key]){MEM[c.key]=c.value.ms;SEGNO[c.key]=c.value.segno;}c.continue();};r.onerror=()=>ok();}catch(e){ok();}});}
-const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media]));
+const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta]));
 const segnoDi=c=>[c.ultimo,c.n,c.da_tradurre,c.anteprima,(c.altre||[]).join(",")].join("|");
 const domanda=c=>{const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id); return q;};
 function conserva(k,ms){const c=CONV.find(x=>chiaveConv(x)===k); if(c)SEGNO[k]=segnoDi(c); dbScrivi(k,{ms,segno:SEGNO[k]||""});}
