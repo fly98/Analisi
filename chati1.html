@@ -192,6 +192,24 @@
   @media (max-width:760px){#maniglia{display:none;}}
   /* 03/12: in basso resta solo lo stretto necessario per la barretta di sistema (prima si lasciava tutto il margine) */
   .compo{padding:5px 8px max(5px, calc(env(safe-area-inset-bottom) - 22px));}
+  /* niente zoom col doppio tocco: lo zoom resta con le due dita */
+  html,body,body *{touch-action:manipulation;}
+  #maniglia{touch-action:none;}
+  .testa .logo{width:42px;height:42px;border-radius:11px;flex:none;box-shadow:0 2px 6px #0000002b;}
+  #sottoLista em{font-style:normal;font-weight:700;color:var(--accent);}
+  .b.az{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s;}
+  .b.tira{transition:none;}
+  .b .cita{border-left:3px solid var(--accent);background:#00000010;border-radius:7px;padding:4px 8px;margin:0 0 5px;font-size:12.5px;color:var(--muted);max-height:3.2em;overflow:hidden;}
+  #rispA{display:flex;gap:8px;align-items:center;margin:0 0 6px;padding:6px 10px;border-left:4px solid var(--accent);background:var(--pannello);border-radius:10px;}
+  #rispA[hidden]{display:none;}
+  #rispA div{flex:1;min-width:0;font-size:12.5px;} #rispA b{display:block;color:var(--accent);font-size:12px;}
+  #rispA span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);}
+  #rispA button{border:0;background:none;color:var(--muted);font-size:17px;padding:4px 6px;cursor:pointer;}
+  #menuMsg{position:fixed;inset:0;z-index:90;background:#0000002e;}
+  #menuMsg .box{position:fixed;background:var(--pannello);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 34px #00000055;padding:6px;min-width:236px;}
+  #menuMsg .fac{display:flex;gap:2px;padding:2px 0 6px;border-bottom:1px solid var(--line);margin-bottom:4px;}
+  #menuMsg .fac button{border:0;background:none;font-size:24px;padding:4px 5px;border-radius:10px;cursor:pointer;} #menuMsg .fac button.mia{background:var(--sel);}
+  #menuMsg .voce{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:15px;padding:9px 10px;border-radius:10px;cursor:pointer;}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -215,7 +233,7 @@
 
   <!-- colonna 1: conversazioni -->
   <section class="col lista">
-    <div class="testa"><h1>ChatI1<small id="sottoLista"></small></h1>
+    <div class="testa"><img class="logo" src="icons-chati1/icon-192.png" alt=""><h1>ChatI1<small id="sottoLista">InternoUno</small></h1>
       <button id="bAggElenco" hidden></button>
       <button class="ib" id="bNotif" style="margin-left:auto;display:none" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
       <button class="ib" id="bTema" style="margin-left:auto" title="Tema chiaro o scuro" onclick="giraTema()">☀︎</button>
@@ -241,6 +259,7 @@
     <div class="stato" id="stato"></div>
     <div class="compo" id="compo" style="display:none">
       <div class="ant" id="ant"></div>
+      <div id="rispA" hidden><div><b></b><span></span></div><button type="button" onclick="annullaRisposta()" aria-label="Annulla la risposta">✕</button></div>
       <div class="riga">
         <label class="lg" title="Lingua in cui viene tradotta la risposta"><span id="lgChip">🌐</span><select id="lgSel" onchange="cambiaLingua(this.value)"></select></label>
         <textarea id="bozza" rows="1" placeholder="Scrivi in italiano…" oninput="this.style.height='auto';this.style.height=Math.min(140,this.scrollHeight)+'px'"></textarea>
@@ -256,7 +275,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 22:52";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 23:06";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -390,7 +409,8 @@ function colonnaCamera(c){
 }
 function disegnaElenco(){
   const tot=CONV.filter(c=>daLeggereDi(c)).length;
-  document.getElementById("contaConv").textContent=CONV.length?CONV.length+" conversazioni"+(tot?" · "+tot+" da leggere":""):"";
+  document.getElementById("contaConv").textContent=CONV.length?CONV.length+" conversazioni":"";
+  document.getElementById("sottoLista").innerHTML="InternoUno"+(tot?` · <em>${tot} da leggere</em>`:"");
   document.title=(tot?"("+tot+") ":"")+"ChatI1 · InternoUno";
   try{ if(navigator.setAppBadge){ tot?navigator.setAppBadge(tot):navigator.clearAppBadge(); } }catch(e){}
   const el=document.getElementById("elenco");
@@ -477,7 +497,7 @@ function misure(){
   const d=document.createElement("div"); d.id="misure"; d.onclick=()=>d.remove();
   d.style.cssText="position:fixed;left:12px;right:12px;top:90px;z-index:99;padding:14px;border-radius:12px;background:#111b21;color:#fff;font:600 15px/1.7 -apple-system,sans-serif;white-space:pre-line;box-shadow:0 8px 30px #0008";
   const sistema=(navigator.userAgent.match(/OS (\d+[_.]\d+)/)||[])[1]||"?", app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-  d.textContent=["MISURE (tocca per chiudere)","pagina: "+innerWidth+" × "+innerHeight,"larghezza app: "+Math.round(document.querySelector(".app").getBoundingClientRect().width),
+  d.textContent=["MISURE (tocca per chiudere)","versione: agg. "+VERSIONE,"pagina: "+innerWidth+" × "+innerHeight,"larghezza app: "+Math.round(document.querySelector(".app").getBoundingClientRect().width),
     "schermo: "+screen.width+" × "+screen.height,"margini riservati  alto "+i[0]+" · destra "+i[1]+" · basso "+i[2]+" · sinistra "+i[3],(app?"aperta come app":"aperta nel browser")+" · sistema "+sistema.replace("_",".")].join("\n");
   document.body.appendChild(d);
 }
@@ -536,6 +556,63 @@ function colonnaRegolabile(){
     m.addEventListener("pointermove",muovi); m.addEventListener("pointerup",fine,{once:true}); m.addEventListener("pointercancel",fine,{once:true});});
   m.addEventListener("dblclick",()=>{scelta=0; try{localStorage.removeItem("chati1_elenco_largo");}catch(x){} metti(0);});
 }
+// ---------- reazioni e risposta citando: scorri il messaggio verso destra per rispondere, tienilo premuto per il menu ----------
+const MSG={}; let RISP=0, SALTA_TOCCO=0, LUNGA=false;
+const PEND={};      // reazione appena data: resta mostrata finche' il Mac non la riporta (qualche secondo)
+const FACCINE=["👍","❤️","😂","😮","😢","🙏"];
+function annullaRisposta(){RISP=0; const r=document.getElementById("rispA"); if(r)r.hidden=true;}
+function rispondiA(id){
+  const m=MSG[id]; if(!m||!SEL||!SEL.tel)return; RISP=id;
+  const r=document.getElementById("rispA"); r.hidden=false; r.querySelector("b").textContent=m.dir==="out"?"Rispondi a te stesso":"Rispondi a "+nomeConv(SEL);
+  r.querySelector("span").textContent=senzaSegni(m.testo_it||m.testo).slice(0,120); document.getElementById("bozza").focus();
+}
+function chiudiMenu(){const x=document.getElementById("menuMsg"); if(x)x.remove();}
+function menuMsg(id,el){
+  const m=MSG[id]; if(!m)return; chiudiMenu();
+  const mie=(m.mie||"").split(" ").filter(Boolean);
+  // sollevando il dito dopo la pressione lunga puo' arrivare un «clic» sullo sfondo: il menu appena aperto lo ignora
+  const aperto=Date.now(), d=document.createElement("div"); d.id="menuMsg"; d.onclick=e=>{if(e.target===d&&Date.now()-aperto>450)chiudiMenu();};
+  const box=document.createElement("div"); box.className="box";
+  box.innerHTML=`<div class="fac">${FACCINE.map(f=>`<button type="button" data-f="${f}" class="${mie.includes(f)?"mia":""}">${f}</button>`).join("")}</div>
+    <button type="button" class="voce" data-a="rispondi">↩︎ Rispondi</button><button type="button" class="voce" data-a="copia">⧉ Copia il testo</button>`;
+  box.onclick=e=>{const b=e.target.closest("button"); if(!b)return; chiudiMenu();
+    if(b.dataset.f)reagisci(id,b.dataset.f,mie.includes(b.dataset.f));
+    else if(b.dataset.a==="rispondi")rispondiA(id);
+    else { try{navigator.clipboard.writeText(senzaSegni(m.testo_it||m.testo)); stato("stato","Testo copiato.");setTimeout(()=>stato("stato",""),2500);}catch(x){} } };
+  d.appendChild(box); document.body.appendChild(d);
+  const q=el.getBoundingClientRect(), h=box.offsetHeight, w=box.offsetWidth;
+  box.style.top=Math.max(10,Math.min(innerHeight-h-10,q.top-h-6<60?q.bottom+6:q.top-h-6))+"px";
+  box.style.left=Math.max(10,Math.min(innerWidth-w-10,m.dir==="out"?q.right-w:q.left))+"px";
+}
+async function reagisci(id,f,togli){
+  const m=MSG[id], c=SEL; if(!m||!c)return;
+  const prima=[m.reazioni,m.mie];
+  let tutte=(m.reazioni||"").split(" ").filter(Boolean), mie=(m.mie||"").split(" ").filter(Boolean);
+  if(togli){mie=mie.filter(x=>x!==f); tutte=tutte.filter(x=>x!==f);} else {tutte=tutte.filter(x=>!mie.includes(x)||x===f); mie=[f]; if(!tutte.includes(f))tutte.push(f);}
+  m.reazioni=tutte.join(" "); m.mie=mie.join(" "); PEND[id]={reazioni:m.reazioni,mie:m.mie,fino:Date.now()+20000}; const k=chiaveConv(c); disegnaMessaggi(MEM[k]||[]);
+  try{const d=await api("action=chatReagisci&id="+id+"&emoji="+encodeURIComponent(f)+(togli?"&togli=1":"")); if(d.esito!=="ok")throw new Error(d.errore||d.error||"non riuscita");}
+  catch(e){delete PEND[id]; [m.reazioni,m.mie]=prima; disegnaMessaggi(MEM[k]||[]); stato("stato","Reazione non inviata: "+e.message,"ko");}
+}
+function gesti(){
+  const box=document.getElementById("msgs"); let g=null;
+  const fine=()=>{if(!g)return; clearTimeout(g.t); g.el.style.transform=""; g.el.classList.remove("tira"); g=null;};
+  box.addEventListener("touchstart",e=>{
+    const el=e.target.closest(".b.az"); if(!el||e.touches.length!==1||e.target.closest("audio,video,a"))return;
+    const p=e.touches[0]; g={el,id:+el.dataset.id,x:p.clientX,y:p.clientY,dx:0,verso:""};
+    LUNGA=false;
+    g.t=setTimeout(()=>{if(g&&!g.verso){SALTA_TOCCO=Date.now(); LUNGA=true; const y=g; fine(); menuMsg(y.id,y.el);}},450);
+  },{passive:true});
+  box.addEventListener("touchmove",e=>{
+    if(!g)return; const p=e.touches[0], dx=p.clientX-g.x, dy=p.clientY-g.y;
+    if(!g.verso){ if(Math.abs(dx)<10&&Math.abs(dy)<10)return; clearTimeout(g.t); g.verso=dx>0&&dx>Math.abs(dy)*1.4?"destra":"altro"; }
+    if(g.verso!=="destra")return; e.preventDefault(); g.dx=Math.max(0,Math.min(84,dx)); g.el.classList.add("tira"); g.el.style.transform=`translateX(${g.dx}px)`;
+  },{passive:false});
+  box.addEventListener("touchend",e=>{if(LUNGA){LUNGA=false; e.preventDefault(); SALTA_TOCCO=Date.now(); return;} if(!g)return; const y=g; fine(); if(y.verso==="destra"){SALTA_TOCCO=Date.now(); if(y.dx>55)rispondiA(y.id);}});
+  box.addEventListener("touchcancel",fine);
+  box.addEventListener("contextmenu",e=>{const el=e.target.closest(".b.az"); if(!el)return; e.preventDefault(); if(Date.now()-SALTA_TOCCO>800)menuMsg(+el.dataset.id,el);});
+  // dopo una pressione lunga o uno scorrimento il «clic» che segue non deve aprire l'originale
+  box.addEventListener("click",e=>{if(Date.now()-SALTA_TOCCO<600){e.stopPropagation();e.preventDefault();}},true);
+}
 function avvisoDi(...testi){for(const t of testi){const x=String(t||"").trim(); for(const [re,f] of AVVISI)if(re.test(x))return f(x);}return"";}
 // testo come lo mostra WhatsApp: *grassetto* _corsivo_ ~barrato~ ```codice```, a capo e collegamenti toccabili
 function ricco(t){
@@ -549,6 +626,7 @@ function ricco(t){
 }
 const senzaSegni=s=>String(s||"").replace(/```|(^|[^\p{L}\p{N}])[*_~](?=\S)/gu,"$1").replace(/(\S)[*_~](?![\p{L}\p{N}])/gu,"$1");
 function bolla(m){
+  const p=PEND[m.id]; if(p){ if(Date.now()>p.fino||p.reazioni===m.reazioni)delete PEND[m.id]; else {m.reazioni=p.reazioni; m.mie=p.mie;} }
   const avviso=avvisoDi(m.testo,m.testo_it);
   if(avviso)return `<div class="sis"><span>${esc(avviso)} · ${esc((m.ts||"").slice(11,16))}</span></div>`;
   const trad=m.testo_it&&m.testo_it.trim()&&m.lingua&&m.lingua!=="it";
@@ -558,8 +636,9 @@ function bolla(m){
   const can=m.canale==="whatsapp"?"":(m.canale==="airbnb"?"Airbnb":"Booking");
   const ota=can?` ota ${can.toLowerCase()}`:"";      // Booking e Airbnb si devono distinguere a colpo d'occhio da WhatsApp
   const rea=(m.reazioni||"").trim();
-  return `<div class="b ${m.dir==="out"?"out":"in"}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
-    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":ricco(trad?m.testo_it:(m.formato||m.testo))}
+  if(m.az)MSG[m.id]=m;
+  return `<div ${m.az?`data-id="${m.id}"`:""} class="b ${m.dir==="out"?"out":"in"}${m.az?" az":""}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
+    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${m.cita?`<div class="cita">${esc(senzaSegni(m.cita))}</div>`:""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":ricco(trad?m.testo_it:(m.formato||m.testo))}
     ${trad?`<div class="orig">${FLAG[lng]||"🌐"} ${ricco(m.formato||m.testo)}</div>`:""}
     ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
     <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span>${m.dir==="out"?spunta(m):""}</div></div>`;
@@ -602,7 +681,7 @@ async function dbScrivi(k,v){const d=await DB;if(!d)return;try{d.transaction("ch
 async function dbSvuota(){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").clear();}catch(e){}}
 async function dbCarica(){const d=await DB;if(!d)return;await new Promise(ok=>{try{const r=d.transaction("chat").objectStore("chat").openCursor();
   r.onsuccess=()=>{const c=r.result;if(!c)return ok();if(!MEM[c.key]){MEM[c.key]=c.value.ms;SEGNO[c.key]=c.value.segno;}c.continue();};r.onerror=()=>ok();}catch(e){ok();}});}
-const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta,m.formato]));
+const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta,m.formato,m.az,m.mie,m.cita]));
 const segnoDi=c=>[c.ultimo,c.n,c.da_tradurre,c.anteprima,(c.altre||[]).join(",")].join("|");
 const domanda=c=>{const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id); return q;};
 function conserva(k,ms){const c=CONV.find(x=>chiaveConv(x)===k); if(c)SEGNO[k]=segnoDi(c); dbScrivi(k,{ms,segno:SEGNO[k]||""});}
@@ -692,7 +771,7 @@ function disegnaCompo(c){
   sel.innerHTML='<option value="">Scegli la lingua…</option>'+Object.keys(LNG).map(k=>`<option value="${k}"${c.lingua===k?" selected":""}>${FLAG[k]||"🌐"} ${esc(LNG[k])}</option>`).join("");
   document.getElementById("lgChip").textContent=c.lingua?(FLAG[c.lingua]||"🌐"):"🌐";
   document.getElementById("bozza").value=""; document.getElementById("bozza").style.height="auto";
-  chiudiAnteprima();
+  chiudiAnteprima(); annullaRisposta();
   document.getElementById("bozza").disabled=!c.tel; document.getElementById("bTrad").disabled=!c.tel;
 }
 function aggiornaWa(c){
@@ -725,11 +804,11 @@ async function inviaDiretto(){
     stato("stato","Traduco…","lavoro");
     const tr=await traduciTesto(c,testo);
     stato("stato","Invio a "+nomeConv(c)+" ("+telMostra(c)+")…","lavoro");
-    const d=await api("action=chatInvia&conferma=1&tel="+encodeURIComponent(c.tel)+"&numero="+encodeURIComponent(telCompleto(c))+"&lingua="+encodeURIComponent(c.lingua)
+    const d=await api("action=chatInvia"+(RISP?"&risposta="+RISP:"")+"&conferma=1&tel="+encodeURIComponent(c.tel)+"&numero="+encodeURIComponent(telCompleto(c))+"&lingua="+encodeURIComponent(c.lingua)
       +"&it="+encodeURIComponent(testo)+"&testo="+encodeURIComponent(tr));
     if(!["messaggio_inviato","messaggio_inviato_non_confermato"].includes(d.esito))
       throw new Error((d.errore||d.error||d.esito||"invio non riuscito")+" — prima di riprovare guarda nella chat se è partito");
-    azzeraBozza();
+    azzeraBozza(); annullaRisposta();
     stato("stato",d.esito==="messaggio_inviato"?"Inviato ✓":"Inviato (non ancora confermato)","");
     setTimeout(()=>caricaMessaggi(c,1),1500); setTimeout(()=>caricaMessaggi(c,1),4000);
   }catch(e){stato("stato",e.message,"ko");}
@@ -851,9 +930,8 @@ async function guarda(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){guarda();controllaVersione();}});
 setInterval(controllaVersione,300000);
-document.getElementById("sottoLista").textContent="agg. "+VERSIONE;
 document.getElementById("sottoLista").onclick=misure;
-colonnaRegolabile();
+colonnaRegolabile(); gesti();
 preparaNotifiche();
 controllaVersione();
 
