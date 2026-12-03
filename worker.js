@@ -1338,6 +1338,7 @@ const TASSA_FONTI = /booking|expedia/i;
 const MAC_TASSA_URL = "https://mac.xast.it/amenitiz-tassa";
 const MAC_WA_URL = "https://mac.xast.it/whatsapp-messaggi";
 const MAC_MEDIA_URL = "https://mac.xast.it/whatsapp-media";
+const MAC_LETTO_URL = "https://mac.xast.it/whatsapp-letto";
 const MAC_WA_RECENTI_URL = "https://mac.xast.it/whatsapp-recenti";
 
 function domaniRoma() {
@@ -1789,6 +1790,11 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
   return { nuovi, totale: stmts.length };
 }
 
+async function chatNonLettiSegna(env, t9, n) {
+  const q = () => env.CHAT.prepare("INSERT INTO chat_nonletti (tel,n) VALUES (?1,?2) ON CONFLICT(tel) DO UPDATE SET n=excluded.n").bind(t9, Math.max(0, Math.min(999, parseInt(n, 10) || 0))).run();
+  try { await q(); }
+  catch (e) { await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_nonletti (tel TEXT PRIMARY KEY, n INTEGER NOT NULL)").run().catch(() => {}); await q().catch(() => {}); }
+}
 async function chatVersioneSegna(env) {
   const q = () => env.CHAT.prepare("INSERT INTO chat_versione (id,v) VALUES (1,?1) ON CONFLICT(id) DO UPDATE SET v=excluded.v").bind(Date.now()).run();
   try { await q(); }
@@ -4668,6 +4674,7 @@ async function searchOneAccount(env, account, q, maxResults) {
           if (!t9 || !Array.isArray(c.messaggi_tutti)) continue;
           const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(-300) });
           nuovi += sv.nuovi; daTradurre.push(t9);
+          if (c.non_letti !== undefined) await chatNonLettiSegna(env, t9, c.non_letti);
           const sn = chatStmtNome(env, c.tel, c.nome), sc = chatStmtContatto(env, c.tel); if (sn) nomi.push(sn); if (sc) nomi.push(sc);
         }
         if (nomi.length) await env.CHAT.batch(nomi).catch(() => {});
@@ -4699,6 +4706,17 @@ async function searchOneAccount(env, account, q, maxResults) {
         }
         return new Response(dati, { status: 200, headers: h });
       }
+      if (action === "chatLetto") {
+        // la chat che Filippo ha aperto: il Mac la segna letta in Beeper (e su WhatsApp)
+        const t9 = chatTel(url.searchParams.get("tel") || "");
+        if (!env.CHAT || !t9) return jsonRes({ error: "numero mancante" }, 400);
+        const cc = await env.CHAT.prepare("SELECT completo FROM contatti WHERE tel=?1").bind(t9).first().catch(() => null);
+        const r = await fetch(`${MAC_LETTO_URL}?numero=${(cc && cc.completo) || t9}`, { headers: { "X-Trigger-Key": env.TRIGGER_KEY || "" }, signal: AbortSignal.timeout(30000) }).catch(() => null);
+        const j = r ? await r.json().catch(() => ({})) : {};
+        if (j.esito !== "letta") return jsonRes({ esito: j.esito || "errore", errore: j.errore || "il Mac non ha risposto" }, 502);
+        await chatNonLettiSegna(env, t9, 0); await chatVersioneSegna(env);
+        return jsonRes({ esito: "letta" });
+      }
       if (action === "chatVersione") {
         // una riga sola: l'app la chiede ogni pochi secondi e ricarica solo se e' cambiata
         const r = env.CHAT ? await env.CHAT.prepare("SELECT v FROM chat_versione WHERE id=1").first().catch(() => null) : null;
@@ -4719,6 +4737,9 @@ async function searchOneAccount(env, account, q, maxResults) {
              (SELECT dir FROM x WHERE x.k = u.k ORDER BY ts DESC, id DESC LIMIT 1) ultima_dir
            FROM u LEFT JOIN conversazioni c ON c.tel = u.tel LEFT JOIN contatti t ON t.tel = u.tel LEFT JOIN lingue lg ON lg.tel = u.tel
            WHERE (?1 = '' OR u.ultimo >= ?1) ORDER BY u.ultimo DESC LIMIT 200`).bind(da).all();
+        const nl = await env.CHAT.prepare("SELECT tel,n FROM chat_nonletti WHERE n>0").all().catch(() => null);
+        const daLeggere = new Map(((nl && nl.results) || []).map(x => [x.tel, x.n]));
+        for (const c of ((q && q.results) || [])) c.non_letti = (c.tel && daLeggere.get(c.tel)) || 0;
         return jsonRes({ giorni: g, conversazioni: (q && q.results) || [] });
       }
       if (action === "chatLeggi") {
