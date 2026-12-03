@@ -203,6 +203,18 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
+const VERSIONE = "03/12 20:04";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+// l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
+async function controllaVersione(){
+  try{
+    const h=await (await fetch("chati1.html?nc="+Date.now(),{cache:"no-store"})).text();
+    const m=h.match(/const VERSIONE = "([^"]+)"/); if(!m||m[1]===VERSIONE)return;
+    const b=document.getElementById("bozza"); if(b&&b.value.trim())return;        // stai scrivendo: dopo
+    if(sessionStorage.getItem("chati1_provata")===m[1])return;                    // una volta sola, mai in tondo
+    sessionStorage.setItem("chati1_provata",m[1]);
+    const q=new URLSearchParams(location.search); q.set("v",m[1]); location.replace("chati1.html?"+q);
+  }catch(e){}
+}
 const P = new URLSearchParams(location.search);
 let CONV = [];            // conversazioni dell'elenco
 let SEL = null;           // conversazione aperta
@@ -643,7 +655,10 @@ async function guarda(){
   }catch(e){}
   GUARDO=false;
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)guarda();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){guarda();controllaVersione();}});
+setInterval(controllaVersione,300000);
+document.getElementById("sottoLista").textContent="agg. "+VERSIONE;
+controllaVersione();
 
 (async function avvio(){
   try{const m=JSON.parse(localStorage.getItem("chati1_elenco")||"null"); if(m&&m.g===document.getElementById("selGiorni").value){CONVG=m.c||[];CONV=unisci(CONVG);disegnaElenco();}}catch(e){}
