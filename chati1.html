@@ -179,6 +179,13 @@
   .conv .camcol{flex:none;width:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;}
   .conv .camcol .cam{width:34px;height:34px;margin:0;border-radius:10px;font-size:16px;box-shadow:0 1px 4px #0000002e;}
   .conv .camcol .cam:not(:only-child){width:28px;height:22px;border-radius:7px;font-size:12px;}
+  .b .tx{white-space:pre-wrap;overflow-wrap:anywhere;}
+  .b .tx a{color:inherit;text-decoration:underline;}
+  .b .tx code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;}
+  .conv .camcol{width:44px;}
+  .conv .camcol .camd{width:44px;height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1;color:#fff;background-color:var(--accent);background-image:linear-gradient(160deg,#ffffff59,transparent 56%);box-shadow:inset 0 1px 0 #ffffff80,0 2px 7px #00000030;}
+  .conv .camcol .camd b{font-size:17px;} .conv .camcol .camd i{font-style:normal;font-size:9.5px;font-weight:600;opacity:.92;}
+  .conv .camcol .camd.lm{background:#fff;color:#1d1d1f;border:2px solid #d9d9de;}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -242,7 +249,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 21:41";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 21:43";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -367,7 +374,8 @@ async function segnaLetta(c){
 function colonnaCamera(c){
   const ip=infoPren(c); if(!ip)return `<div class="camcol"></div>`;
   const st=(ip.b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean);
-  return `<div class="camcol">${st.length?st.slice(0,3).map(badgeCamera).join(""):'<span class="cam" title="Camera da assegnare">–</span>'}</div>`;
+  const x=st.length?cameraDi(st[0]):{lettera:"–",col:"",lm:false}, d=new Date((ip.b.checkin||"").slice(0,10)+"T12:00:00");
+  return `<div class="camcol"><span class="camd${x.lm?" lm":""}"${x.col?` style="background-color:${x.col}"`:""} title="${esc(st.join(", ")||"Camera da assegnare")}"><b>${esc(x.lettera+(st.length>1?"+":""))}</b><i>${isNaN(d)?"":d.getDate()+"/"+(d.getMonth()+1)}</i></span></div>`;
 }
 function disegnaElenco(){
   const tot=CONV.filter(c=>daLeggereDi(c)).length;
@@ -385,7 +393,7 @@ function disegnaElenco(){
     return `<div class="conv${SEL&&chiaveConv(SEL)===k?" sel":""}${nl?" nuova":""}" data-k="${esc(k)}" onclick="apri('${esc(k)}')">
       <div class="av${c.foto_v?" foto":""}">${esc(iniziali(c))}${imgFoto(c)}</div>
       <div class="c"><div class="r1"><span>${esc(nomeConv(c))}${c.lingua?`<span class="fl2" title="${esc(LNG[c.lingua]||c.lingua)}">${FLAG[c.lingua]||"🌐"}</span>`:""}</span><small>${esc(quandoBreve(c.ultimo))}</small></div>
-      <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${avvisoDi(c.anteprima)?`<i>${esc(avvisoDi(c.anteprima))}</i>`:(c.ultima_dir==="out"?(SPUNTA[c.spunta]?`<span class="spt ${c.spunta}">${SPUNTA[c.spunta][0]}</span> `:"")+"Tu: ":"")+esc(c.anteprima||"")}</div>
+      <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${avvisoDi(c.anteprima)?`<i>${esc(avvisoDi(c.anteprima))}</i>`:(c.ultima_dir==="out"?(SPUNTA[c.spunta]?`<span class="spt ${c.spunta}">${SPUNTA[c.spunta][0]}</span> `:"")+"Tu: ":"")+esc(senzaSegni(c.anteprima))}</div>
       ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">🛏 ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div>${colonnaCamera(c)}</div>`;
   }).join("");
 }
@@ -503,6 +511,17 @@ function spunta(m){
   return `<span class="spt ${m.spunta}" title="${esc(t)}" aria-label="${esc(t)}" onclick="event.stopPropagation();stato('stato','${esc(t)}');setTimeout(()=>stato('stato',''),4000)">${s[0]}</span>`;
 }
 function avvisoDi(...testi){for(const t of testi){const x=String(t||"").trim(); for(const [re,f] of AVVISI)if(re.test(x))return f(x);}return"";}
+// testo come lo mostra WhatsApp: *grassetto* _corsivo_ ~barrato~ ```codice```, a capo e collegamenti toccabili
+function ricco(t){
+  const link=[];
+  let h=esc(t).replace(/\u0000/g,"").replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]*_~]/g,u=>{link.push(u);return "\u0000"+(link.length-1)+"\u0000";});   // gli indirizzi non si toccano
+  h=h.replace(/```([\s\S]+?)```/g,"<code>$1</code>");
+  for(const [s,tag] of [["\\*","b"],["_","i"],["~","s"]])
+    h=h.replace(new RegExp("(^|[^\\p{L}\\p{N}])"+s+"(?=\\S)([^\\n]*?\\S)"+s+"(?![\\p{L}\\p{N}])","gu"),"$1<"+tag+">$2</"+tag+">");
+  h=h.replace(/\u0000(\d+)\u0000/g,(x,i)=>`<a href="${link[+i]}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${link[+i]}</a>`);
+  return `<span class="tx">${h}</span>`;
+}
+const senzaSegni=s=>String(s||"").replace(/```|(^|[^\p{L}\p{N}])[*_~](?=\S)/gu,"$1").replace(/(\S)[*_~](?![\p{L}\p{N}])/gu,"$1");
 function bolla(m){
   const avviso=avvisoDi(m.testo,m.testo_it);
   if(avviso)return `<div class="sis"><span>${esc(avviso)} · ${esc((m.ts||"").slice(11,16))}</span></div>`;
@@ -514,8 +533,8 @@ function bolla(m){
   const ota=can?` ota ${can.toLowerCase()}`:"";      // Booking e Airbnb si devono distinguere a colpo d'occhio da WhatsApp
   const rea=(m.reazioni||"").trim();
   return `<div class="b ${m.dir==="out"?"out":"in"}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
-    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":esc(trad?m.testo_it:m.testo)}
-    ${trad?`<div class="orig">${FLAG[lng]||"🌐"} ${esc(m.testo)}</div>`:""}
+    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":ricco(trad?m.testo_it:(m.formato||m.testo))}
+    ${trad?`<div class="orig">${FLAG[lng]||"🌐"} ${ricco(m.formato||m.testo)}</div>`:""}
     ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
     <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span>${m.dir==="out"?spunta(m):""}</div></div>`;
 }
@@ -557,7 +576,7 @@ async function dbScrivi(k,v){const d=await DB;if(!d)return;try{d.transaction("ch
 async function dbSvuota(){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").clear();}catch(e){}}
 async function dbCarica(){const d=await DB;if(!d)return;await new Promise(ok=>{try{const r=d.transaction("chat").objectStore("chat").openCursor();
   r.onsuccess=()=>{const c=r.result;if(!c)return ok();if(!MEM[c.key]){MEM[c.key]=c.value.ms;SEGNO[c.key]=c.value.segno;}c.continue();};r.onerror=()=>ok();}catch(e){ok();}});}
-const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta]));
+const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta,m.formato]));
 const segnoDi=c=>[c.ultimo,c.n,c.da_tradurre,c.anteprima,(c.altre||[]).join(",")].join("|");
 const domanda=c=>{const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id); return q;};
 function conserva(k,ms){const c=CONV.find(x=>chiaveConv(x)===k); if(c)SEGNO[k]=segnoDi(c); dbScrivi(k,{ms,segno:SEGNO[k]||""});}
