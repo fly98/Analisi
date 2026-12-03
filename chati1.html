@@ -366,7 +366,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 01:05";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 00:51";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -472,7 +472,7 @@ async function caricaElenco(zitto){
   try{
     const d=await api("action=chatElenco&giorni="+g);
     if(d.error){stato("statoLista",d.error,"ko");return;}
-    CONVG=d.conversazioni||[]; CONV=unisci(CONVG); stato("statoLista","");
+    CONVG=d.conversazioni||[]; ATTESA=d.in_attesa||null; CONV=unisci(CONVG); stato("statoLista","");
     try{localStorage.setItem("chati1_elenco",JSON.stringify({g,c:CONVG.slice(0,60)}));}catch(e){}
     if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)); if(n){ if(!n.lingua&&SEL.lingua)n.lingua=SEL.lingua; SEL=n;
       const ch=document.getElementById("lgChip"); if(ch)ch.textContent=n.lingua?(FLAG[n.lingua]||"🌐"):"🌐";
@@ -527,7 +527,7 @@ function visibili(){
   return l;
 }
 // ---------- «Da rispondere» ----------
-const GESTITE={};
+const GESTITE={}; let ATTESA=null;
 const daRisp=c=>c&&c.da_rispondere&&!(GESTITE[c.tel]>=c.da_rispondere)?c.da_rispondere:"";
 async function gestita(e,k){e.stopPropagation(); const c=trovaConv(k); if(!c||!c.da_rispondere)return; const ts=c.da_rispondere; GESTITE[c.tel]=ts; disegnaElenco();
   try{const d=await api("action=chatGestita&tel="+c.tel+"&ts="+encodeURIComponent(ts)); if(d.esito!=="ok")throw 0;}catch(x){delete GESTITE[c.tel]; disegnaElenco(); stato("statoLista","Non salvato, riprova.","ko");}}
@@ -583,7 +583,7 @@ function disegnaElenco(){
   const el=document.getElementById("elenco");
   document.querySelector('#filtri [data-f="leggere"] em').textContent=tot?" "+tot:"";
   {const x=SEL&&trovaConv(chiaveConv(SEL)), b=document.getElementById("attesa"); if(b)b.hidden=!(x&&daRisp(x));}
-  const attesa=CONV.filter(c=>daRisp(c)).length; document.querySelector('#filtri [data-f="rispondere"] em').textContent=attesa?" "+attesa:"";
+  const attesa=ATTESA?ATTESA.filter(c=>!(GESTITE[c.tel]>=c.ts)).length:CONV.filter(c=>daRisp(c)).length;      // tutte, anche oltre i giorni mostrati document.querySelector('#filtri [data-f="rispondere"] em').textContent=attesa?" "+attesa:"";
   if(FILTRO==="ai"&&!CERCA){disegnaReport(el); return;}
   const lista=visibili();
   if(CONV.length&&!lista.length){el.innerHTML=`<div class="vuoto">${CERCA?(CARICO_TUTTE?"Cerco…":"Nessun risultato."):VUOTO[FILTRO]}</div>`;return;}
