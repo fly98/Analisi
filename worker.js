@@ -1705,6 +1705,17 @@ async function chatHash(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(b)].slice(0, 16).map(x => x.toString(16).padStart(2, "0")).join("");
 }
+// Passaggio a Beeper (03/12/2026): il vecchio lettore di WhatsApp Web perdeva le faccine, tagliava i messaggi
+// lunghi con "Leggi di piu'" e ci metteva davanti il riquadro dell'anteprima dei link. Rileggendoli completi da
+// Beeper risulterebbero nuovi: la copia vecchia si riconosce (stesso numero, verso e minuto) o perche' e' il testo
+// senza faccine, o perche' contiene un brano abbastanza lungo di quello completo.
+function chatVecchiaCopia(testo) {
+  const faccine = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3]+/gu;
+  const nudo = testo.replace(faccine, "").replace(/\s+/g, " ").trim();
+  const pezzi = testo.slice(0, 500).split(faccine).map(x => x.trim()).sort((a, b) => b.length - a.length);
+  const brano = (pezzi[0] || "").slice(0, 80).trim();
+  return { senzaEmoji: nudo !== testo ? nudo : "", brano: brano.length >= 30 ? brano : "" };
+}
 // messaggi: [{testo, inviato:"HH:MM", data:"g/m/aaaa" (assente per Booking/Airbnb), dir:"in"|"out"}]
 // Una sola chiamata D1 per blocco (un batch conta come una richiesta, non come cento).
 async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
@@ -1714,6 +1725,8 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
   const visti = {};
   const stmts = [];
   const insFlag = [];     // true = riga di INSERT (solo quelle contano come messaggi nuovi)
+  const presenti = [];    // impronte dei messaggi di questa lettura: non vanno mai cancellate dalla pulizia
+  const pulizie = [];     // copie vecchie (lettore WhatsApp Web) dei messaggi ora letti completi da Beeper
   for (const m of messaggi) {
     const testo = String(m.testo || "").trim();
     if (!testo) continue;
@@ -1727,6 +1740,8 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
     const base = [canale, approx ? "b" + bookingId : t9, dir, approx ? ora : ts, testo].join("|");
     visti[base] = (visti[base] || 0) + 1;   // due "ok" identici nello stesso minuto restano due
     const h = await chatHash(base + "|" + visti[base]);
+    presenti.push(h);
+    if (m.fonte === "beeper" && canale === "whatsapp" && t9) pulizie.push({ h, dir, ts, testo: testo.slice(0, 4000) });
     const risposta = m.risposta ? 1 : 0, reazioni = String(m.reazioni || "").slice(0, 40);
     stmts.push(env.CHAT.prepare(
       "INSERT OR IGNORE INTO messaggi (h,tel,booking_id,canale,dir,ts,ts_approx,testo,creato,risposta,reazioni) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
@@ -1746,6 +1761,15 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
       stmts.push(env.CHAT.prepare("DELETE FROM messaggi WHERE tel=?1 AND dir=?2 AND ts=?3 AND h<>?4 AND length(testo)>length(?5) AND substr(testo, -length(?5)) = ?5")
         .bind(t9, dir, ts, h, testo.slice(0, 4000))); insFlag.push(false);
     }
+  }
+  const elencoPresenti = JSON.stringify(presenti);
+  for (const p of pulizie) {
+    const v = chatVecchiaCopia(p.testo);
+    if (!v.senzaEmoji && !v.brano) continue;
+    stmts.push(env.CHAT.prepare(
+      "DELETE FROM messaggi WHERE tel=?1 AND canale='whatsapp' AND dir=?2 AND ts=?3 AND h NOT IN (SELECT value FROM json_each(?4)) " +
+      "AND ((?5<>'' AND testo=?5) OR (?6<>'' AND instr(testo,?6)>0))"
+    ).bind(t9, p.dir, p.ts, elencoPresenti, v.senzaEmoji, v.brano)); insFlag.push(false);
   }
   let nuovi = 0;
   for (let i = 0; i < stmts.length; i += 100) {
