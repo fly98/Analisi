@@ -209,6 +209,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif
 .gh-chip { padding:5px 11px; border-radius:14px; border:1px solid var(--border-s); background:none; cursor:pointer;
   font-size:12px; font-weight:600; color:var(--muted); }
 .gh-chip.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+.gh-range { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin:0 0 10px; font-size:12px; font-weight:600; color:var(--muted); }
+.gh-range label { display:flex; align-items:center; gap:6px; }
+.gh-range input { font:inherit; font-size:13px; font-weight:500; color:var(--text); padding:5px 8px; border:1px solid var(--border-s); border-radius:8px; background:#fff; }
+.gh-range.custom input { border-color:var(--blue); }
 .gh-read { min-height:58px; margin-bottom:6px; }
 .gh-read .gh-big { font-size:22px; font-weight:800; }
 .gh-read .gh-sub { font-size:12px; color:var(--muted); margin-top:2px; }
@@ -217,6 +221,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif
 @media (min-width: 700px) {
   #gh-modal .modal-body { padding: 24px 32px 28px; }
   .gh-chip { font-size:14px; padding:7px 15px; border-radius:18px; }
+  .gh-range { font-size:14px; }
+  .gh-range input { font-size:15px; padding:6px 10px; }
   .gh-read { min-height:84px; margin-bottom:10px; }
   .gh-read .gh-big { font-size:34px; }
   .gh-read .gh-sub { font-size:15px; margin-top:3px; }
@@ -983,7 +989,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.2</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.3</span>
     </div>
   </div>
 </div>
@@ -999,6 +1005,10 @@ html, body, * { touch-action: manipulation; }
     <div class="modal-body">
       <div class="gh-chips" id="gh-accs"></div>
       <div class="gh-chips" id="gh-chips"></div>
+      <div class="gh-range" id="gh-range">
+        <label>Dal <input type="date" id="gh-from" onchange="ghSetRange()"></label>
+        <label>Al <input type="date" id="gh-to" onchange="ghSetRange()"></label>
+      </div>
       <div class="gh-read" id="gh-read"></div>
       <svg id="gh-chart"></svg>
       <div class="gh-note" id="gh-note"></div>
@@ -1380,23 +1390,39 @@ function ghToggleAcc(i) {
 }
 function ghToggleSign() { if (!_gh) return; _gh.invert = !_gh.invert; _ghRender(); }
 
+function _ghIso(ms) { var d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function _ghWindow() {
   // punti della finestra scelta, con un punto iniziale al valore che c'era all'inizio del periodo
   var pts = _gh.pts, last = pts[pts.length - 1];
   var now = new Date(); now.setHours(12,0,0,0);
   var end = Math.max(now.getTime(), last.t);
-  var years = { '1y': 1, '3y': 3, '5y': 5 }[_gh.period];
-  var start = years ? new Date(now.getFullYear() - years, now.getMonth(), now.getDate(), 12).getTime() : pts[0].t;
+  var years = { '1y': 1, '3y': 3, '5y': 5 }[_gh.period], start, fixedStart = true;
+  if (_gh.period === 'custom') {
+    start = new Date(_gh.from + 'T12:00:00').getTime();
+    end = new Date(_gh.to + 'T12:00:00').getTime();
+  } else if (years) {
+    start = new Date(now.getFullYear() - years, now.getMonth(), now.getDate(), 12).getTime();
+  } else { start = pts[0].t; fixedStart = false; }
   var out = [], base = null;
-  for (var i = 0; i < pts.length; i++) { if (pts[i].t < start) base = pts[i]; else out.push(pts[i]); }
+  for (var i = 0; i < pts.length; i++) { if (pts[i].t < start) base = pts[i]; else if (pts[i].t <= end) out.push(pts[i]); }
   var zero = pts[0].acc.map(function(){ return 0; });
   var first = base || { acc: zero, tot: 0 };
-  var s0 = { t: start, d: new Date(start).toISOString().slice(0,10), tot: first.tot, acc: first.acc };
-  if (!years) s0 = { t: pts[0].t, d: pts[0].d, tot: pts[0].tot, acc: pts[0].acc };
-  var res = years ? [s0].concat(out) : out.slice();
+  var s0 = fixedStart ? { t: start, d: _ghIso(start), tot: first.tot, acc: first.acc }
+                      : { t: pts[0].t, d: pts[0].d, tot: pts[0].tot, acc: pts[0].acc };
+  var res = fixedStart ? [s0].concat(out) : out.slice();
   var tail = res[res.length - 1];
-  if (tail.t < end) res.push({ t: end, d: new Date(end).toISOString().slice(0,10), tot: tail.tot, acc: tail.acc });
+  if (tail.t < end) res.push({ t: end, d: _ghIso(end), tot: tail.tot, acc: tail.acc });
   return res;
+}
+function ghSetRange() {
+  if (!_gh) return;
+  var f = document.getElementById('gh-from').value, t = document.getElementById('gh-to').value;
+  if (!f || !t) return;
+  if (f > t) { var x = f; f = t; t = x; }
+  var lo = _gh.pts[0].d, hi = _ghIso(Date.now());
+  if (f < lo) f = lo; if (t > hi) t = hi; if (f > t) f = t;
+  _gh.period = 'custom'; _gh.from = f; _gh.to = t;
+  _ghRender();
 }
 function _ghFmtAxis(v) {
   var a = Math.abs(v), s = v < 0 ? '-' : '';
@@ -1423,6 +1449,10 @@ function _ghRender() {
     ? '<button class="gh-chip' + (allOn ? ' on' : '') + '" onclick="ghToggleAcc(-1)">Tutti i conti</button>'
       + G.accounts.map(function(a, i){ return '<button class="gh-chip' + (!allOn && G.sel[i] ? ' on' : '') + '" onclick="ghToggleAcc(' + i + ')">' + a.name + '</button>'; }).join('')
     : '';
+  var fromEl = document.getElementById('gh-from'), toEl = document.getElementById('gh-to');
+  fromEl.min = toEl.min = G.pts[0].d; fromEl.max = toEl.max = _ghIso(Date.now());
+  if (G.period !== 'custom') { fromEl.value = win[0].d; toEl.value = win[win.length - 1].d; }
+  document.getElementById('gh-range').className = 'gh-range' + (G.period === 'custom' ? ' custom' : '');
   var vals = win.map(function(p){ return _ghT(p) * sgn; });
   var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   var pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.05 || 1;
@@ -1441,7 +1471,9 @@ function _ghRender() {
   if (lo < 0 && hi > 0) h += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="rgba(0,0,0,.25)" stroke-dasharray="3 3"/>';
   // asse X: etichette per anno (o mese se il periodo è breve)
   var d0 = new Date(t0), d1 = new Date(t1), spanY = (t1 - t0) / 31557600000, labels = [];
-  if (spanY <= 1.6) { for (var d = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); d <= d1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) labels.push([d.getTime(), d.toLocaleDateString('it-IT', { month:'short' })]); var every = Math.ceil(labels.length / 6); labels = labels.filter(function(_, i){ return i % every === 0; }); }
+  if ((t1 - t0) < 62 * 86400000) {
+    for (var q = 0; q <= 3; q++) { var tq = t0 + (t1 - t0) * (q / 3); labels.push([tq, new Date(tq).toLocaleDateString('it-IT', { day:'numeric', month:'short' })]); }
+  } else if (spanY <= 1.6) { for (var d = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); d <= d1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) labels.push([d.getTime(), d.toLocaleDateString('it-IT', { month:'short' })]); var every = Math.ceil(labels.length / 6); labels = labels.filter(function(_, i){ return i % every === 0; }); }
   else { var step = spanY > 12 ? 4 : spanY > 6 ? 2 : 1; for (var y = d0.getFullYear() + 1; y <= d1.getFullYear(); y++) if (y % step === 0 || step === 1) labels.push([new Date(y, 0, 1).getTime(), String(y)]); }
   labels.forEach(function(l){ var x = X(l[0]); if (x > L + 12 && x < W - R - 12) h += '<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" font-size="'+(10*k)+'" fill="#888880">'+l[1]+'</text>'; });
   // area + linea
@@ -1460,7 +1492,7 @@ function _ghRender() {
     var per = G.accounts.map(function(a, i){ return G.sel[i] ? a.name + ' ' + fmt(p.acc[i] * sgn) : null; }).filter(Boolean).join(' · ');
     document.getElementById('gh-read').innerHTML =
       '<div class="gh-big">' + fmt(tv * sgn) + '</div>'
-      + '<div class="gh-sub">' + new Date(p.t).toLocaleDateString('it-IT', { day:'numeric', month:'long', year:'numeric' }) + (isLast ? ' (oggi)' : '') + '</div>'
+      + '<div class="gh-sub">' + new Date(p.t).toLocaleDateString('it-IT', { day:'numeric', month:'long', year:'numeric' }) + (isLast ? (_ghIso(p.t) === _ghIso(Date.now()) ? ' (oggi)' : ' (fine periodo)') : '') + '</div>'
       + '<div class="gh-sub" style="color:' + (good ? 'var(--green)' : 'var(--red)') + ';font-weight:700">'
       + 'Nel periodo: ' + (delta >= 0 ? '+' : '') + fmt(delta) + (pct !== null ? ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(1).replace('.', ',') + '%)' : '') + '</div>'
       + '<div class="gh-sub">' + per + '</div>';
