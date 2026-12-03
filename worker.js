@@ -1339,6 +1339,7 @@ const MAC_TASSA_URL = "https://mac.xast.it/amenitiz-tassa";
 const MAC_WA_URL = "https://mac.xast.it/whatsapp-messaggi";
 const MAC_MEDIA_URL = "https://mac.xast.it/whatsapp-media";
 const MAC_LETTO_URL = "https://mac.xast.it/whatsapp-letto";
+const MAC_ALLEGATO_URL = "https://mac.xast.it/whatsapp-allegato";
 const MAC_REAZIONE_URL = "https://mac.xast.it/whatsapp-reazione";
 const MAC_RISPONDI_URL = "https://mac.xast.it/whatsapp-rispondi";
 const MAC_WA_RECENTI_URL = "https://mac.xast.it/whatsapp-recenti";
@@ -4887,6 +4888,26 @@ async function searchOneAccount(env, account, q, maxResults) {
         const r = await fetch(`${MAC_REAZIONE_URL}?${q}`, { headers: { "X-Trigger-Key": env.TRIGGER_KEY || "" }, signal: AbortSignal.timeout(30000) }).catch(() => null);
         const j = r ? await r.json().catch(() => ({})) : {};
         return jsonRes({ esito: j.esito || "errore", errore: j.errore || (j.esito ? "" : "il Mac non ha risposto") }, j.esito === "ok" ? 200 : 502);
+      }
+      if (action === "chatAllega") {
+        // foto, video, documenti: il file passa al Mac e parte da li'. Solo POST con conferma, dopo l'anteprima nell'app.
+        if (request.method !== "POST" || url.searchParams.get("conferma") !== "1") return jsonRes({ error: "manca la conferma esplicita" }, 400);
+        const t9 = chatTel(url.searchParams.get("tel") || "");
+        if (!env.CHAT || !t9) return jsonRes({ error: "numero mancante" }, 400);
+        let num = (url.searchParams.get("numero") || "").replace(/\D/g, "");
+        if (chatTel(num) !== t9 || num.length < 10) { const cc = await env.CHAT.prepare("SELECT completo FROM contatti WHERE tel=?1").bind(t9).first().catch(() => null); num = (cc && cc.completo) || ""; }
+        if (num.length < 10) return jsonRes({ error: "numero completo non noto per questa chat" }, 400);
+        const dati = await request.arrayBuffer();
+        if (!dati.byteLength || dati.byteLength > 45 * 1024 * 1024) return jsonRes({ error: "file vuoto o oltre i 45 MB" }, 400);
+        const testo = (url.searchParams.get("testo") || "").slice(0, 1500), it = (url.searchParams.get("it") || "").slice(0, 1500);
+        const lingua = (url.searchParams.get("lingua") || "").toLowerCase().replace(/[^a-z-]/g, "").slice(0, 5);
+        const q = new URLSearchParams({ numero: num, nome: (url.searchParams.get("nome") || "allegato").slice(0, 120), mime: (url.searchParams.get("mime") || "").slice(0, 80), testo });
+        if (url.searchParams.get("risposta")) { const x = await chatRifDi(env, url.searchParams.get("risposta")); if (x && x.tel === t9) { q.set("chat", x.chat); q.set("msg", x.msg); } }
+        const r = await fetch(`${MAC_ALLEGATO_URL}?${q}`, { method: "POST", headers: { "X-Trigger-Key": env.TRIGGER_KEY || "", "Content-Type": "application/octet-stream" }, body: dati, signal: AbortSignal.timeout(98000) }).catch(() => null);
+        const j = r ? await r.json().catch(() => ({})) : {};
+        const ok = ["messaggio_inviato", "messaggio_inviato_non_confermato"].includes(j.esito);
+        if (ok && testo) await env.CHAT.prepare("INSERT INTO inviati (tel,testo,it,lingua,creato) VALUES (?1,?2,?3,?4,?5)").bind(t9, testo.replace(/\s+/g, " ").trim(), it, lingua, Date.now()).run().catch(() => {});
+        return jsonRes({ esito: j.esito || "errore", errore: j.errore || (ok ? "" : "il Mac non ha risposto in tempo: controlla nella chat se e' partito prima di riprovare") }, ok ? 200 : 502);
       }
       if (action === "chatLetto") {
         // la chat che Filippo ha aperto: il Mac la segna letta in Beeper (e su WhatsApp)
