@@ -199,6 +199,12 @@ ${COMUNE}`;
 }
 
 // ---------------- Chat ----------------
+// Modelli confrontabili su richiesta (prove del 03/12/2026). Gli ospiti non mandano "modello": per loro resta quello di sempre.
+const PROVE_MODELLO = {
+  haiku45: { model: "claude-haiku-4-5", max_tokens: 400 },
+  haiku55: { model: "claude-haiku-5-5", max_tokens: 400, thinking: { type: "disabled" } },
+  haiku55low: { model: "claude-haiku-5-5", max_tokens: 1500, output_config: { effort: "low" } }
+};
 async function handleChat(request, env, slug) {
   let body;
   try { body = await request.json(); } catch (e) { return json({ error: "JSON non valido" }, 400); }
@@ -208,6 +214,7 @@ async function handleChat(request, env, slug) {
 
   // rate limit soft: max 300 domande/giorno per struttura, protegge il budget
   const isTest = chiaveAdminValida(env, body.test); // prove: non contano nel limite e non finiscono tra le domande
+  const prova = Object.prototype.hasOwnProperty.call(PROVE_MODELLO, body.modello) ? PROVE_MODELLO[body.modello] : null;
   const limitKey = `wb:${slug}:chatcount:${todayStr()}`;
   const count = parseInt((await env.WB_KV.get(limitKey)) || "0", 10);
   if (!isTest && count > 300) {
@@ -231,8 +238,7 @@ async function handleChat(request, env, slug) {
         "anthropic-version": "2023-06-01"
       },
       body: JSON.stringify({
-        model: "claude-haiku-4-5",
-        max_tokens: 400,
+        ...(prova || { model: "claude-haiku-4-5", max_tokens: 400 }),
         system: systemPrompt(slug, lang),
         messages: apiMessages
       })
@@ -252,13 +258,13 @@ async function handleChat(request, env, slug) {
     if (!isTest) try {
       await env.WB_KV.put(limitKey, String(count + 1), { expirationTtl: 60 * 60 * 24 * 3 });
       const lastQ = apiMessages.filter(m => m.role === "user").pop();
-      if (lastQ) {
+      if (lastQ && !prova) {        // le prove non finiscono tra le domande degli ospiti
         const qKey = `wb:${slug}:q:${todayStr()}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`;
         await env.WB_KV.put(qKey, JSON.stringify({ q: lastQ.content.slice(0, 300), a: reply.slice(0, 600), lang }), { expirationTtl: 60 * 60 * 24 * 365 }); // domanda + risposta, conservate 1 anno
       }
     } catch (logErr) { /* logging non riuscito: non deve mai far perdere la risposta all'ospite */ }
 
-    return json({ reply });
+    return json(prova ? { reply, modello: data.model, uso: data.usage, fine: data.stop_reason } : { reply });
   } catch (e) {
     return json({ error: "Errore di rete verso il concierge" }, 502);
   }
