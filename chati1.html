@@ -190,6 +190,8 @@
   #maniglia::after{content:"";position:absolute;left:7px;top:calc(50% - 22px);width:4px;height:44px;border-radius:3px;background:var(--muted);opacity:.35;}
   #maniglia:hover::after,#maniglia.tiro::after{opacity:.9;background:var(--accent);}
   @media (max-width:760px){#maniglia{display:none;}}
+  /* 03/12: in basso resta solo lo stretto necessario per la barretta di sistema (prima si lasciava tutto il margine) */
+  .compo{padding:5px 8px max(5px, calc(env(safe-area-inset-bottom) - 22px));}
 </style>
 <script>
 // tema: chiaro o scuro, quello scelto l'ultima volta (non segue piu' il sistema). Mai scelto = chiaro.
@@ -254,7 +256,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "03/12 22:02";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "03/12 22:15";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
