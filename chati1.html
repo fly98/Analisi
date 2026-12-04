@@ -345,6 +345,7 @@
   input,textarea,select,.compo textarea,.testa .giorni select{font-size:16px!important;}
   /* niente barre di scorrimento */
   *{scrollbar-width:none!important;} *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}
+  .compo .ant .tst{white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow-y:auto;font-size:15px;} .compo .ant .az{flex-wrap:wrap;} .compo .ant .az .btn{padding:8px 13px;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -428,7 +429,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 01:52";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 04:17";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -668,6 +669,7 @@ function disegnaElenco(){
 // ---------- conversazione ----------
 async function apri(k){
   const c=trovaConv(k); if(!c)return;
+  if(CHIUDI_ANT)CHIUDI_ANT("");
   SEL=c; disegnaElenco(); vista("c");
   intestazione(c);
   testata(c);
@@ -1166,13 +1168,24 @@ async function cambiaLingua(v){
   chiudiAnteprima(); disegnaElenco();
   try{await api("action=chatLingua&tel="+encodeURIComponent(c.tel)+"&lingua="+encodeURIComponent(v));}catch(e){stato("stato","Lingua non salvata: "+e.message,"ko");}
 }
-async function traduciTesto(c,testo){
+// in bella copia e nella lingua dell'ospite (stile "letterale" = solo tradotto)
+async function prepara(c,testo,stile){
   if(!c.lingua)throw new Error("Scegli prima la lingua della chat (a sinistra del campo).");
-  if(c.lingua==="it")return testo;
-  const d=await api("action=chatBozza&tel="+encodeURIComponent(c.tel)+"&lingua="+encodeURIComponent(c.lingua)+"&testo="+encodeURIComponent(testo));
+  const d=await api("action=chatBozza&tel="+encodeURIComponent(c.tel)+"&lingua="+encodeURIComponent(c.lingua)+(stile?"&stile="+stile:"")+"&testo="+encodeURIComponent(testo));
   if(d.error)throw new Error(d.error);
-  if(!d.traduzione)throw new Error("traduzione vuota");
-  return d.traduzione;
+  if(!d.traduzione)throw new Error("risposta vuota");
+  return d;
+}
+async function traduciTesto(c,testo){return (await prepara(c,testo)).traduzione;}
+// anteprima sopra il campo: si vede cosa parte, e si sceglie. Si risolve con "invia", "mio" o "" (modifica)
+let CHIUDI_ANT=null;
+function anteprima(c,d,testo){
+  const box=document.getElementById("ant"); if(CHIUDI_ANT)CHIUDI_ANT("");
+  const straniera=c.lingua!=="it";
+  box.innerHTML=`<div class="et">Pronto da inviare${straniera?" in "+esc(LNG[c.lingua]||c.lingua):""}</div><div class="tst">${ricco(d.traduzione)}</div>${straniera&&d.italiano?`<div class="sig">🇮🇹 ${esc(d.italiano)}</div>`:""}
+    <div class="az"><button type="button" class="btn sec" data-v="">Modifica</button><button type="button" class="btn sec" data-v="mio">Come l'ho scritto</button><button type="button" class="btn" data-v="invia">Invia ➤</button></div>`;
+  box.classList.add("on");
+  return new Promise(ok=>{CHIUDI_ANT=v=>{CHIUDI_ANT=null; box.classList.remove("on"); box.innerHTML=""; ok(v);}; box.onclick=e=>{const b=e.target.closest("button[data-v]"); if(b&&CHIUDI_ANT)CHIUDI_ANT(b.dataset.v);};});
 }
 function azzeraBozza(){const t=document.getElementById("bozza");t.value="";t.style.height="auto";}
 let OCCUPATO=false;
@@ -1182,11 +1195,20 @@ async function inviaDiretto(){
   const testo=document.getElementById("bozza").value.trim(); if(!testo)return;
   OCCUPATO=true; const b=document.getElementById("bTrad"); b.disabled=true; b.textContent="…";
   try{
-    stato("stato","Traduco…","lavoro");
-    const tr=await traduciTesto(c,testo);
+    stato("stato","Sistemo il testo…","lavoro");
+    let d0=await prepara(c,testo);
+    let tr=d0.traduzione, ita=d0.italiano||testo;
+    // se non e' cambiato niente (gia' a posto) parte subito; altrimenti prima lo vedi
+    const uguale=x=>String(x).replace(/\s+/g," ").trim();
+    if(c.lingua!=="it"||uguale(tr)!==uguale(testo)){
+      stato("stato","");
+      const scelta=await anteprima(c,d0,testo);
+      if(!scelta||!SEL||chiaveConv(SEL)!==chiaveConv(c)){stato("stato",""); OCCUPATO=false; b.disabled=false; b.textContent="➤"; return;}
+      if(scelta==="mio"){ita=testo; if(c.lingua==="it")tr=testo; else {stato("stato","Traduco com'è…","lavoro"); tr=(await prepara(c,testo,"letterale")).traduzione;}}
+    }
     stato("stato","Invio a "+nomeConv(c)+" ("+telMostra(c)+")…","lavoro");
     const d=await api("action=chatInvia"+(RISP?"&risposta="+RISP:"")+"&conferma=1&tel="+encodeURIComponent(c.tel)+"&numero="+encodeURIComponent(telCompleto(c))+"&lingua="+encodeURIComponent(c.lingua)
-      +"&it="+encodeURIComponent(testo)+"&testo="+encodeURIComponent(tr));
+      +"&it="+encodeURIComponent(ita)+"&testo="+encodeURIComponent(tr));
     if(!["messaggio_inviato","messaggio_inviato_non_confermato"].includes(d.esito))
       throw new Error((d.errore||d.error||d.esito||"invio non riuscito")+" — prima di riprovare guarda nella chat se è partito");
     azzeraBozza(); annullaRisposta();
