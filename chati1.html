@@ -429,7 +429,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 04:17";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 04:22";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -871,7 +871,7 @@ function allega(lista){
     if(OCCUPATO)return; OCCUPATO=true; const b=d.querySelector(".si"); b.disabled=true; let fatti=0;
     try{
       const it=d.querySelector("#didascalia").value.trim(); let tr="";
-      if(it){stato("statoAll","Traduco la didascalia…","lavoro"); tr=await traduciTesto(c,it);}
+      if(it){stato("statoAll","Traduco la didascalia…","lavoro"); tr=(await prepara(c,it,"didascalia")).traduzione;}
       for(let i=0;i<file.length;i++){
         const f=file[i];
         const q=new URLSearchParams({action:"chatAllega",conferma:"1",tel:c.tel,numero:telCompleto(c),nome:f.name,mime:f.type||"application/octet-stream",lingua:c.lingua||"",k:chiave()});
@@ -1200,7 +1200,7 @@ async function inviaDiretto(){
     let tr=d0.traduzione, ita=d0.italiano||testo;
     // se non e' cambiato niente (gia' a posto) parte subito; altrimenti prima lo vedi
     const uguale=x=>String(x).replace(/\s+/g," ").trim();
-    if(c.lingua!=="it"||uguale(tr)!==uguale(testo)){
+    if(c.lingua!=="it"||uguale(d0.senza_saluto||tr)!==uguale(testo)){      // se l'unica aggiunta e' il saluto, parte subito
       stato("stato","");
       const scelta=await anteprima(c,d0,testo);
       if(!scelta||!SEL||chiaveConv(SEL)!==chiaveConv(c)){stato("stato",""); OCCUPATO=false; b.disabled=false; b.textContent="➤"; return;}
