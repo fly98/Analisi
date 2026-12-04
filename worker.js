@@ -5143,9 +5143,18 @@ async function searchOneAccount(env, account, q, maxResults) {
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
         const g = Math.max(0, Math.min(3650, parseInt(url.searchParams.get("giorni") || "3", 10) || 0));
         const da = g ? new Date(Date.now() - g * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }) : "";
+        // l'elenco si ricalcola solo se qualcosa e' cambiato (o dopo 5 minuti): le altre volte e' una riga sola da leggere.
+        // Il database gratuito ha un tetto giornaliero di righe lette, e app, widget e piu' dispositivi chiedono spesso.
+        const versione = ((await env.CHAT.prepare("SELECT v FROM chat_versione WHERE id=1").first().catch(() => null)) || {}).v || 0;
+        const pronto = await env.CHAT.prepare("SELECT v, quando, json FROM elenco_pronto WHERE g=?1").bind(g).first().catch(() => null);
+        if (pronto && pronto.v === versione && Date.now() - pronto.quando < 300000) return new Response(pronto.json, { headers: { ...CORS, "Content-Type": "application/json" } });
+        await env.CHAT.prepare("CREATE INDEX IF NOT EXISTS msg_ts ON messaggi(ts)").run().catch(() => {});
         const q = await env.CHAT.prepare(
           // una passata sola sull'archivio: le quattro sottoquery per chat di prima lo rileggevano centinaia di volte
-          `WITH x AS (SELECT COALESCE(NULLIF(tel,''), 'b' || booking_id) k, tel, booking_id, ts, id, dir, lingua, testo, testo_it FROM messaggi),
+          `WITH s AS (SELECT * FROM messaggi WHERE ?1 = ''
+                      UNION ALL SELECT * FROM messaggi WHERE ?1 <> '' AND tel IN (SELECT tel FROM messaggi WHERE ts >= ?1 AND tel <> '')
+                      UNION ALL SELECT * FROM messaggi WHERE ?1 <> '' AND tel = '' AND booking_id IN (SELECT booking_id FROM messaggi WHERE ts >= ?1 AND tel = '')),
+                x AS (SELECT COALESCE(NULLIF(tel,''), 'b' || booking_id) k, tel, booking_id, ts, id, dir, lingua, testo, testo_it FROM s),
                 r AS (SELECT x.*, ROW_NUMBER() OVER (PARTITION BY k ORDER BY ts DESC, id DESC) rn,
                              ROW_NUMBER() OVER (PARTITION BY k, (dir = 'in' AND lingua IS NOT NULL) ORDER BY ts DESC, id DESC) rl FROM x),
                 u AS (SELECT k, MAX(tel) tel, MAX(booking_id) booking_id, MAX(ts) ultimo, COUNT(*) n, SUM(lingua IS NULL) da_tradurre,
@@ -5182,7 +5191,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         await guardiaTabella(env);
         const al = await guardiaLeggi(env, "allarme");
         const guasto = al && al.tipo && GUASTI[al.tipo] ? { breve: GUASTI[al.tipo].breve, testo: GUASTI[al.tipo].titolo + " dalle " + oraRomaDi(al.da) + ". " + GUASTI[al.tipo].fare } : null;
-        return jsonRes({ righe_lette: (q && q.meta && q.meta.rows_read) || 0, guasto, giorni: g, in_attesa: [...dr].map(([tel, ts]) => ({ tel, ts })), conversazioni: (q && q.results) || [] });
+        const tutto = JSON.stringify({ righe_lette: (q && q.meta && q.meta.rows_read) || 0, guasto, giorni: g, in_attesa: [...dr].map(([tel, ts]) => ({ tel, ts })), conversazioni: (q && q.results) || [] });
+        const metti = () => env.CHAT.prepare("INSERT INTO elenco_pronto (g,v,quando,json) VALUES (?1,?2,?3,?4) ON CONFLICT(g) DO UPDATE SET v=excluded.v, quando=excluded.quando, json=excluded.json").bind(g, versione, Date.now(), tutto).run();
+        if (tutto.length < 900000) await metti().catch(async () => { await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS elenco_pronto (g INTEGER PRIMARY KEY, v INTEGER, quando INTEGER, json TEXT)").run().catch(() => {}); await metti().catch(() => {}); });
+        return new Response(tutto, { headers: { ...CORS, "Content-Type": "application/json" } });
       }
       if (action === "chatLeggi") {
         // ChatI1, "Aggiorna questa chat": rilegge UN numero dal Mac e salva lo storico. Niente
@@ -5376,6 +5388,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         const lingua = (url.searchParams.get("lingua") || "").toLowerCase().replace(/[^a-z-]/g, "").slice(0, 5);
         if (!t9) return jsonRes({ error: "numero mancante" }, 400);
         await env.CHAT.prepare("INSERT INTO lingue (tel,lingua) VALUES (?1,?2) ON CONFLICT(tel) DO UPDATE SET lingua=excluded.lingua").bind(t9, lingua).run();
+        await chatVersioneSegna(env);
         return jsonRes({ ok: true, tel: t9, lingua });
       }
       if (action === "chatBozza") {
