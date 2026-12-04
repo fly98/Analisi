@@ -388,6 +388,18 @@
   #dispBox .fascia{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:9px;font-size:13px;color:var(--muted);} #dispBox .fascia input{border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:9px;padding:4px 6px;font:inherit;min-width:92px;min-height:32px;}
   #dispBox .az{display:flex;align-items:center;gap:8px;margin-top:10px;} #dispBox .pausa{display:flex;align-items:center;gap:6px;font-size:13.5px;margin-right:auto;} #dispBox .pausa input{width:18px;height:18px;}
   #dispBox .az button,#dispBox .sempre{border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:13px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;} #dispBox .az .togli{color:#e5534b;}
+  #dispBox .modo{display:flex;gap:0;margin-top:9px;border:1px solid var(--line);border-radius:12px;overflow:hidden;} #dispBox .modo button{flex:1;border:0;background:var(--pannello);color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:7px;cursor:pointer;} #dispBox .modo button.on{background:var(--accent);color:#fff;}
+  #dispBox .turni{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;} #dispBox .turni small{color:var(--muted);} #dispBox .tn{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 11px;border-radius:14px;background:var(--accent);color:#fff;font-size:13px;font-weight:700;} #dispBox .tn button{border:0;background:#ffffff33;color:#fff;width:20px;height:20px;border-radius:50%;font-size:11px;cursor:pointer;}
+  #dispBox .veloci{display:flex;gap:6px;margin-top:8px;} #dispBox .veloci button,#dispBox .capi{flex:1;border:1px dashed var(--accent);background:none;color:var(--accent);border-radius:12px;padding:6px 4px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;} #dispBox .capi{width:100%;margin-top:9px;border-color:var(--line);color:var(--muted);}
+  #dispBox .fascia input[type=date]{min-width:132px;} #dispBox .capo{font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:9px;padding:1px 7px;} #dispBox .disp.solo{opacity:.75;}
+  #dispBox .avviso{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:13px;padding:10px 11px;margin-bottom:10px;} #dispBox .avviso .btn{display:block;width:100%;margin-top:8px;}
+  #dispBox .aprical{width:100%;margin-top:9px;border:1px solid var(--accent);background:none;color:var(--accent);border-radius:12px;padding:9px;font:inherit;font-weight:700;cursor:pointer;}
+  #dispBox .scelti{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.35;}
+  #dispBox .cal{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--pannello);padding:8px;}
+  #dispBox .mese{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;} #dispBox .mese b{text-transform:capitalize;font-size:14.5px;} #dispBox .mese button{width:38px;height:34px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font-size:18px;cursor:pointer;} #dispBox .mese button:disabled{opacity:.3;}
+  #dispBox .griglia{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;} #dispBox .griglia span{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:2px 0;}
+  #dispBox .griglia button{height:38px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:0;} #dispBox .griglia button.fs{color:#e5534b;} #dispBox .griglia button.oggi{border:2px solid var(--ink);}
+  #dispBox .griglia button.on{background:var(--accent);border-color:var(--accent);color:#fff;} #dispBox .griglia button:disabled{opacity:.28;cursor:default;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -471,7 +483,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 20:06";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 20:09";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -858,28 +870,67 @@ async function dispositivi(){
   d.querySelector(".x").onclick=()=>d.remove(); document.body.appendChild(d);
   await disegnaDispositivi(d);
 }
+const isoG=x=>x.toLocaleDateString("sv-SE");
+const dataB=g=>new Date(g+"T12:00:00").toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short"}).replace(/\./g,"");
+const piuG=(g,n)=>{const d=new Date(g+"T12:00:00"); d.setDate(d.getDate()+n); return isoG(d);};
+// i giorni scelti sul calendario, salvati come periodi continui
+const giorniDi=turni=>{const s=new Set(); for(const t of turni||[])for(let g=t.dal,i=0;g<=t.al&&i<400;g=piuG(g,1),i++)s.add(g); return s;};
+const turniDa=s=>{const out=[]; for(const g of [...s].sort()){const u=out[out.length-1]; if(u&&piuG(u.al,1)===g)u.al=g; else out.push({dal:g,al:g});} return out;};
+function pasquetta(a){const g=a%19,c=Math.floor(a/100),h=(c-Math.floor(c/4)-Math.floor((8*c+13)/25)+19*g+15)%30,i=h-Math.floor(h/28)*(1-Math.floor(29/(h+1))*Math.floor((21-g)/11)),j=(a+Math.floor(a/4)+i+2-c+Math.floor(c/4))%7,l=i-j,m=3+Math.floor((l+40)/44),d=l+28-31*Math.floor(m/4); return piuG(a+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"),1);}
+const festa=g=>["01-01","01-06","04-25","05-01","06-02","06-29","08-15","11-01","12-08","12-25","12-26"].includes(g.slice(5))||g===pasquetta(+g.slice(0,4))||g===piuG(pasquetta(+g.slice(0,4)),-1);
+function riassunto(s){const oggi=isoG(new Date()), f=[...s].filter(g=>g>=oggi).sort(); if(!f.length)return"Nessun giorno scelto: non riceve."; return (f.length===1?"1 giorno: ":f.length+" giorni: ")+turniDa(new Set(f)).slice(0,4).map(t=>t.dal===t.al?dataB(t.dal):dataB(t.dal)+" → "+dataB(t.al)).join(", ")+(turniDa(new Set(f)).length>4?"…":"");}
+function calendarioHtml(mese,s){
+  const [a,m]=mese.split("-").map(Number), primo=new Date(a,m-1,1,12), vuoti=(primo.getDay()+6)%7, quanti=new Date(a,m,0).getDate(), oggi=isoG(new Date());
+  let celle=""; for(let i=0;i<vuoti;i++)celle+="<i></i>";
+  for(let n=1;n<=quanti;n++){const g=mese+"-"+String(n).padStart(2,"0"), dom=(vuoti+n-1)%7;
+    celle+=`<button type="button" data-g="${g}" class="${s.has(g)?"on":""}${dom>4||festa(g)?" fs":""}${g===oggi?" oggi":""}" ${g<oggi?"disabled":""} aria-pressed="${s.has(g)}">${n}</button>`;}
+  return `<div class="mese"><button type="button" class="pr" aria-label="Mese precedente" ${mese<=oggi.slice(0,7)?"disabled":""}>‹</button><b>${primo.toLocaleDateString("it-IT",{month:"long",year:"numeric"})}</b><button type="button" class="dopo" aria-label="Mese successivo">›</button></div>
+    <div class="griglia">${["L","M","M","G","V","S","D"].map(x=>`<span>${x}</span>`).join("")}${celle}</div>`;
+}
+let CAL_APERTO="";
 async function disegnaDispositivi(d){
   const l=d.querySelector(".lista"); let r, mio=await mioIndirizzo();
+  const chi="&mio="+encodeURIComponent(mio);
   try{r=await api("action=pushDispositivi&endpoint="+encodeURIComponent(mio)); if(!r.dispositivi)throw new Error(r.error||"non disponibile");}catch(e){l.innerHTML=`<div class="nota">Non riesco a leggere l'elenco: ${esc(e.message)}</div>`;return;}
-  const qui=r.dispositivi.some(x=>x.questo);
-  l.innerHTML=(qui?"":'<button type="button" class="btn attiva">🔔 Attiva le notifiche su questo dispositivo</button>')+
-    r.dispositivi.map(x=>`<div class="disp${x.pausa?" ferma":""}" data-id="${x.id}" data-g="${x.giorni}">
-      <div class="r1"><input class="nm" value="${esc(x.nome||x.tipo)}" maxlength="40" aria-label="Nome del dispositivo">${x.questo?'<small class="qui">questo</small>':""}</div>
+  const qui=r.dispositivi.find(x=>x.questo), puo=r.gestisco!==false;
+  const testa=(qui?"":'<button type="button" class="btn attiva">🔔 Attiva le notifiche su questo dispositivo</button>')+
+    (puo&&!r.qualcuno&&qui?'<div class="avviso">Ora chiunque abbia la password può cambiare queste regole.<button type="button" class="btn mio">Le gestisco io da questo dispositivo</button></div>':"")+
+    (puo?"":'<div class="avviso">Queste regole le cambia solo chi le gestisce.</div>');
+  l.innerHTML=testa+r.dispositivi.map(x=>{const turni=x.modo==="turni";
+    return `<div class="disp${x.pausa?" ferma":""}${puo?"":" solo"}" data-id="${x.id}" data-g="${x.giorni}" data-modo="${x.modo||"settimana"}">
+      <div class="r1"><input class="nm" value="${esc(x.nome||x.tipo)}" maxlength="40" aria-label="Nome del dispositivo" ${puo?"":"readonly"}>${x.questo?'<small class="qui">questo</small>':""}${x.capo?'<small class="capo">gestisce</small>':""}</div>
       <small class="sotto">${esc(x.tipo)} · attivato il ${new Date(x.creato).toLocaleDateString("it-IT",{day:"numeric",month:"short"})} · <span class="ora">${x.adesso?"ora riceve":"ora non riceve"}</span></small>
-      <div class="gg">${GIORNI_S.map((g,i)=>`<button type="button" class="${x.giorni[i]==="1"?"on":""}" data-i="${i}" title="${GIORNI_L[i]}" aria-label="${GIORNI_L[i]}">${g}</button>`).join("")}</div>
-      <div class="fascia"><label>dalle <input type="time" class="da" value="${x.dalle}"></label><label>alle <input type="time" class="al" value="${x.alle}"></label><button type="button" class="sempre">Tutto il giorno</button></div>
-      <div class="az"><label class="pausa"><input type="checkbox" class="pz" ${x.pausa?"checked":""}> In pausa</label><button type="button" class="prova">Prova</button><button type="button" class="togli">Rimuovi</button></div></div>`).join("")+
-    '<div class="nota">Fuori dai giorni e dagli orari scelti la notifica non arriva; i messaggi restano nell\'app. Senza orari vale tutto il giorno. La «Prova» arriva sempre.</div>';
+      <div class="modo"><button type="button" data-m="settimana" class="${turni?"":"on"}">Sempre</button><button type="button" data-m="turni" class="${turni?"on":""}">A calendario</button></div>
+      ${turni?`<button type="button" class="aprical">📅 Apri calendario</button><small class="scelti">${esc(riassunto(giorniDi(x.turni)))}</small><div class="cal" hidden></div>`:""}
+      <div class="fascia ore"><label>dalle <input type="time" class="da" value="${x.dalle}"></label><label>alle <input type="time" class="al" value="${x.alle}"></label><button type="button" class="sempre tutto">Tutto il giorno</button></div>
+      <div class="az"><label class="pausa"><input type="checkbox" class="pz" ${x.pausa?"checked":""}> In pausa</label><button type="button" class="prova">Prova</button><button type="button" class="togli">Rimuovi</button></div>
+      ${r.qualcuno&&puo?`<button type="button" class="capi">${x.capo?"Non farlo più gestire":"Può gestire le regole"}</button>`:""}</div>`;}).join("")+
+    '<div class="nota">«Sempre»: riceve tutti i giorni. «A calendario»: riceve solo nei giorni che accendi. Gli orari valgono in entrambi i casi; senza orari, tutto il giorno. I messaggi restano comunque visibili nell\'app. La «Prova» arriva sempre.</div>';
   const at=l.querySelector(".attiva"); if(at)at.onclick=async()=>{await notifiche(); d.remove();};
+  const ricarica=()=>{const y=l.scrollTop; return disegnaDispositivi(d).then(()=>{l.scrollTop=y;});};
+  const mb=l.querySelector(".mio"); if(mb)mb.onclick=async()=>{const x=await api("action=pushGestisco&endpoint="+encodeURIComponent(mio)).catch(()=>({})); if(x.esito==="ok")ricarica(); else mb.textContent=x.error||"non riuscito";};
+  if(!puo){l.querySelectorAll(".disp button,.disp input:not(.nm)").forEach(e=>e.disabled=true); return;}
   l.querySelectorAll(".disp").forEach(c=>{
-    const salva=async()=>{ const q=new URLSearchParams({action:"pushRegola",id:c.dataset.id,nome:c.querySelector(".nm").value,giorni:c.dataset.g,dalle:c.querySelector(".da").value,alle:c.querySelector(".al").value,pausa:c.querySelector(".pz").checked?"1":"0"});
-      const o=c.querySelector(".ora"); o.textContent="salvo…";
-      try{const x=await api(q.toString()); if(x.esito!=="ok")throw 0; const y=await api("action=pushDispositivi"); const mia=(y.dispositivi||[]).find(z=>z.id===c.dataset.id); o.textContent="salvato · "+(mia&&mia.adesso?"ora riceve":"ora non riceve");}catch(e){o.textContent="NON salvato, riprova";} c.classList.toggle("ferma",c.querySelector(".pz").checked); };
-    c.querySelector(".gg").onclick=e=>{const b=e.target.closest("button"); if(!b)return; b.classList.toggle("on"); c.dataset.g=[...c.querySelectorAll(".gg button")].map(x=>x.classList.contains("on")?"1":"0").join(""); salva();};
-    c.querySelectorAll(".nm,.da,.al,.pz").forEach(i=>i.onchange=salva);
-    c.querySelector(".sempre").onclick=()=>{c.querySelector(".da").value=""; c.querySelector(".al").value=""; salva();};
-    c.querySelector(".prova").onclick=async e=>{const b=e.target; b.textContent="mando…"; try{const x=await api("action=pushProvaDispositivo&id="+c.dataset.id); b.textContent=x.esito==="inviata"?"inviata ✓":"non riuscita";}catch(z){b.textContent="non riuscita";} setTimeout(()=>b.textContent="Prova",5000);};
-    c.querySelector(".togli").onclick=async e=>{const b=e.target; if(b.dataset.si!=="1"){b.dataset.si="1"; b.textContent="Tocca ancora per togliere"; setTimeout(()=>{b.dataset.si=""; b.textContent="Rimuovi";},4000); return;} try{await api("action=pushTogli&id="+c.dataset.id); c.remove();}catch(z){b.textContent="non riuscito";}};
+    const x=r.dispositivi.find(z=>z.id===c.dataset.id); let turni=(x.turni||[]).slice(), chiusa=Promise.resolve();
+    const salva=async rifai=>{ const q=new URLSearchParams({action:"pushRegola",id:x.id,nome:c.querySelector(".nm").value,giorni:c.dataset.g,dalle:c.querySelector(".da").value,alle:c.querySelector(".al").value,pausa:c.querySelector(".pz").checked?"1":"0",modo:c.dataset.modo,turni:JSON.stringify(turni)});
+      const o=c.querySelector(".ora"); o.textContent="salvo…"; c.classList.toggle("ferma",c.querySelector(".pz").checked);
+      try{const y=await api(q.toString()+chi); if(y.esito!=="ok")throw new Error(y.error); if(rifai)return ricarica(); const z=await api("action=pushDispositivi"); const n=(z.dispositivi||[]).find(k=>k.id===x.id); o.textContent="salvato · "+(n&&n.adesso?"ora riceve":"ora non riceve");}catch(e){o.textContent="NON salvato, riprova";} };
+    c.querySelector(".modo").onclick=e=>{const b=e.target.closest("button"); if(!b||b.dataset.m===c.dataset.modo)return; c.dataset.modo=b.dataset.m; CAL_APERTO=b.dataset.m==="turni"?x.id:""; salva(true);};
+    const ac=c.querySelector(".aprical"); if(ac){ const cal=c.querySelector(".cal"), scelti=giorniDi(turni); let mese=isoG(new Date()).slice(0,7), attesa=null;
+      const mostra=()=>{cal.innerHTML=calendarioHtml(mese,scelti);};
+      const apri=si=>{cal.hidden=!si; CAL_APERTO=si?x.id:""; ac.textContent=si?"✓ Chiudi calendario":"📅 Apri calendario"; if(si)mostra();};
+      ac.onclick=()=>apri(cal.hidden);
+      cal.onclick=e=>{const b=e.target.closest("button"); if(!b||b.disabled)return;
+        if(b.classList.contains("pr")||b.classList.contains("dopo")){const [a,m]=mese.split("-").map(Number); mese=isoG(new Date(a,m-1+(b.classList.contains("dopo")?1:-1),1,12)).slice(0,7); mostra(); return;}
+        const g=b.dataset.g; scelti.has(g)?scelti.delete(g):scelti.add(g); b.classList.toggle("on"); b.setAttribute("aria-pressed",scelti.has(g));
+        turni=turniDa(scelti); c.querySelector(".scelti").textContent=riassunto(scelti); c.querySelector(".ora").textContent="salvo…"; clearTimeout(attesa); attesa=setTimeout(()=>salva(),500); };
+      if(CAL_APERTO===x.id)apri(true);
+    }
+    c.querySelectorAll(".nm,.da,.al,.pz").forEach(i=>i.onchange=()=>salva());
+    c.querySelector(".tutto").onclick=()=>{c.querySelector(".da").value=""; c.querySelector(".al").value=""; salva();};
+    c.querySelector(".prova").onclick=async e=>{const b=e.target; b.textContent="mando…"; try{const y=await api("action=pushProvaDispositivo&id="+x.id+chi); b.textContent=y.esito==="inviata"?"inviata ✓":"non riuscita";}catch(z){b.textContent="non riuscita";} setTimeout(()=>b.textContent="Prova",5000);};
+    c.querySelector(".togli").onclick=async e=>{const b=e.target; if(b.dataset.si!=="1"){b.dataset.si="1"; b.textContent="Tocca ancora per togliere"; setTimeout(()=>{b.dataset.si=""; b.textContent="Rimuovi";},4000); return;} try{const y=await api("action=pushTogli&id="+x.id+chi); if(y.esito!=="ok")throw 0; c.remove();}catch(z){b.textContent="non riuscito";}};
+    const cp=c.querySelector(".capi"); if(cp)cp.onclick=async()=>{const y=await api("action=pushGestisco&id="+x.id+"&endpoint="+encodeURIComponent(mio)+(x.capo?"&togli=1":"")).catch(()=>({})); if(y.esito==="ok")ricarica(); else cp.textContent=y.error||"non riuscito";};
   });
 }
 // spunte dei messaggi nostri, come in WhatsApp. Se Beeper non sa, non si mostra niente.
