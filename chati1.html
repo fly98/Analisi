@@ -376,6 +376,18 @@
   .testa .agg.inchat{margin-left:-2px;}
   @keyframes gira{to{transform:rotate(360deg);}}
   @media (min-width:761px){ .agg.inchat{display:none;} }
+  #dispBox{position:fixed;inset:0;z-index:93;background:#00000077;display:flex;align-items:center;justify-content:center;padding:12px;}
+  #dispBox .box{width:min(480px,100%);max-height:90vh;display:flex;flex-direction:column;background:var(--pannello);color:var(--ink);border-radius:20px;box-shadow:0 14px 40px #00000066;overflow:hidden;}
+  #dispBox .cap{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border-bottom:1px solid var(--line);} #dispBox .cap .x{border:0;background:none;color:var(--muted);font-size:19px;cursor:pointer;}
+  #dispBox .lista{overflow-y:auto;padding:10px 12px 14px;} #dispBox .nota{font-size:12.5px;color:var(--muted);line-height:1.4;padding:6px 3px;}
+  #dispBox .attiva{width:100%;margin-bottom:10px;padding:11px;}
+  #dispBox .disp{border:1px solid var(--line);border-radius:15px;padding:10px 11px;margin-bottom:10px;background:var(--paper);} #dispBox .disp.ferma .gg,#dispBox .disp.ferma .fascia{opacity:.4;}
+  #dispBox .r1{display:flex;align-items:center;gap:8px;} #dispBox .nm{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;outline:none;border-bottom:1px dashed var(--line);}
+  #dispBox .qui{font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:9px;padding:2px 8px;} #dispBox .sotto{display:block;font-size:12px;color:var(--muted);margin-top:3px;}
+  #dispBox .gg{display:flex;gap:5px;margin-top:9px;} #dispBox .gg button{flex:1;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--pannello);color:var(--muted);font:inherit;font-weight:700;cursor:pointer;} #dispBox .gg button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  #dispBox .fascia{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:9px;font-size:13px;color:var(--muted);} #dispBox .fascia input{border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:9px;padding:4px 6px;font:inherit;min-width:92px;min-height:32px;}
+  #dispBox .az{display:flex;align-items:center;gap:8px;margin-top:10px;} #dispBox .pausa{display:flex;align-items:center;gap:6px;font-size:13.5px;margin-right:auto;} #dispBox .pausa input{width:18px;height:18px;}
+  #dispBox .az button,#dispBox .sempre{border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:13px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;} #dispBox .az .togli{color:#e5534b;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -408,7 +420,7 @@
   <!-- colonna 1: conversazioni -->
   <section class="col lista">
     <div class="alto" id="altoL">
-    <div class="testa"><img class="logo" src="icons-inchat/icon-192.png" alt=""><h1>InChat<button type="button" class="agg" onclick="rinfresca()" title="Aggiorna" aria-label="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8 8 0 0 0 14 4.5l2-2.5"/><path d="M20 19.5V15h-4.5"/></svg></button><small id="sottoLista">InternoUno</small></h1>
+    <div class="testa"><img class="logo" src="icons-inchat/icon-192.png" alt="Dispositivi e notifiche" title="Dispositivi e notifiche" onclick="dispositivi()" role="button" style="cursor:pointer"><h1>InChat<button type="button" class="agg" onclick="rinfresca()" title="Aggiorna" aria-label="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8 8 0 0 0 14 4.5l2-2.5"/><path d="M20 19.5V15h-4.5"/></svg></button><small id="sottoLista">InternoUno</small></h1>
       <button id="bAggElenco" hidden></button>
       <label class="giorni" title="Quanto indietro mostrare in «Tutte»"><select id="selGiorni" onchange="cambiaGiorni()"><option value="1">1 g</option><option value="3" selected>3 g</option><option value="7">7 g</option><option value="30">30 g</option><option value="0">tutto</option></select></label>
       <button class="ib" id="bNotif" style="margin-left:auto;display:none" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
@@ -459,7 +471,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 15:57";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 20:06";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -796,11 +808,21 @@ let CHIAVE_PUSH="";
 // la campanella compare SOLO dove le notifiche si possono avere ma non sono attive: attivate, sparisce
 function campanella(attiva){const b=document.getElementById("bNotif"); if(!b)return; b.style.display=attiva?"none":""; b.title="Attiva le notifiche su questo dispositivo";
   const t=document.getElementById("bTema"); if(t)t.style.marginLeft=attiva?"auto":"0";}
-const parametri=j=>"endpoint="+encodeURIComponent(j.endpoint)+"&p256dh="+encodeURIComponent(j.keys.p256dh)+"&auth="+encodeURIComponent(j.keys.auth);
+const nomeQui=()=>/Android/i.test(navigator.userAgent)?"Telefono Android":/iPhone/.test(navigator.userAgent)?"iPhone":(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))?"iPad":/Macintosh/.test(navigator.userAgent)?"Mac":"Computer";
+const parametri=j=>"endpoint="+encodeURIComponent(j.endpoint)+"&p256dh="+encodeURIComponent(j.keys.p256dh)+"&auth="+encodeURIComponent(j.keys.auth)+"&nome="+encodeURIComponent(nomeQui());
+// chi gestisce le notifiche: Apple di recente lo fa da sola; Android (e gli altri) passano da un piccolo «service worker»
+let GESTORE=null;
+async function gestore(){
+  if(GESTORE)return GESTORE;
+  if(window.pushManager)return GESTORE=window.pushManager;
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;
+  try{const r=await navigator.serviceWorker.register("sw-inchat.js",{scope:"./chati1.html"}); if(!r.active)await new Promise(ok=>{const w=r.installing||r.waiting; if(!w)return ok(); w.addEventListener("statechange",()=>{if(w.state==="activated")ok();}); setTimeout(ok,6000);}); return GESTORE=r.pushManager;}catch(e){return null;}
+}
+async function mioIndirizzo(){try{const g=await gestore(), s=g&&g.getSubscription&&await g.getSubscription(); return s?s.endpoint:"";}catch(e){return "";}}
 async function preparaNotifiche(){
-  if(!window.pushManager)return;
+  const g=await gestore(); if(!g)return;
   try{const d=await api("action=chatPushChiave"); CHIAVE_PUSH=d.chiave||"";}catch(e){}
-  try{ const s=window.pushManager.getSubscription&&await window.pushManager.getSubscription();     // gia' attive: si rinnova l'iscrizione, senza chiedere niente
+  try{ const s=g.getSubscription&&await g.getSubscription();     // gia' attive: si rinnova l'iscrizione, senza chiedere niente
     if(s){const r=await api("action=chatPushIscrivi&"+parametri(s.toJSON())); campanella(r.esito==="ok");} else campanella(false);
   }catch(e){campanella(false);}
 }
@@ -808,14 +830,15 @@ const byteDa=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c
 async function notifiche(){
   const dillo=(t,c)=>stato("statoLista",t,c);
   const app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-  if(!window.pushManager){dillo(app?"Questo dispositivo non supporta ancora queste notifiche (serve iOS o iPadOS 18.4 o successivo).":"Apri InChat dall'icona sulla schermata Home, poi tocca di nuovo la campanella.","ko");return;}
+  const g=GESTORE||await gestore();
+  if(!g){dillo(app?"Questo dispositivo non supporta ancora queste notifiche (serve iOS o iPadOS 18.4 o successivo, o un Android con Chrome).":"Apri InChat dall'icona sulla schermata Home, poi tocca di nuovo la campanella.","ko");return;}
   if(!CHIAVE_PUSH){dillo("Un attimo e tocca di nuovo la campanella…","lavoro");preparaNotifiche();return;}
   try{
     // il permesso va chiesto subito, durante il tocco
-    const s=await window.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:byteDa(CHIAVE_PUSH)});
+    const s=await g.subscribe({userVisibleOnly:true,applicationServerKey:byteDa(CHIAVE_PUSH)});
     const j=s.toJSON(); dillo("Mando la notifica di prova…","lavoro");
     const q="endpoint="+encodeURIComponent(j.endpoint);
-    let d=await api("action=chatPushIscrivi&"+q+"&p256dh="+encodeURIComponent(j.keys.p256dh)+"&auth="+encodeURIComponent(j.keys.auth));
+    let d=await api("action=chatPushIscrivi&"+parametri(j));
     if(d.esito!=="ok")throw new Error(d.error||"iscrizione non riuscita");
     d=await api("action=chatPushProva&"+q);
     if(d.esito!=="inviata")throw new Error(d.errore||d.error||"invio non riuscito");
@@ -823,8 +846,41 @@ async function notifiche(){
     dillo("Notifica di prova inviata: deve comparire entro pochi secondi.","");
     setTimeout(()=>stato("statoLista",""),15000);
   }catch(e){
-    dillo(e&&e.name==="NotAllowedError"?"Permesso negato: abilita le notifiche di InChat in Impostazioni → Notifiche.":"Notifiche non attivate: "+e.message,"ko");
+    dillo(e&&e.name==="NotAllowedError"?"Permesso negato: abilita le notifiche di InChat nelle impostazioni del telefono.":"Notifiche non attivate: "+e.message,"ko");
   }
+}
+// ---------- dispositivi e notifiche: chi riceve, in quali giorni e a che ora (si apre toccando l'icona in alto) ----------
+const GIORNI_S=["L","M","M","G","V","S","D"], GIORNI_L=["lunedì","martedì","mercoledì","giovedì","venerdì","sabato","domenica"];
+async function dispositivi(){
+  const vecchio=document.getElementById("dispBox"); if(vecchio){vecchio.remove();return;}
+  const d=document.createElement("div"); d.id="dispBox"; d.onclick=e=>{if(e.target===d)d.remove();};
+  d.innerHTML='<div class="box"><div class="cap"><b>Dispositivi e notifiche</b><button type="button" class="x" aria-label="Chiudi">✕</button></div><div class="lista"><div class="nota">Carico…</div></div></div>';
+  d.querySelector(".x").onclick=()=>d.remove(); document.body.appendChild(d);
+  await disegnaDispositivi(d);
+}
+async function disegnaDispositivi(d){
+  const l=d.querySelector(".lista"); let r, mio=await mioIndirizzo();
+  try{r=await api("action=pushDispositivi&endpoint="+encodeURIComponent(mio)); if(!r.dispositivi)throw new Error(r.error||"non disponibile");}catch(e){l.innerHTML=`<div class="nota">Non riesco a leggere l'elenco: ${esc(e.message)}</div>`;return;}
+  const qui=r.dispositivi.some(x=>x.questo);
+  l.innerHTML=(qui?"":'<button type="button" class="btn attiva">🔔 Attiva le notifiche su questo dispositivo</button>')+
+    r.dispositivi.map(x=>`<div class="disp${x.pausa?" ferma":""}" data-id="${x.id}" data-g="${x.giorni}">
+      <div class="r1"><input class="nm" value="${esc(x.nome||x.tipo)}" maxlength="40" aria-label="Nome del dispositivo">${x.questo?'<small class="qui">questo</small>':""}</div>
+      <small class="sotto">${esc(x.tipo)} · attivato il ${new Date(x.creato).toLocaleDateString("it-IT",{day:"numeric",month:"short"})} · <span class="ora">${x.adesso?"ora riceve":"ora non riceve"}</span></small>
+      <div class="gg">${GIORNI_S.map((g,i)=>`<button type="button" class="${x.giorni[i]==="1"?"on":""}" data-i="${i}" title="${GIORNI_L[i]}" aria-label="${GIORNI_L[i]}">${g}</button>`).join("")}</div>
+      <div class="fascia"><label>dalle <input type="time" class="da" value="${x.dalle}"></label><label>alle <input type="time" class="al" value="${x.alle}"></label><button type="button" class="sempre">Tutto il giorno</button></div>
+      <div class="az"><label class="pausa"><input type="checkbox" class="pz" ${x.pausa?"checked":""}> In pausa</label><button type="button" class="prova">Prova</button><button type="button" class="togli">Rimuovi</button></div></div>`).join("")+
+    '<div class="nota">Fuori dai giorni e dagli orari scelti la notifica non arriva; i messaggi restano nell\'app. Senza orari vale tutto il giorno. La «Prova» arriva sempre.</div>';
+  const at=l.querySelector(".attiva"); if(at)at.onclick=async()=>{await notifiche(); d.remove();};
+  l.querySelectorAll(".disp").forEach(c=>{
+    const salva=async()=>{ const q=new URLSearchParams({action:"pushRegola",id:c.dataset.id,nome:c.querySelector(".nm").value,giorni:c.dataset.g,dalle:c.querySelector(".da").value,alle:c.querySelector(".al").value,pausa:c.querySelector(".pz").checked?"1":"0"});
+      const o=c.querySelector(".ora"); o.textContent="salvo…";
+      try{const x=await api(q.toString()); if(x.esito!=="ok")throw 0; const y=await api("action=pushDispositivi"); const mia=(y.dispositivi||[]).find(z=>z.id===c.dataset.id); o.textContent="salvato · "+(mia&&mia.adesso?"ora riceve":"ora non riceve");}catch(e){o.textContent="NON salvato, riprova";} c.classList.toggle("ferma",c.querySelector(".pz").checked); };
+    c.querySelector(".gg").onclick=e=>{const b=e.target.closest("button"); if(!b)return; b.classList.toggle("on"); c.dataset.g=[...c.querySelectorAll(".gg button")].map(x=>x.classList.contains("on")?"1":"0").join(""); salva();};
+    c.querySelectorAll(".nm,.da,.al,.pz").forEach(i=>i.onchange=salva);
+    c.querySelector(".sempre").onclick=()=>{c.querySelector(".da").value=""; c.querySelector(".al").value=""; salva();};
+    c.querySelector(".prova").onclick=async e=>{const b=e.target; b.textContent="mando…"; try{const x=await api("action=pushProvaDispositivo&id="+c.dataset.id); b.textContent=x.esito==="inviata"?"inviata ✓":"non riuscita";}catch(z){b.textContent="non riuscita";} setTimeout(()=>b.textContent="Prova",5000);};
+    c.querySelector(".togli").onclick=async e=>{const b=e.target; if(b.dataset.si!=="1"){b.dataset.si="1"; b.textContent="Tocca ancora per togliere"; setTimeout(()=>{b.dataset.si=""; b.textContent="Rimuovi";},4000); return;} try{await api("action=pushTogli&id="+c.dataset.id); c.remove();}catch(z){b.textContent="non riuscito";}};
+  });
 }
 // spunte dei messaggi nostri, come in WhatsApp. Se Beeper non sa, non si mostra niente.
 const SPUNTA={errore:["!","Non inviato"],inviato:["✓","Inviato"],consegnato:["✓✓","Consegnato"],letto:["✓✓","Letto"]};
