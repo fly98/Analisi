@@ -483,7 +483,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 20:09";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 20:13";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -828,14 +828,16 @@ async function gestore(){
   if(GESTORE)return GESTORE;
   if(window.pushManager)return GESTORE=window.pushManager;
   if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;
-  try{const r=await navigator.serviceWorker.register("sw-inchat.js",{scope:"./chati1.html"}); if(!r.active)await new Promise(ok=>{const w=r.installing||r.waiting; if(!w)return ok(); w.addEventListener("statechange",()=>{if(w.state==="activated")ok();}); setTimeout(ok,6000);}); return GESTORE=r.pushManager;}catch(e){return null;}
+  try{const r=await navigator.serviceWorker.register("sw-inchat.js",{scope:"./chati1.html"});
+    for(let i=0;i<100&&!(r.active&&r.active.state==="activated");i++)await new Promise(ok=>setTimeout(ok,150));      // la prima volta ci mette un attimo: senza, il primo tocco dava errore
+    return r.active?(GESTORE=r.pushManager):null;}catch(e){return null;}
 }
 async function mioIndirizzo(){try{const g=await gestore(), s=g&&g.getSubscription&&await g.getSubscription(); return s?s.endpoint:"";}catch(e){return "";}}
 async function preparaNotifiche(){
   const g=await gestore(); if(!g)return;
   try{const d=await api("action=chatPushChiave"); CHIAVE_PUSH=d.chiave||"";}catch(e){}
   try{ const s=g.getSubscription&&await g.getSubscription();     // gia' attive: si rinnova l'iscrizione, senza chiedere niente
-    if(s){const r=await api("action=chatPushIscrivi&"+parametri(s.toJSON())); campanella(r.esito==="ok");} else campanella(false);
+    if(s){const r=await api("action=chatPushIscrivi&rinnovo=1&"+parametri(s.toJSON())); if(r.esito==="tolto"){try{await s.unsubscribe();}catch(e){}} campanella(r.esito==="ok");} else campanella(false);
   }catch(e){campanella(false);}
 }
 const byteDa=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
