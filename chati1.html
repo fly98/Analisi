@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html class="vetro" lang="it">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -289,6 +289,30 @@
   .rcard .dom{margin-top:6px;font-size:13px;color:var(--muted);border-left:3px solid #e8a33d;padding-left:8px;} .rcard .ris{margin-top:6px;font-size:13.5px;line-height:1.4;}
   .attesa{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin:0 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--pannello);font-size:12.5px;color:var(--muted);flex-basis:100%;width:100%;box-sizing:border-box;}
   .attesa[hidden]{display:none;} .attesa button{border:1.5px solid var(--accent);background:none;color:var(--accent);font:inherit;font-weight:700;border-radius:14px;padding:4px 11px;cursor:pointer;}
+  /* ===== vetro (04/12/2026, in prova): togliendo class="vetro" dal tag html si torna al piatto ===== */
+  :root{--vetro:#ffffff8c;--vbordo:#ffffffd9;--vombra:#1d33461f;--vluce:#ffffffe6;--mia:linear-gradient(155deg,#e9ffdd 0%,#d2f8c8 52%,#bdeeba 100%);--sua:#ffffffd6;--m1:#8fe3cf70;--m2:#a9bcff5c;--m3:#ffc2dd52;}
+  @media (prefers-color-scheme:dark){ :root:not([data-tema="chiaro"]){--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;} }
+  :root[data-tema="scuro"]{--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;}
+  html.vetro .col.lista,html.vetro .col.chat{position:relative;overflow:hidden;min-height:0;background:radial-gradient(70% 34% at 8% 6%,var(--m1),transparent 72%),radial-gradient(60% 40% at 100% 38%,var(--m2),transparent 72%),radial-gradient(75% 44% at 22% 100%,var(--m3),transparent 72%),var(--chiaro);}
+  html.vetro .alto,html.vetro .basso{position:absolute;left:0;right:0;z-index:6;background:var(--vetro);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);}
+  html.vetro .alto{top:0;border-bottom:1px solid var(--vbordo);box-shadow:0 6px 20px var(--vombra);}
+  html.vetro .basso{bottom:0;border-top:1px solid var(--vbordo);box-shadow:0 -6px 20px var(--vombra);}
+  html.vetro .basso:not(:has(.compo:not([style*="none"]))){background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;}
+  html.vetro .alto .testa,html.vetro .alto .filtri,html.vetro .alto .pbox,html.vetro .basso .compo,html.vetro .basso .piede{background:transparent!important;border-color:transparent;}
+  html.vetro .scorri{padding-top:var(--su,150px);}
+  html.vetro .msgs{background:transparent!important;padding-top:calc(var(--su,70px) + 10px)!important;padding-bottom:calc(var(--giu,60px) + 12px)!important;}
+  /* pulsanti e campi come bolle di vetro */
+  html.vetro .filtri{gap:6px;padding:9px 10px 10px;}
+  html.vetro .filtri button,html.vetro .cerca,html.vetro .compo textarea,html.vetro .compo .lg,html.vetro .compo .graffa,html.vetro .testa .ib,html.vetro .testa .apriwa,html.vetro .pbox .chip,html.vetro .attesa{
+    background:linear-gradient(160deg,var(--vluce) -40%,transparent 55%),var(--vetro)!important;border:1px solid var(--vbordo)!important;box-shadow:inset 0 1px 0 var(--vluce),0 3px 10px var(--vombra);}
+  html.vetro .filtri button{padding:6px 11px;border-radius:18px;color:var(--ink);}
+  html.vetro .filtri button.on{background:linear-gradient(160deg,#2fd3a9 0%,#00a884 55%,#008a6d 100%)!important;border-color:#ffffff59!important;color:#fff;box-shadow:inset 0 1px 0 #ffffff80,0 4px 12px #00a88455;}
+  html.vetro .btn.invio{background:linear-gradient(160deg,#2fd3a9,#00a884 55%,#008a6d);box-shadow:inset 0 1px 0 #ffffff80,0 4px 12px #00a88455;}
+  html.vetro .conv.sel{background:linear-gradient(160deg,var(--vluce) -50%,transparent 55%),var(--vetro);}
+  /* messaggi: i miei in verde sfumato, quelli dell'ospite appena trasparenti */
+  html.vetro .b.out{background:var(--mia);box-shadow:inset 0 1px 0 var(--vluce),0 3px 10px var(--vombra)!important;border-color:transparent;}
+  html.vetro .b.in{background:var(--sua);box-shadow:inset 0 1px 0 var(--vluce),0 3px 10px var(--vombra)!important;border-color:var(--vbordo);}
+  html.vetro #menuMsg .box,html.vetro #allegaBox .box,html.vetro #selTesto .box{background:linear-gradient(160deg,var(--vluce) -60%,transparent 45%),var(--vetro)!important;-webkit-backdrop-filter:blur(28px) saturate(1.9);backdrop-filter:blur(28px) saturate(1.9);border:1px solid var(--vbordo);}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -320,6 +344,7 @@
 
   <!-- colonna 1: conversazioni -->
   <section class="col lista">
+    <div class="alto" id="altoL">
     <div class="testa"><img class="logo" src="icons-chati1/icon-192.png" alt=""><h1>ChatI1<small id="sottoLista">InternoUno</small></h1>
       <button id="bAggElenco" hidden></button>
       <button class="ib" id="bNotif" style="margin-left:auto;display:none" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
@@ -331,11 +356,13 @@
       <label title="Quanto indietro mostrare in «Tutte»"><select id="selGiorni" onchange="cambiaGiorni()"><option value="1">1 g</option><option value="3" selected>3 g</option><option value="7">7 g</option><option value="30">30 g</option><option value="0">tutto</option></select></label><span id="contaConv" hidden></span></div>
     <div class="prog" id="prog" style="display:none"><div class="pt" id="progT"></div><div class="ps" id="progS"></div><div class="ps" id="progN" style="color:#c0392b"></div><button class="btn sec" style="margin-top:6px;padding:4px 12px;font-size:12px" onclick="api('action=chatStop');document.getElementById('progN').textContent='Interrompo appena finisce la lettura in corso…'">Interrompi</button><div class="pb"><i id="progB"></i></div></div>
     <div class="stato" id="statoLista"></div>
+    </div>
     <div class="scorri" id="elenco"></div>
   </section>
 
   <!-- colonna 2: messaggi -->
   <section class="col chat">
+    <div class="alto" id="altoC">
     <div class="testa">
       <button class="ib solo-telefono" onclick="vista('l')">‹</button>
       <div class="av" id="avTesta" style="width:38px;height:38px;font-size:14px;display:none"></div>
@@ -343,7 +370,9 @@
       <a class="apriwa" id="bWa" onclick="waConTesto(event)" style="display:none" title="Apri questa chat nell'app WhatsApp (se hai scritto qualcosa, lo porta tradotto)" aria-label="Apri nell'app WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>
     </div>
     <div class="pbox" id="pbox" style="display:none"></div>
+    </div>
     <div class="msgs" id="msgs"><div class="vuoto">Scegli una conversazione a sinistra.<br>I messaggi sono sempre in italiano: tocca una bolla con la bandierina per vedere l'originale.</div></div>
+    <div class="basso" id="bassoC">
     <div class="stato" id="stato"></div>
     <div class="compo" id="compo" style="display:none">
       <div class="ant" id="ant"></div>
@@ -360,13 +389,14 @@
     <div class="piede" id="piede" style="display:none">
       <button class="btn sec" id="bAggChat" onclick="aggiornaChat()">Aggiorna questa chat</button>
     </div>
+    </div>
   </section>
 
 </div>
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 00:51";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 01:05";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -658,6 +688,13 @@ function allegato(m){
   return `<a class="med file" href="${u}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${ico("file")} ${esc(m.media_nome||"allegato")}</a>`;
 }
 let VICINO_AL_FONDO=true;
+// le fasce di vetro galleggiano: l'elenco e i messaggi lasciano sopra e sotto lo spazio che occupano
+function misuraVetro(){
+  const metti=(fascia,nome,chi)=>{const f=document.getElementById(fascia); if(!f)return; const col=f.parentElement, h=f.offsetHeight; if(!h&&!col.offsetHeight)return;
+    const m=document.getElementById(chi), inFondo=m&&m.scrollHeight-m.scrollTop-m.clientHeight<60; if(col.style.getPropertyValue(nome)===h+"px")return; col.style.setProperty(nome,h+"px"); if(chi==="msgs"&&inFondo)m.scrollTop=m.scrollHeight;};
+  metti("altoL","--su","elenco"); metti("altoC","--su","msgs"); metti("bassoC","--giu","msgs");
+}
+if(window.ResizeObserver){const o=new ResizeObserver(misuraVetro); addEventListener("DOMContentLoaded",()=>["altoL","altoC","bassoC"].forEach(i=>{const e=document.getElementById(i); if(e)o.observe(e);}));}
 function immaginePronta(){const b=document.getElementById("msgs"); if(VICINO_AL_FONDO)b.scrollTop=b.scrollHeight;}
 const SEGNAPOSTO=/^\[(immagine|video|vocale|allegato)\]$/;
 // avvisi di WhatsApp (chiamate, messaggi effimeri): non sono parole del cliente, si mostrano come riga di servizio
