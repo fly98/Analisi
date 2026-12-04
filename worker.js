@@ -5107,6 +5107,17 @@ async function searchOneAccount(env, account, q, maxResults) {
         await chatNonLettiSegna(env, t9, 0); await chatVersioneSegna(env);
         return jsonRes({ esito: "letta" });
       }
+      if (action === "chatDaLeggere") {
+        // scorrimento sull'elenco di ChatI1: la chat torna «da leggere», in Beeper e su WhatsApp
+        const t9 = chatTel(url.searchParams.get("tel") || "");
+        if (!env.CHAT || !t9) return jsonRes({ error: "numero mancante" }, 400);
+        const cc = await env.CHAT.prepare("SELECT completo FROM contatti WHERE tel=?1").bind(t9).first().catch(() => null);
+        const r = await fetch(`${MAC_LETTO_URL}?numero=${(cc && cc.completo) || t9}&stato=daleggere`, { headers: { "X-Trigger-Key": env.TRIGGER_KEY || "" }, signal: AbortSignal.timeout(30000) }).catch(() => null);
+        const j = r ? await r.json().catch(() => ({})) : {};
+        if (j.esito !== "da_leggere") return jsonRes({ esito: j.esito || "errore", errore: j.errore || "il Mac non ha risposto" }, 502);
+        await chatNonLettiSegna(env, t9, 1); await chatVersioneSegna(env);
+        return jsonRes({ esito: "da_leggere" });
+      }
       if (action === "chatPushChiave") {
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
         return jsonRes({ chiave: (await pushVapid(env)).pubblica });
