@@ -2005,7 +2005,12 @@ function consiglioPulizie(camere){
   const ids=Object.keys(urg);
   const nome=id=>PUL_STRUTTURE.find(s=>s.id===id).nome;
   const quando=u=>`${u.room} alle ${u.ora}${u.noto?"":" (orario non noto, presunto)"}`;
-  if(!ids.length) return "";
+  if(!ids.length){
+    // niente di urgente: o non ci sono arrivi sulle camere in partenza, o quelle camere sono gia' state segnate pulite
+    return camere.some(c=>c.tipo==="partenza"&&c.arrivoOggi&&c.pulita)
+      ?"✅ Nessuna urgenza: le camere con gli arrivi sono già pronte. Ordine libero."
+      :"";
+  }
   if(ids.length===1) return `👉 Vai prima a <b>${nome(ids[0])}</b>: ${esc(quando(urg[ids[0]]))}. L'altra struttura non ha arrivi urgenti.`;
   const [a1,b1]=ids.sort((x,y)=>urg[x].ora.localeCompare(urg[y].ora));
   if(urg[a1].ora===urg[b1].ora) return `👉 Stessa urgenza: ${nome(a1)} (${esc(quando(urg[a1]))}) e ${nome(b1)} (${esc(quando(urg[b1]))}).`;
