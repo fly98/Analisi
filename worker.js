@@ -2205,13 +2205,19 @@ async function dispositivoDi(env, id) {
   for (const x of ((q && q.results) || [])) if (await idDispositivo(x.endpoint) === id) return x.endpoint;
   return "";
 }
+// registro delle ultime notifiche: serve a capire se e' partita e come ha risposto il servizio
+async function pushRegistra(env, endpoint, titolo, stato, dettaglio) {
+  const q = () => env.CHAT.prepare("INSERT INTO push_registro (quando,endpoint,titolo,stato,dettaglio) VALUES (?1,?2,?3,?4,?5)").bind(Date.now(), endpoint, String(titolo || "").slice(0, 80), stato, String(dettaglio || "").slice(0, 160)).run();
+  try { await q(); } catch (e) { await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_registro (id INTEGER PRIMARY KEY AUTOINCREMENT, quando INTEGER, endpoint TEXT, titolo TEXT, stato INTEGER, dettaglio TEXT)").run().catch(() => {}); await q().catch(() => {}); }
+  await env.CHAT.prepare("DELETE FROM push_registro WHERE quando<?1").bind(Date.now() - 3 * 86400000).run().catch(() => {});
+}
 // manda a tutti i dispositivi iscritti (o a uno solo). Chi non esiste piu' viene tolto.
 async function pushManda(env, avviso, soloEndpoint) {
   const vapid = await pushVapid(env);
   const q = await env.CHAT.prepare("SELECT i.endpoint,i.p256dh,i.auth,r.giorni,r.dalle,r.alle,r.pausa,r.modo,r.turni FROM push_iscritti i LEFT JOIN push_regole r ON r.endpoint=i.endpoint WHERE (?1='' OR i.endpoint=?1)").bind(soloEndpoint || "").all();
   const esiti = [];
   for (const isc of ((q && q.results) || [])) {
-    if (!soloEndpoint && !riceveOra(isc)) continue;       // fuori dai suoi giorni od orari (la prova su un solo dispositivo parte sempre)
+    if (!soloEndpoint && !riceveOra(isc)) { await pushRegistra(env, isc.endpoint, avviso.title, -1, "fuori dai suoi giorni od orari"); continue; }       // fuori dai suoi giorni od orari (la prova su un solo dispositivo parte sempre)
     try {
       // il numerino sull'icona va ACCANTO alla notifica, non dentro, ed e' un numero (0 lo toglie)
       const { app_badge, ...notifica } = avviso;
@@ -2221,8 +2227,9 @@ async function pushManda(env, avviso, soloEndpoint) {
       const r = await fetch(isc.endpoint, { method: "POST", body: corpo, signal: AbortSignal.timeout(20000),
         headers: { Authorization: await pushFirma(vapid, isc.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "3600", Urgency: "high" } });
       if (r.status === 404 || r.status === 410) await env.CHAT.prepare("DELETE FROM push_iscritti WHERE endpoint=?1").bind(isc.endpoint).run();
-      esiti.push({ stato: r.status, dettaglio: r.ok ? "" : (await r.text()).slice(0, 200) });
-    } catch (e) { esiti.push({ stato: 0, dettaglio: String(e && e.message || e).slice(0, 200) }); }
+      const dett = r.ok ? "" : (await r.text()).slice(0, 200);
+      esiti.push({ stato: r.status, dettaglio: dett }); await pushRegistra(env, isc.endpoint, avviso.title, r.status, dett);
+    } catch (e) { const dett = String(e && e.message || e).slice(0, 200); esiti.push({ stato: 0, dettaglio: dett }); await pushRegistra(env, isc.endpoint, avviso.title, 0, dett); }
   }
   return esiti;
 }
@@ -5365,6 +5372,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         const dispositivi = [];
         for (const x of ((q && q.results) || [])) dispositivi.push({ id: await idDispositivo(x.endpoint), nome: x.nome || "", tipo: /apple/.test(x.endpoint) ? "Apple" : "Android o computer", creato: x.creato,
           giorni: x.giorni || "1111111", dalle: x.dalle || "", alle: x.alle || "", pausa: x.pausa ? 1 : 0, modo: x.modo || "settimana", turni: leggiTurni(x.turni).filter(t => t.al >= oggi), capo: x.capo ? 1 : 0, questo: !!mio && x.endpoint === mio, adesso: riceveOra(x) });
+        for (const [i, x] of ((q && q.results) || []).entries()) {
+          const u = await env.CHAT.prepare("SELECT quando,titolo,stato,dettaglio FROM push_registro WHERE endpoint=?1 ORDER BY quando DESC LIMIT 5").bind(x.endpoint).all().catch(() => null);
+          dispositivi[i].ultime = (u && u.results) || [];
+        }
         return jsonRes({ dispositivi, gestisco, qualcuno });
       }
       if (action === "pushGestisco") {
