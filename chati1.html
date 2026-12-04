@@ -338,6 +338,9 @@
   @media (max-width:430px){ .pbox .riga{gap:5px;padding-left:8px;padding-right:6px;} .pbox .camc .nc.ha{display:none;} .pbox .riga .chip{padding-left:7px;padding-right:7px;} #sottoTitolo{display:none;} .pbox .riga .fr{margin-left:auto;} }
   /* solo icone: il nome resta nel suggerimento e per la lettura vocale */
   .filtri button span{display:none;} .filtri button svg{width:23px;height:23px;} html.vetro .filtri button,.filtri button{height:40px;padding:0;border-radius:20px;}
+  .conv.scorre{position:relative;overflow:visible;}
+  .conv.scorre::before{content:attr(data-azione);position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#fff;background:#6b7c85;padding:6px 11px;border-radius:15px;}
+  .conv.scorre.pronta::before{background:var(--accent);}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -421,7 +424,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 01:43";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 01:44";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -917,7 +920,29 @@ function gestoIndietro(){
   };
   col.addEventListener("touchend",()=>fine(false)); col.addEventListener("touchcancel",()=>fine(true));
 }
+// sull'elenco: scorrendo una chat verso destra diventa «da leggere» (o letta, se lo era gia')
+async function cambiaLettura(k){
+  const c=trovaConv(k); if(!c||!c.tel)return;
+  if(daLeggereDi(c)){segnaLetta(c);return;}
+  const prima=c.non_letti; delete APPENA_LETTE[c.tel]; c.non_letti=1; disegnaElenco();
+  try{const d=await api("action=chatDaLeggere&tel="+c.tel); if(d.esito!=="da_leggere")throw new Error(d.errore||d.error||"non riuscita");}
+  catch(e){c.non_letti=prima; disegnaElenco(); stato("statoLista","Non sono riuscito a segnarla da leggere: "+e.message,"ko"); setTimeout(()=>stato("statoLista",""),6000);}
+}
+function gestoElenco(){
+  const box=document.getElementById("elenco"); let g=null, appena=0;
+  const posa=y=>{y.el.style.transition="transform .18s ease-out"; y.el.style.transform=""; setTimeout(()=>{y.el.style.transition=""; y.el.classList.remove("scorre"); y.el.removeAttribute("data-azione");},190);};
+  box.addEventListener("touchstart",e=>{const el=e.target.closest(".conv"); g=null; if(!el||e.touches.length!==1||e.target.closest("button"))return; const p=e.touches[0]; g={el,x:p.clientX,y:p.clientY,dx:0,verso:""};},{passive:true});
+  box.addEventListener("touchmove",e=>{
+    if(!g)return; const p=e.touches[0], dx=p.clientX-g.x, dy=p.clientY-g.y;
+    if(!g.verso){ if(Math.abs(dx)<10&&Math.abs(dy)<10)return; g.verso=dx>0&&dx>Math.abs(dy)*1.4?"destra":"altro"; if(g.verso==="destra"){const c=trovaConv(g.el.dataset.k); if(!c||!c.tel){g.verso="altro";return;} g.el.dataset.azione=daLeggereDi(c)?"✓ Letta":"● Da leggere"; g.el.classList.add("scorre");} }
+    if(g.verso!=="destra")return; e.preventDefault(); g.dx=Math.max(0,Math.min(120,dx)); g.el.style.transform=`translateX(${g.dx}px)`; g.el.classList.toggle("pronta",g.dx>70);
+  },{passive:false});
+  const fine=annulla=>{ if(!g)return; const y=g; g=null; if(y.verso!=="destra")return; appena=Date.now(); y.el.classList.remove("pronta"); posa(y); if(!annulla&&y.dx>70)setTimeout(()=>cambiaLettura(y.el.dataset.k),200); };
+  box.addEventListener("touchend",()=>fine(false)); box.addEventListener("touchcancel",()=>fine(true));
+  box.addEventListener("click",e=>{if(Date.now()-appena<500){e.stopPropagation();e.preventDefault();}},true);     // lo scorrimento non apre la chat
+}
 function gesti(){
+  gestoElenco();
   gestoIndietro();
   const box=document.getElementById("msgs"); let g=null;
   const fine=()=>{if(!g)return; clearTimeout(g.t); g.el.style.transform=""; g.el.classList.remove("tira"); g=null;};
