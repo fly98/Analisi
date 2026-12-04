@@ -351,6 +351,7 @@
   .pbox .riga .fr{position:absolute;right:7px;margin:0!important;}
   .testa #bWa{margin-left:auto;}
   @media (max-width:430px){ .pbox .riga{gap:4px!important;padding-left:6px!important;padding-right:16px!important;} .pbox .riga .chip{padding-left:6px!important;padding-right:6px!important;font-size:13px;} .pbox .riga .fr{right:4px;} }
+  @media (max-width:350px){ .pbox .riga{gap:3px!important;padding-left:4px!important;padding-right:4px!important;} .pbox .riga .fr{display:none;} .pbox .riga .chip{font-size:12.5px!important;letter-spacing:-.15px;padding-left:5px!important;padding-right:5px!important;} }
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -434,7 +435,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 04:55";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 04:57";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -484,11 +485,11 @@ function infoPren(c){          // prenotazione piu' vicina a oggi per questo num
   const oggi=Date.now(); const b=l.slice().sort((x,y)=>Math.abs(new Date(x.checkin)-oggi)-Math.abs(new Date(y.checkin)-oggi))[0];
   const camera=(b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean).join(", ");
   const d1=new Date((b.checkin||"").slice(0,10)+"T12:00:00"), d2=new Date((b.checkout||"").slice(0,10)+"T12:00:00");
-  // quando arriva e per quante notti: «oggi · 2 notti», «domani · 3 notti», altrimenti «12 dic · 2 notti»
+  // quando arriva e per quante notti: «altro ieri», «ieri», «oggi», «domani», altrimenti «12 dic», poi «· 2 notti»
   let date="";
   if(!isNaN(d1)){
     const tra=Math.round((d1-new Date(oggiG()+"T12:00:00"))/86400000), notti=isNaN(d2)?0:Math.round((d2-d1)/86400000);
-    date=(tra===0?"oggi":tra===1?"domani":d1.getDate()+" "+d1.toLocaleDateString("it-IT",{month:"short"}).replace(".",""))+(notti>0?" · "+notti+(notti===1?" notte":" notti"):"");
+    date=(tra===0?"oggi":tra===1?"domani":tra===-1?"ieri":tra===-2?"altro ieri":d1.getDate()+" "+d1.toLocaleDateString("it-IT",{month:"short"}).replace(".",""))+(notti>0?" · "+notti+(notti===1?" notte":" notti"):"");
   }
   return {b,lista:l,camera,date};
 }
