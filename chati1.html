@@ -483,7 +483,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 20:13";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 20:15";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -902,6 +902,7 @@ async function disegnaDispositivi(d){
     return `<div class="disp${x.pausa?" ferma":""}${puo?"":" solo"}" data-id="${x.id}" data-g="${x.giorni}" data-modo="${x.modo||"settimana"}">
       <div class="r1"><input class="nm" value="${esc(x.nome||x.tipo)}" maxlength="40" aria-label="Nome del dispositivo" ${puo?"":"readonly"}>${x.questo?'<small class="qui">questo</small>':""}${x.capo?'<small class="capo">gestisce</small>':""}</div>
       <small class="sotto">${esc(x.tipo)} · attivato il ${new Date(x.creato).toLocaleDateString("it-IT",{day:"numeric",month:"short"})} · <span class="ora">${x.adesso?"ora riceve":"ora non riceve"}</span></small>
+      ${(()=>{const u=(x.ultime||[])[0]; if(!u)return""; const q=new Date(u.quando).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}); return `<small class="sotto">Ultima notifica ${q}: ${u.stato>=200&&u.stato<300?"consegnata al telefono":u.stato===-1?"non inviata, fuori orario":"errore "+u.stato}</small>`;})()}
       <div class="modo"><button type="button" data-m="settimana" class="${turni?"":"on"}">Sempre</button><button type="button" data-m="turni" class="${turni?"on":""}">A calendario</button></div>
       ${turni?`<button type="button" class="aprical">📅 Apri calendario</button><small class="scelti">${esc(riassunto(giorniDi(x.turni)))}</small><div class="cal" hidden></div>`:""}
       <div class="fascia ore"><label>dalle <input type="time" class="da" value="${x.dalle}"></label><label>alle <input type="time" class="al" value="${x.alle}"></label><button type="button" class="sempre tutto">Tutto il giorno</button></div>
