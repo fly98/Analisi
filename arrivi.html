@@ -306,6 +306,9 @@
   .pul-tot b{display:block;font-size:22px;line-height:1.1;}
   .pul-tot span{font-size:11px;color:var(--muted);font-weight:600;}
   .pul-tot .rosso b{color:#b3261e;} .pul-tot .arancio b{color:#b26a00;} .pul-tot .verde b{color:var(--sage);}
+  .pul-cons{margin:10px 14px 2px;padding:11px 14px;background:#fff6e0;border:1px solid #f0d58a;border-radius:12px;font-size:14px;line-height:1.4;}
+  .pul-casa{margin:20px 14px 2px;font-size:18px;font-weight:800;}
+  .pul-casa span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:2px;}
   @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
 </head>
@@ -1937,7 +1940,7 @@ async function apriInCasa(){
 // Per il giorno scelto: camere in partenza da pulire, permanenze da sistemare e camere gia' pulite.
 // Lo stato "pulita" sta nel worker (KV), quindi lo vedono tutti i telefoni che aprono l'app.
 let modalitaPulizie = false;
-let pulizieDati = {iso:"", camere:[]};
+let pulizieDati = {iso:"", camere:[], tassa:{partenze:[],permanenze:[]}};
 async function apriPulizie(){
   const btn=document.getElementById("pulizieBtn");
   if(modalitaPulizie){
@@ -1962,7 +1965,7 @@ async function caricaPulizie(){
     const r=await fetch(`${WORKER}/?action=pulizie&date=${iso}`).then(x=>x.json());
     if(r.error) throw new Error(r.error);
     if(!modalitaPulizie || document.getElementById("dateInput").value!==iso) return; // nel frattempo l'utente ha cambiato giorno/vista
-    pulizieDati={iso, camere:r.camere||[]};
+    pulizieDati={iso, camere:r.camere||[], tassa:r.tassa||{partenze:[],permanenze:[]}};
     disegnaPulizie();
   }catch(e){
     list.innerHTML=`<div class="status">Errore: ${esc(e.message)}</div>`;
@@ -1971,38 +1974,84 @@ async function caricaPulizie(){
 function schedaPulizia(c,i){
   const part=c.tipo==="partenza";
   const sub=[];
-  sub.push(`${esc(c.casa)}`);
   if(part) sub.push(`partono ${c.ospitiPartenza} ${c.ospitiPartenza===1?"ospite":"ospiti"}`);
   else sub.push("permanenza: da ripassare");
-  if(part && c.arrivoOggi) sub.push(`arrivano ${c.ospitiArrivo} oggi`);
+  if(part && c.arrivoOggi) sub.push(`arrivano ${c.ospitiArrivo}${c.alleNoto?" alle "+c.alle:" (orario non noto)"}`);
   const ora=c.pulita&&c.pulitaAlle?new Date(c.pulitaAlle).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"}):"";
   if(ora) sub.push(`pulita alle ${ora}`);
-  const tag=(part&&c.arrivoOggi&&!c.pulita)?'<span class="pul-tag">arrivo oggi</span>':"";
+  const urg=part&&c.arrivoOggi&&!c.pulita;
+  const tag=urg?`<span class="pul-tag">arrivo${c.alleNoto?" "+c.alle:" oggi"}</span>`:"";
   const btn=c.pulita
     ?`<button class="pul-btn undo" onclick="segnaPulita(${i},false)">Annulla</button>`
     :`<button class="pul-btn" onclick="segnaPulita(${i},true)">✓ Pulita</button>`;
-  return `<div class="pul-card${part&&c.arrivoOggi&&!c.pulita?" prima":""}${c.pulita?" fatta":""}">
+  return `<div class="pul-card${urg?" prima":""}${c.pulita?" fatta":""}">
     <div class="pul-info"><div class="pul-room">${esc(c.room)}${tag}</div><div class="pul-sub">${sub.join(" · ")}</div></div>${btn}</div>`;
+}
+const PUL_STRUTTURE=[{id:"Campaldino",nome:"Campaldino"},{id:"Lorenzo",nome:"Lorenzo il Magnifico"}];
+// Consiglio: l'urgenza di una struttura e' l'arrivo piu' vicino su una camera in partenza non ancora pulita.
+// Orario non noto = si presume 15:00 (check-in normale), e lo si dice.
+function consiglioPulizie(camere){
+  const urg={};
+  for(const s of PUL_STRUTTURE){
+    const v=camere.filter(c=>c.casa===s.id&&c.tipo==="partenza"&&c.arrivoOggi&&!c.pulita)
+      .map(c=>({room:c.room,ora:c.alleNoto?c.alle:"15:00",noto:c.alleNoto}))
+      .sort((x,y)=>x.ora.localeCompare(y.ora));
+    if(v.length) urg[s.id]=v[0];
+  }
+  const ids=Object.keys(urg);
+  const nome=id=>PUL_STRUTTURE.find(s=>s.id===id).nome;
+  const quando=u=>`${u.room} alle ${u.ora}${u.noto?"":" (orario non noto, presunto)"}`;
+  if(!ids.length) return "";
+  if(ids.length===1) return `👉 Vai prima a <b>${nome(ids[0])}</b>: ${esc(quando(urg[ids[0]]))}. L'altra struttura non ha arrivi urgenti.`;
+  const [a1,b1]=ids.sort((x,y)=>urg[x].ora.localeCompare(urg[y].ora));
+  if(urg[a1].ora===urg[b1].ora) return `👉 Stessa urgenza: ${nome(a1)} (${esc(quando(urg[a1]))}) e ${nome(b1)} (${esc(quando(urg[b1]))}).`;
+  return `👉 Vai prima a <b>${nome(a1)}</b>: ${esc(quando(urg[a1]))}. Poi ${nome(b1)}: ${esc(quando(urg[b1]))}.`;
+}
+function righeTassa(arr){
+  const euro=n=>String(Number(n).toFixed(2)).replace(/\.00$/,"").replace(".",",")+" €";
+  return arr.map(t=>`<div class="pul-card"><div class="pul-info"><div class="pul-room">${esc(t.nome)} <span class="pul-tag" style="background:#fff3cd;color:#8a5a00">${euro(t.importo)}</span></div>
+    <div class="pul-sub">${esc((t.camere||[]).join(", ")||"—")} · ${esc(t.stato)}</div></div></div>`).join("");
 }
 function disegnaPulizie(){
   const {iso,camere}=pulizieDati;
   const list=document.getElementById("list");
   const idx=camere.map((c,i)=>({c,i}));
-  const partenze=idx.filter(x=>!x.c.pulita&&x.c.tipo==="partenza")
-    .sort((a,b)=>(b.c.arrivoOggi?1:0)-(a.c.arrivoOggi?1:0));   // prima chi ha un arrivo oggi
-  const perm=idx.filter(x=>!x.c.pulita&&x.c.tipo==="permanenza");
-  const fatte=idx.filter(x=>x.c.pulita);
-  const daFare=partenze.length+perm.length;
+  const tot={
+    pulire:idx.filter(x=>!x.c.pulita&&x.c.tipo==="partenza").length,
+    ripassare:idx.filter(x=>!x.c.pulita&&x.c.tipo==="permanenza").length,
+    fatte:idx.filter(x=>x.c.pulita).length
+  };
   document.getElementById("daytitle").textContent=
-    `🧹 Pulizie · ${dataLunga(iso)} — ${daFare} da fare, ${fatte.length} ${fatte.length===1?"pulita":"pulite"}`;
+    `🧹 Pulizie · ${dataLunga(iso)} — ${tot.pulire+tot.ripassare} da fare, ${tot.fatte} ${tot.fatte===1?"pulita":"pulite"}`;
   if(!camere.length){ list.innerHTML='<div class="status">Nessuna camera da pulire questo giorno.</div>'; return; }
-  const riepilogo=`<div class="pul-tot">
-    <div class="rosso"><b>${partenze.length}</b><span>da pulire</span></div>
-    <div class="arancio"><b>${perm.length}</b><span>da ripassare</span></div>
-    <div class="verde"><b>${fatte.length}</b><span>pulite</span></div>
-    <div><b>${camere.length}</b><span>camere totali</span></div></div>`;
+  const riepilogo=(t,n)=>`<div class="pul-tot">
+    <div class="rosso"><b>${t.pulire}</b><span>da pulire</span></div>
+    <div class="arancio"><b>${t.ripassare}</b><span>da ripassare</span></div>
+    <div class="verde"><b>${t.fatte}</b><span>pulite</span></div>
+    <div><b>${n}</b><span>camere</span></div></div>`;
+  const cons=consiglioPulizie(camere);
+  const tx=pulizieDati.tassa||{partenze:[],permanenze:[]};
+  let html=riepilogo(tot,camere.length)+(cons?`<div class="pul-cons">${cons}</div>`:"")
+    +((tx.partenze.length||tx.permanenze.length)?`<div class="pul-cons" style="background:#fdf1f0;border-color:#f0b9b4">💶 Tassa di soggiorno non pagata: <b>${tx.partenze.length}</b> in partenza, <b>${tx.permanenze.length}</b> in permanenza.</div>`:"");
   const sez=(titolo,arr)=>arr.length?`<div class="pul-sez">${titolo} (${arr.length})</div>`+arr.map(x=>schedaPulizia(x.c,x.i)).join(""):"";
-  list.innerHTML=riepilogo+sez("🚪 Partenze da pulire",partenze)+sez("🛏️ Permanenze da ripassare",perm)+sez("✅ Già pulite",fatte);
+  for(const s of PUL_STRUTTURE){
+    const mie=idx.filter(x=>x.c.casa===s.id);
+    if(!mie.length && !tx.partenze.some(t=>t.casa===s.id) && !tx.permanenze.some(t=>t.casa===s.id)) continue;
+    const parte=mie.filter(x=>!x.c.pulita&&x.c.tipo==="partenza")
+      .sort((a1,b1)=>{                       // chi ha un arrivo prima, poi per orario
+        const ka=a1.c.arrivoOggi?(a1.c.alleNoto?a1.c.alle:"15:00"):"99:99";
+        const kb=b1.c.arrivoOggi?(b1.c.alleNoto?b1.c.alle:"15:00"):"99:99";
+        return ka.localeCompare(kb);
+      });
+    const perm=mie.filter(x=>!x.c.pulita&&x.c.tipo==="permanenza");
+    const fatte=mie.filter(x=>x.c.pulita);
+    html+=`<div class="pul-casa">🏠 ${s.nome} <span>${parte.length} da pulire · ${perm.length} da ripassare · ${fatte.length} pulite</span></div>`
+      +sez("🚪 Partenze da pulire",parte)+sez("🛏️ Permanenze da ripassare",perm)+sez("✅ Già pulite",fatte);
+    const txp=tx.partenze.filter(t=>t.casa===s.id), txr=tx.permanenze.filter(t=>t.casa===s.id);
+    if(txp.length) html+=`<div class="pul-sez">💶 Tassa non pagata — in partenza (${txp.length})</div>`+righeTassa(txp);
+    if(txr.length) html+=`<div class="pul-sez">💶 Tassa non pagata — in permanenza (${txr.length})</div>`+righeTassa(txr);
+  }
+  list.innerHTML=html;
 }
 async function segnaPulita(i,valore){
   const c=pulizieDati.camere[i]; if(!c) return;

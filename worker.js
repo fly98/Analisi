@@ -4596,34 +4596,60 @@ async function searchOneAccount(env, account, q, maxResults) {
       if (action === "pulizie") {
         const day = url.searchParams.get("date") || "";
         if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return jsonRes({ error: "serve date=AAAA-MM-GG" }, 400);
-        const dal = new Date(day + "T12:00:00Z"); dal.setUTCDate(dal.getUTCDate() - 45);
+        const dal = new Date(day + "T12:00:00Z"); dal.setUTCDate(dal.getUTCDate() - 30);
         const r = await amenitizGet(`/bookings/checkin?from=${dal.toISOString().slice(0, 10)}&to=${day}&hotel_id=${HOTEL_UUID}`, env);
         if (!r.ok) return jsonRes({ error: "API Amenitiz", status: r.status }, 502);
         const ORDINE = ["Gialla", "Marrone", "Rossa", "Verde", "Azzurra", "Uno", "Due", "Tre", "Quattro", "Cinque"];
         const per = {};
+        const rilevanti = [];   // prenotazioni in partenza o in permanenza: servono per la tassa
         for (const b of (await r.json())) {
           const st = (b.status || "").toLowerCase();
           if (st === "cancelled" || st === "canceled") continue;
           const ci = String(b.checkin || "").slice(0, 10), co = String(b.checkout || "").slice(0, 10);
+          if (co === day || (ci < day && co > day)) { b._tipoGiorno = co === day ? "partenza" : "permanenza"; rilevanti.push(b); }
           for (const rm of (b.rooms || [])) {
             const nome = rm.individual_room_name || "";
             if (!nome) continue;
-            const c = per[nome] || (per[nome] = { room: nome, casa: STANZE_LORENZO.includes(nome) ? "Lorenzo" : "Campaldino", partenza: false, permanenza: false, arrivoOggi: false, ospitiPartenza: 0, ospitiArrivo: 0 });
+            const c = per[nome] || (per[nome] = { room: nome, casa: STANZE_LORENZO.includes(nome) ? "Lorenzo" : "Campaldino", partenza: false, permanenza: false, arrivoOggi: false, ospitiPartenza: 0, ospitiArrivo: 0, arrivi: [] });
             const ospiti = (rm.adults || 0) + (rm.children || 0);
             if (co === day) { c.partenza = true; c.ospitiPartenza += ospiti; }
             else if (ci < day && co > day) c.permanenza = true;
-            if (ci === day) { c.arrivoOggi = true; c.ospitiArrivo += ospiti; }
+            if (ci === day) { c.arrivoOggi = true; c.ospitiArrivo += ospiti; c.arrivi.push(String(b.booking_id)); }
           }
         }
         const camere = Object.values(per).filter(c => c.partenza || c.permanenza);
+        // orari di arrivo gia' noti (scritti a mano o letti dai messaggi): servono a dire da dove iniziare
+        const orari = {};
+        const lo = await env.ARRIVI_KV.list({ prefix: `orario_${day}_` }).catch(() => ({ keys: [] }));
+        await Promise.all(lo.keys.map(async k => { orari[k.name.replace(`orario_${day}_`, "")] = await env.ARRIVI_KV.get(k.name).catch(() => ""); }));
         await Promise.all(camere.map(async c => {
+          const ore = c.arrivi.map(id => String(orari[id] || "").match(/\b(\d{1,2})[:.](\d{2})\b/)).filter(Boolean)
+            .map(m => String(m[1]).padStart(2, "0") + ":" + m[2]).sort();
+          c.alle = ore[0] || "";                 // primo arrivo noto su questa camera
+          c.alleNoto = !!ore[0];
+          delete c.arrivi;
           const v = await env.ARRIVI_KV.get(`pulizia_${day}_${c.room}`, "json").catch(() => null);
           c.pulita = !!(v && v.pulita);
           c.pulitaAlle = v && v.pulita ? v.ts : "";
           c.tipo = c.partenza ? "partenza" : "permanenza";
         }));
         camere.sort((a, b) => (ORDINE.indexOf(a.room) + 100 * (ORDINE.indexOf(a.room) < 0)) - (ORDINE.indexOf(b.room) + 100 * (ORDINE.indexOf(b.room) < 0)));
-        return jsonRes({ date: day, camere });
+        // Tassa di soggiorno non pagata, separata tra chi parte oggi e chi resta (stesso verdetto del chip verde)
+        await arricchisciTassa(env, rilevanti).catch(() => {});
+        const tassa = { partenze: [], permanenze: [] };
+        for (const b of rilevanti) {
+          const t = b.tassa;
+          if (!t || !(t.tassa > 0) || t.pagata || ["tassa_in_contanti", "gia_pagata"].includes(t.esito)) continue;
+          const bk = b.booker || {};
+          const rm = (b.rooms || []).map(x => x.individual_room_name).filter(Boolean);
+          tassa[b._tipoGiorno === "partenza" ? "partenze" : "permanenze"].push({
+            nome: [bk.first_name, bk.last_name].filter(Boolean).join(" ").trim() || "Ospite",
+            camere: rm, casa: STANZE_LORENZO.includes(rm[0]) ? "Lorenzo" : "Campaldino",
+            importo: t.tassa, stato: t.link ? "link inviato, non pagato" : (t.annullato ? "link annullato" : "link non creato"),
+            fonte: tgFonte(b.source)
+          });
+        }
+        return jsonRes({ date: day, camere, tassa });
       }
       if (action === "puliziaSegna") {
         const day = url.searchParams.get("date") || "", room = (url.searchParams.get("room") || "").trim();
