@@ -5179,7 +5179,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         await guardiaTabella(env);
         const al = await guardiaLeggi(env, "allarme");
         const guasto = al && al.tipo && GUASTI[al.tipo] ? { breve: GUASTI[al.tipo].breve, testo: GUASTI[al.tipo].titolo + " dalle " + oraRomaDi(al.da) + ". " + GUASTI[al.tipo].fare } : null;
-        return jsonRes({ guasto, giorni: g, in_attesa: [...dr].map(([tel, ts]) => ({ tel, ts })), conversazioni: (q && q.results) || [] });
+        return jsonRes({ righe_lette: (q && q.meta && q.meta.rows_read) || 0, guasto, giorni: g, in_attesa: [...dr].map(([tel, ts]) => ({ tel, ts })), conversazioni: (q && q.results) || [] });
       }
       if (action === "chatLeggi") {
         // ChatI1, "Aggiorna questa chat": rilegge UN numero dal Mac e salva lo storico. Niente
