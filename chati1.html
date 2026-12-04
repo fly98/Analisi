@@ -363,6 +363,13 @@
   .b .lk small{display:block;font-size:11.5px;opacity:.55;margin-top:3px;}
   .compo .ant{position:relative;} .compo .ant .et{padding-right:34px;}
   .compo .ant .chiudi{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--vbordo,var(--line));background:var(--sel);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;}
+  /* sticker: solo il disegno, con l'ora in una targhetta sotto */
+  html .msgs .b.adesivo,html.vetro .msgs .b.adesivo{background:none!important;border:0!important;box-shadow:none!important;padding:0;}
+  .msgs .b.adesivo .stk{display:block;width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 2px 5px #00000040);}
+  .msgs .b.adesivo.out .stk{margin-left:auto;}
+  .msgs .b.adesivo .meta{display:inline-flex;width:max-content;margin:4px 0 0;padding:2px 9px;border-radius:11px;background:var(--sua,var(--in));}
+  .msgs .b.adesivo.out .meta{margin-left:auto;display:flex;background:var(--mia,var(--out));}
+  .msgs .b.adesivo>.tx{display:none;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -446,7 +453,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 13:43";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 15:14";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -735,9 +742,12 @@ function trascrizione(m){
   const trad=m.voce_it&&m.voce_it.trim()&&m.voce_lingua!=="it", l=m.voce_lingua||"";
   return `<div class="trascr${trad?" doppia":""}" ${trad?`onclick="event.stopPropagation();this.classList.toggle('apri')" title="Detto in ${esc(LNG[l]||l)}: tocca per l'originale"`:""}><span>${esc(trad?m.voce_it:m.voce)}</span>${trad?`<span class="or">${FLAG[l]||"🌐"} ${esc(m.voce)}</span>`:""}</div>`;
 }
+// gli sticker di WhatsApp sono immagini webp: si mostrano senza nuvoletta
+const eAdesivo=m=>m.media==="sticker"||(m.media==="img"&&/\.webp$/i.test(m.media_nome||""));
 function allegato(m){
   if(!m.media)return"";
   const u=esc(urlMedia(m));
+  if(eAdesivo(m))return `<img class="stk" src="${u}" alt="sticker" loading="lazy" onload="immaginePronta()">`;
   if(m.media==="img")return `<button type="button" class="med foto" onclick="event.stopPropagation();ingrandisci(urlMedia({id:${m.id}}),'grande')" aria-label="Ingrandisci la foto"><img src="${u}" alt="foto" loading="lazy" onload="immaginePronta()"></button>`;
   if(m.media==="audio")return `<audio class="med" controls preload="none" src="${u}" onclick="event.stopPropagation()"></audio>${trascrizione(m)}`;
   if(m.media==="video")return `<video class="med" controls playsinline preload="none" src="${u}" onclick="event.stopPropagation()"></video>`;
@@ -1053,8 +1063,8 @@ function bolla(m){
   const ota=can?` ota ${can.toLowerCase()}`:"";      // Booking e Airbnb si devono distinguere a colpo d'occhio da WhatsApp
   const rea=(m.reazioni||"").trim();
   if(m.az)MSG[m.id]=m;
-  const vis=m.media==="img"||m.media==="video", muta=vis&&SEGNAPOSTO.test(m.testo);
-  return `<div ${m.az?`data-id="${m.id}"`:""} class="b ${m.dir==="out"?"out":"in"}${vis?" visiva":""}${muta?" muta":""}${m.az?" az":""}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
+  const adesivo=eAdesivo(m), vis=!adesivo&&(m.media==="img"||m.media==="video"), muta=vis&&SEGNAPOSTO.test(m.testo);
+  return `<div ${m.az?`data-id="${m.id}"`:""} class="b ${m.dir==="out"?"out":"in"}${adesivo?" adesivo":""}${vis?" visiva":""}${muta?" muta":""}${m.az?" az":""}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
     ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${citazione(m)}${m.canale==="whatsapp"&&!m.media?linkDi(m):""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":ricco(trad?m.testo_it:(m.formato||m.testo))}
     ${trad?`<div class="orig">${FLAG[lng]||"🌐"} ${ricco(m.formato||m.testo)}</div>`:""}
     ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
