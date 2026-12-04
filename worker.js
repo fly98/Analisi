@@ -5144,13 +5144,16 @@ async function searchOneAccount(env, account, q, maxResults) {
         const g = Math.max(0, Math.min(3650, parseInt(url.searchParams.get("giorni") || "3", 10) || 0));
         const da = g ? new Date(Date.now() - g * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }) : "";
         const q = await env.CHAT.prepare(
-          `WITH x AS (SELECT *, COALESCE(NULLIF(tel,''), 'b' || booking_id) k FROM messaggi),
-                u AS (SELECT k, MAX(tel) tel, MAX(booking_id) booking_id, MAX(ts) ultimo, COUNT(*) n FROM x GROUP BY k)
-           SELECT u.k, u.tel, u.booking_id, u.ultimo, u.n, COALESCE(c.nome, '') nome, COALESCE(t.completo, '') tel_completo,
-             (SELECT COUNT(*) FROM x WHERE x.k = u.k AND x.lingua IS NULL) da_tradurre,
-             COALESCE(NULLIF(lg.lingua, ''), (SELECT lingua FROM x WHERE x.k = u.k AND x.dir = 'in' AND x.lingua IS NOT NULL ORDER BY ts DESC, id DESC LIMIT 1), '') lingua,
-             (SELECT COALESCE(testo_it, testo) FROM x WHERE x.k = u.k ORDER BY ts DESC, id DESC LIMIT 1) anteprima,
-             (SELECT dir FROM x WHERE x.k = u.k ORDER BY ts DESC, id DESC LIMIT 1) ultima_dir
+          // una passata sola sull'archivio: le quattro sottoquery per chat di prima lo rileggevano centinaia di volte
+          `WITH x AS (SELECT COALESCE(NULLIF(tel,''), 'b' || booking_id) k, tel, booking_id, ts, id, dir, lingua, testo, testo_it FROM messaggi),
+                r AS (SELECT x.*, ROW_NUMBER() OVER (PARTITION BY k ORDER BY ts DESC, id DESC) rn,
+                             ROW_NUMBER() OVER (PARTITION BY k, (dir = 'in' AND lingua IS NOT NULL) ORDER BY ts DESC, id DESC) rl FROM x),
+                u AS (SELECT k, MAX(tel) tel, MAX(booking_id) booking_id, MAX(ts) ultimo, COUNT(*) n, SUM(lingua IS NULL) da_tradurre,
+                             MAX(CASE WHEN rn = 1 THEN COALESCE(testo_it, testo) END) anteprima,
+                             MAX(CASE WHEN rn = 1 THEN dir END) ultima_dir,
+                             MAX(CASE WHEN rl = 1 AND dir = 'in' AND lingua IS NOT NULL THEN lingua END) lingua_ospite FROM r GROUP BY k)
+           SELECT u.k, u.tel, u.booking_id, u.ultimo, u.n, COALESCE(c.nome, '') nome, COALESCE(t.completo, '') tel_completo, u.da_tradurre,
+             COALESCE(NULLIF(lg.lingua, ''), u.lingua_ospite, '') lingua, u.anteprima, u.ultima_dir
            FROM u LEFT JOIN conversazioni c ON c.tel = u.tel LEFT JOIN contatti t ON t.tel = u.tel LEFT JOIN lingue lg ON lg.tel = u.tel
            WHERE (?1 = '' OR u.ultimo >= ?1) ORDER BY u.ultimo DESC LIMIT 200`).bind(da).all();
         const nl = await env.CHAT.prepare("SELECT tel,n FROM chat_nonletti WHERE n>0").all().catch(() => null);
