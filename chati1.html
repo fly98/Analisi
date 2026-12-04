@@ -293,7 +293,8 @@
   :root{--vetro:#ffffff8c;--vbordo:#ffffffd9;--vombra:#1d33461f;--vluce:#ffffffe6;--mia:linear-gradient(155deg,#e9ffdd 0%,#d2f8c8 52%,#bdeeba 100%);--sua:#ffffffd6;--m1:#8fe3cf70;--m2:#a9bcff5c;--m3:#ffc2dd52;}
   @media (prefers-color-scheme:dark){ :root:not([data-tema="chiaro"]){--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;} }
   :root[data-tema="scuro"]{--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;}
-  html.vetro .col.lista,html.vetro .col.chat{position:relative;overflow:hidden;min-height:0;background:radial-gradient(70% 34% at 8% 6%,var(--m1),transparent 72%),radial-gradient(60% 40% at 100% 38%,var(--m2),transparent 72%),radial-gradient(75% 44% at 22% 100%,var(--m3),transparent 72%),var(--chiaro);}
+  html.vetro .col.lista,html.vetro .col.chat{position:relative;overflow:hidden;min-height:0;background:var(--paper);}   /* tinta unita, la stessa del sistema: niente stacchi tra le colonne ne' con la fascia del Duo */
+  html.vetro .app{background:var(--paper);}
   html.vetro .alto,html.vetro .basso{position:absolute;left:0;right:0;z-index:6;background:var(--vetro);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);}
   html.vetro .alto{top:0;border-bottom:1px solid var(--vbordo);box-shadow:0 6px 20px var(--vombra);}
   html.vetro .basso{bottom:0;border-top:1px solid var(--vbordo);box-shadow:0 -6px 20px var(--vombra);}
@@ -396,7 +397,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 01:08";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 01:11";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
