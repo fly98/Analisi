@@ -291,6 +291,21 @@
   .canc-check input{width:19px;height:19px;accent-color:var(--sage);cursor:pointer;}
   .canc-check.done{color:var(--sage);}
   .canc-nowa{flex:1;text-align:center;font-size:12px;color:var(--muted);padding:11px 6px;background:var(--card);border:1px dashed var(--line);border-radius:10px;}
+  .pul-sez{margin:16px 14px 6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);}
+  .pul-card{display:flex;align-items:center;gap:12px;margin:0 14px 8px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;}
+  .pul-card.prima{border-color:#c0392b;}
+  .pul-card.fatta{opacity:.75;}
+  .pul-info{flex:1;min-width:0;}
+  .pul-room{font-size:17px;font-weight:700;}
+  .pul-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .pul-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:#fbe9e7;color:#b3261e;margin-left:6px;vertical-align:middle;}
+  .pul-btn{border:none;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:700;font-family:var(--sysfont);cursor:pointer;background:var(--sage);color:#fff;white-space:nowrap;}
+  .pul-btn.undo{background:#e0e0e3;color:#3a3a3c;}
+  .pul-tot{display:flex;gap:8px;margin:12px 14px 4px;}
+  .pul-tot div{flex:1;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 4px;}
+  .pul-tot b{display:block;font-size:22px;line-height:1.1;}
+  .pul-tot span{font-size:11px;color:var(--muted);font-weight:600;}
+  .pul-tot .rosso b{color:#b3261e;} .pul-tot .arancio b{color:#b26a00;} .pul-tot .verde b{color:var(--sage);}
   @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
 </head>
@@ -303,6 +318,7 @@
     <button class="disp-fab" onclick="apriDisp()">📅 Prezzi</button>
     <button class="disp-fab" id="inCasaBtn" onclick="apriInCasa()">🏠 In casa</button>
     <button class="disp-fab" onclick="apriCancellazioni()">🔄 Cancellazioni</button>
+    <button class="disp-fab" id="pulizieBtn" onclick="apriPulizie()">🧹 Pulizie</button>
   </div>
 </header>
 
@@ -1707,6 +1723,7 @@ function chiudiRicerca(){
 }
 
 async function caricaData(){
+  if(modalitaPulizie){ caricaPulizie(); return; }
   // resetta modalità in casa se attiva
   if(modalitaInCasa){
     modalitaInCasa=false;
@@ -1880,6 +1897,8 @@ async function apriInCasa(){
     vaiA(1);
     return;
   }
+  modalitaPulizie=false;
+  document.getElementById("pulizieBtn").classList.remove("active");
   modalitaInCasa=true;
   document.getElementById("inCasaBtn").classList.add("active");
 
@@ -1910,6 +1929,92 @@ async function apriInCasa(){
       `🏠 In casa · ${dataLunga(isoOggi)} — ${n} ospiti`;
   }catch(e){
     list.innerHTML=`<div class="status">Errore: ${e.message}</div>`;
+  }
+}
+
+
+// ====== PULIZIE (04/12/2026) ======
+// Per il giorno scelto: camere in partenza da pulire, permanenze da sistemare e camere gia' pulite.
+// Lo stato "pulita" sta nel worker (KV), quindi lo vedono tutti i telefoni che aprono l'app.
+let modalitaPulizie = false;
+let pulizieDati = {iso:"", camere:[]};
+async function apriPulizie(){
+  const btn=document.getElementById("pulizieBtn");
+  if(modalitaPulizie){
+    modalitaPulizie=false; btn.classList.remove("active");
+    caricaData(); return;
+  }
+  modalitaPulizie=true; btn.classList.add("active");
+  if(modalitaInCasa){
+    modalitaInCasa=false;
+    const b2=document.getElementById("inCasaBtn"); if(b2) b2.classList.remove("active");
+  }
+  const el=document.getElementById("dateInput");
+  if(!el.value) el.value=isoLocale(oggiLavorativo());
+  caricaPulizie();
+}
+async function caricaPulizie(){
+  const iso=document.getElementById("dateInput").value;
+  const list=document.getElementById("list");
+  document.getElementById("daytitle").textContent="";
+  list.innerHTML='<div class="status">Carico le pulizie…</div>';
+  try{
+    const r=await fetch(`${WORKER}/?action=pulizie&date=${iso}`).then(x=>x.json());
+    if(r.error) throw new Error(r.error);
+    if(!modalitaPulizie || document.getElementById("dateInput").value!==iso) return; // nel frattempo l'utente ha cambiato giorno/vista
+    pulizieDati={iso, camere:r.camere||[]};
+    disegnaPulizie();
+  }catch(e){
+    list.innerHTML=`<div class="status">Errore: ${esc(e.message)}</div>`;
+  }
+}
+function schedaPulizia(c,i){
+  const part=c.tipo==="partenza";
+  const sub=[];
+  sub.push(`${esc(c.casa)}`);
+  if(part) sub.push(`partono ${c.ospitiPartenza} ${c.ospitiPartenza===1?"ospite":"ospiti"}`);
+  else sub.push("permanenza: da ripassare");
+  if(part && c.arrivoOggi) sub.push(`arrivano ${c.ospitiArrivo} oggi`);
+  const ora=c.pulita&&c.pulitaAlle?new Date(c.pulitaAlle).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"}):"";
+  if(ora) sub.push(`pulita alle ${ora}`);
+  const tag=(part&&c.arrivoOggi&&!c.pulita)?'<span class="pul-tag">arrivo oggi</span>':"";
+  const btn=c.pulita
+    ?`<button class="pul-btn undo" onclick="segnaPulita(${i},false)">Annulla</button>`
+    :`<button class="pul-btn" onclick="segnaPulita(${i},true)">✓ Pulita</button>`;
+  return `<div class="pul-card${part&&c.arrivoOggi&&!c.pulita?" prima":""}${c.pulita?" fatta":""}">
+    <div class="pul-info"><div class="pul-room">${esc(c.room)}${tag}</div><div class="pul-sub">${sub.join(" · ")}</div></div>${btn}</div>`;
+}
+function disegnaPulizie(){
+  const {iso,camere}=pulizieDati;
+  const list=document.getElementById("list");
+  const idx=camere.map((c,i)=>({c,i}));
+  const partenze=idx.filter(x=>!x.c.pulita&&x.c.tipo==="partenza")
+    .sort((a,b)=>(b.c.arrivoOggi?1:0)-(a.c.arrivoOggi?1:0));   // prima chi ha un arrivo oggi
+  const perm=idx.filter(x=>!x.c.pulita&&x.c.tipo==="permanenza");
+  const fatte=idx.filter(x=>x.c.pulita);
+  const daFare=partenze.length+perm.length;
+  document.getElementById("daytitle").textContent=
+    `🧹 Pulizie · ${dataLunga(iso)} — ${daFare} da fare, ${fatte.length} ${fatte.length===1?"pulita":"pulite"}`;
+  if(!camere.length){ list.innerHTML='<div class="status">Nessuna camera da pulire questo giorno.</div>'; return; }
+  const riepilogo=`<div class="pul-tot">
+    <div class="rosso"><b>${partenze.length}</b><span>da pulire</span></div>
+    <div class="arancio"><b>${perm.length}</b><span>da ripassare</span></div>
+    <div class="verde"><b>${fatte.length}</b><span>pulite</span></div>
+    <div><b>${camere.length}</b><span>camere totali</span></div></div>`;
+  const sez=(titolo,arr)=>arr.length?`<div class="pul-sez">${titolo} (${arr.length})</div>`+arr.map(x=>schedaPulizia(x.c,x.i)).join(""):"";
+  list.innerHTML=riepilogo+sez("🚪 Partenze da pulire",partenze)+sez("🛏️ Permanenze da ripassare",perm)+sez("✅ Già pulite",fatte);
+}
+async function segnaPulita(i,valore){
+  const c=pulizieDati.camere[i]; if(!c) return;
+  const prima={pulita:c.pulita,pulitaAlle:c.pulitaAlle};
+  c.pulita=valore; c.pulitaAlle=valore?new Date().toISOString():"";
+  disegnaPulizie();                                   // subito, senza aspettare la rete
+  try{
+    const r=await fetch(`${WORKER}/?action=puliziaSegna&date=${pulizieDati.iso}&room=${encodeURIComponent(c.room)}&pulita=${valore?1:0}`).then(x=>x.json());
+    if(!r.ok) throw new Error(r.error||"non salvato");
+  }catch(e){
+    c.pulita=prima.pulita; c.pulitaAlle=prima.pulitaAlle; disegnaPulizie();
+    alert("Non sono riuscito a salvare: riprova.");
   }
 }
 

@@ -4588,6 +4588,54 @@ async function searchOneAccount(env, account, q, maxResults) {
         }), { headers: { ...CORS, "Content-Type": "application/json" } });
       }
 
+      // ── PULIZIE (04/12/2026) ─────────────────────────────────────────────
+      // Per il giorno scelto: camere in PARTENZA (da pulire), in PERMANENZA (da sistemare)
+      // e quali sono gia' state segnate come pulite. Le camere con solo un arrivo non servono:
+      // la camera e' gia' pronta. "arrivoOggi" avvisa che sulla stessa camera entra qualcuno
+      // lo stesso giorno, quindi va fatta per prima.
+      if (action === "pulizie") {
+        const day = url.searchParams.get("date") || "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return jsonRes({ error: "serve date=AAAA-MM-GG" }, 400);
+        const dal = new Date(day + "T12:00:00Z"); dal.setUTCDate(dal.getUTCDate() - 45);
+        const r = await amenitizGet(`/bookings/checkin?from=${dal.toISOString().slice(0, 10)}&to=${day}&hotel_id=${HOTEL_UUID}`, env);
+        if (!r.ok) return jsonRes({ error: "API Amenitiz", status: r.status }, 502);
+        const ORDINE = ["Gialla", "Marrone", "Rossa", "Verde", "Azzurra", "Uno", "Due", "Tre", "Quattro", "Cinque"];
+        const per = {};
+        for (const b of (await r.json())) {
+          const st = (b.status || "").toLowerCase();
+          if (st === "cancelled" || st === "canceled") continue;
+          const ci = String(b.checkin || "").slice(0, 10), co = String(b.checkout || "").slice(0, 10);
+          for (const rm of (b.rooms || [])) {
+            const nome = rm.individual_room_name || "";
+            if (!nome) continue;
+            const c = per[nome] || (per[nome] = { room: nome, casa: STANZE_LORENZO.includes(nome) ? "Lorenzo" : "Campaldino", partenza: false, permanenza: false, arrivoOggi: false, ospitiPartenza: 0, ospitiArrivo: 0 });
+            const ospiti = (rm.adults || 0) + (rm.children || 0);
+            if (co === day) { c.partenza = true; c.ospitiPartenza += ospiti; }
+            else if (ci < day && co > day) c.permanenza = true;
+            if (ci === day) { c.arrivoOggi = true; c.ospitiArrivo += ospiti; }
+          }
+        }
+        const camere = Object.values(per).filter(c => c.partenza || c.permanenza);
+        await Promise.all(camere.map(async c => {
+          const v = await env.ARRIVI_KV.get(`pulizia_${day}_${c.room}`, "json").catch(() => null);
+          c.pulita = !!(v && v.pulita);
+          c.pulitaAlle = v && v.pulita ? v.ts : "";
+          c.tipo = c.partenza ? "partenza" : "permanenza";
+        }));
+        camere.sort((a, b) => (ORDINE.indexOf(a.room) + 100 * (ORDINE.indexOf(a.room) < 0)) - (ORDINE.indexOf(b.room) + 100 * (ORDINE.indexOf(b.room) < 0)));
+        return jsonRes({ date: day, camere });
+      }
+      if (action === "puliziaSegna") {
+        const day = url.searchParams.get("date") || "", room = (url.searchParams.get("room") || "").trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !room || room.length > 30) return jsonRes({ error: "servono date e room" }, 400);
+        const k = `pulizia_${day}_${room}`;
+        if (url.searchParams.get("pulita") === "1") {
+          await env.ARRIVI_KV.put(k, JSON.stringify({ pulita: true, ts: new Date().toISOString() }), { expirationTtl: 21 * 86400 });
+        } else {
+          await env.ARRIVI_KV.delete(k);
+        }
+        return jsonRes({ ok: true });
+      }
       if (action === "incasa") {
         const oggi = (new Date()).toISOString().slice(0, 10);
         const da = new Date();
