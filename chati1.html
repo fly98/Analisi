@@ -331,6 +331,11 @@
   html.vetro .basso:not(:has(.compo:not([style*="none"]))){border:0;}
   html.vetro .alto .testa{padding-top:10px;} html.vetro.ipad-app .alto .testa{padding-top:20px;}
   html.vetro .alto .filtri{border:0;}
+  .pbox .riga .canale{flex:none;display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:7px;font-size:13px;font-weight:800;letter-spacing:-.3px;border:1px solid #ffffff4d;box-shadow:inset 0 1px 0 #ffffff40,0 2px 6px #0000002e;cursor:pointer;}
+  .pbox .riga .canale svg{width:16px;height:16px;}
+  .pbox .camc .nc{font-style:normal;}
+  /* schermi stretti (Duo, iPhone): ci sta tutto in una riga; il nome della camera e' gia' sotto quello dell'ospite */
+  @media (max-width:430px){ .pbox .riga{gap:5px;padding-left:8px;padding-right:6px;} .pbox .camc .nc.ha{display:none;} .pbox .riga .chip{padding-left:7px;padding-right:7px;} #sottoTitolo{display:none;} .pbox .riga .fr{margin-left:auto;} }
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -414,7 +419,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 01:23";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 01:36";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -1028,6 +1033,19 @@ async function caricaPrenotazioni(){
   }catch(e){PRENOTAZIONI=[];}
 }
 let PBOX_APERTO=false;
+// il canale della prenotazione, con gli stessi colori di Arrivi: una letterina (o un disegno) invece del nome
+const DISEGNO=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+function canale(fonte){
+  const s=String(fonte||"").toLowerCase();
+  if(s.includes("booking"))return{nome:"Booking.com",fondo:"#003580",testo:"#fff",segno:"B."};
+  if(s.includes("hotels.com"))return{nome:"Hotels.com",fondo:"#d32f2f",testo:"#fff",segno:"H"};
+  if(s.includes("expedia"))return{nome:"Expedia",fondo:"#fbc02d",testo:"#1d1d1f",segno:"E"};
+  if(s.includes("airbnb"))return{nome:"Airbnb",fondo:"#ff385c",testo:"#fff",segno:"A"};
+  if(s.includes("manual"))return{nome:"Prenotazione personale",fondo:"#6f747b",testo:"#fff",segno:DISEGNO('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>')};
+  if(s.includes("amenitiz"))return{nome:"Diretta dal sito (Amenitiz)",fondo:"#3b82f6",testo:"#fff",segno:DISEGNO('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/>')};
+  return{nome:fonte||"Altro canale",fondo:"#6f747b",testo:"#fff",segno:esc(String(fonte||"?").charAt(0).toUpperCase())};
+}
+function segnoCanale(fonte){const k=canale(fonte), t=esc(k.nome).replace(/'/g,"’"); return `<span class="canale" style="background:${k.fondo};color:${k.testo}" title="${t}" aria-label="${t}" onclick="event.stopPropagation();stato('stato','${t}');setTimeout(()=>stato('stato',''),4000)">${k.segno}</span>`;}
 const ORN={};      // orari e note gia' letti, per data di arrivo
 async function disegnaDettagli(c){
   const box=document.getElementById("pbox");
@@ -1049,10 +1067,10 @@ async function disegnaDettagli(c){
   box.className="pbox"+(PBOX_APERTO?" apri":"");
   box.style.display="";
   box.innerHTML=`<div class="riga" onclick="PBOX_APERTO=!PBOX_APERTO;document.getElementById('pbox').classList.toggle('apri')">
-      <span class="chip camc">${(b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean).map(badgeCamera).join("")}${esc(ip.camera||"camera da assegnare")}</span><span class="chip">${esc(ip.date||gg(b.checkin))}</span>
+      ${segnoCanale(b.source)}<span class="chip camc">${(b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean).map(badgeCamera).join("")}<i class="nc${ip.camera?" ha":""}">${esc(ip.camera||"camera da assegnare")}</i></span><span class="chip">${esc(ip.date||gg(b.checkin))}</span>
       ${orario?`<span class="chip ci">${ico("ora")}${esc(orario)}</span>`:""}${tassa}<span class="fr">▾</span></div>
     <div class="corpo">
-      <div class="sez"><div class="lab">Prenotazione</div>${esc(b.source||"")} · n. ${esc(b.booking_id)}${b.adults?` · ${esc(b.adults)} ospiti`:""}</div>
+      <div class="sez"><div class="lab">Prenotazione</div>${esc(canale(b.source).nome)} · n. ${esc(b.booking_id)}${b.adults?` · ${esc(b.adults)} ospiti`:""}</div>
       ${nota?`<div class="sez"><div class="lab">Nota</div>${ico("nota")} ${esc(nota)}</div>`:""}
       <div class="sez"><div class="lab">Contatto</div>${esc(bk.phone||"")}${bk.email?" · "+esc(bk.email):""}</div>
       ${lista.length>1?`<div class="sez"><div class="lab">Altre prenotazioni con questo numero</div>${lista.filter(x=>x!==b).map(x=>`<div>${esc(gg(x.checkin))} → ${esc(gg(x.checkout))} · ${esc(x.source||"")}</div>`).join("")}</div>`:""}
