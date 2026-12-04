@@ -4991,6 +4991,8 @@ async function searchOneAccount(env, account, q, maxResults) {
           .bind(t9, bid).all().catch(() => null);
         const spId = new Map(((sp && sp.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = spId.get(m.id); if (x) { m.spunta = x.stato; m.letto_il = x.letto_il || ""; } }
+        // WhatsApp segna la lettura solo sugli ultimi: se un nostro messaggio e' stato letto, lo sono anche tutti i precedenti
+        { let letto = false; for (const m of [...((q && q.results) || [])].reverse()) { if (m.dir !== "out" || m.canale !== "whatsapp") continue; if (m.spunta === "letto") letto = true; else if (letto && m.spunta !== "errore") { m.spunta = "letto"; m.letto_il = ""; } } }
         const fm = await env.CHAT.prepare("SELECT m.id, f.testo FROM messaggi m JOIN chat_formato f ON f.h=m.h WHERE ((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))")
           .bind(t9, bid).all().catch(() => null);
         const fmId = new Map(((fm && fm.results) || []).map(x => [x.id, x.testo]));
