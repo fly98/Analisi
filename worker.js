@@ -5345,6 +5345,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         const endpoint = url.searchParams.get("endpoint") || "", p256dh = url.searchParams.get("p256dh") || "", auth = url.searchParams.get("auth") || "";
         if (!env.CHAT || !pushIndirizzoValido(endpoint) || !/^[\w-]{80,100}$/.test(p256dh) || !/^[\w-]{16,40}$/.test(auth)) return jsonRes({ error: "iscrizione non valida" }, 400);
         await pushTabelle(env);
+        // un dispositivo tolto dall'elenco non rientra da solo riaprendo l'app: solo se tocca di nuovo la campanella
+        await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_tolti (endpoint TEXT PRIMARY KEY)").run().catch(() => {});
+        if (url.searchParams.get("rinnovo") === "1") { if (await env.CHAT.prepare("SELECT 1 x FROM push_tolti WHERE endpoint=?1").bind(endpoint.slice(0, 800)).first().catch(() => null)) return jsonRes({ esito: "tolto" }); }
+        else await env.CHAT.prepare("DELETE FROM push_tolti WHERE endpoint=?1").bind(endpoint.slice(0, 800)).run().catch(() => {});
         await env.CHAT.prepare("INSERT INTO push_iscritti (endpoint,p256dh,auth,creato) VALUES (?1,?2,?3,?4) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth")
           .bind(endpoint.slice(0, 800), p256dh, auth, Date.now()).run();
         const nome = (url.searchParams.get("nome") || "").replace(/[<>]/g, "").trim().slice(0, 40);
@@ -5381,7 +5385,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         const e = await dispositivoDi(env, url.searchParams.get("id") || "");
         if (!e) return jsonRes({ error: "dispositivo non trovato" }, 404);
         if (!(await puoGestire(env, url.searchParams.get("mio") || ""))) return jsonRes({ error: "le regole le puo' cambiare solo chi le gestisce" }, 403);
-        if (action === "pushTogli") { await env.CHAT.batch([env.CHAT.prepare("DELETE FROM push_iscritti WHERE endpoint=?1").bind(e), env.CHAT.prepare("DELETE FROM push_regole WHERE endpoint=?1").bind(e)]); return jsonRes({ esito: "ok" }); }
+        if (action === "pushTogli") { await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_tolti (endpoint TEXT PRIMARY KEY)").run().catch(() => {}); await env.CHAT.prepare("INSERT OR IGNORE INTO push_tolti (endpoint) VALUES (?1)").bind(e).run().catch(() => {}); await env.CHAT.batch([env.CHAT.prepare("DELETE FROM push_iscritti WHERE endpoint=?1").bind(e), env.CHAT.prepare("DELETE FROM push_regole WHERE endpoint=?1").bind(e)]); return jsonRes({ esito: "ok" }); }
         if (action === "pushProvaDispositivo") { const es = await pushManda(env, { title: "InChat · prova", body: "Se leggi questo, le notifiche arrivano su questo dispositivo 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }, e); const bene = es.some(x => x.stato >= 200 && x.stato < 300); return jsonRes({ esito: bene ? "inviata" : "errore", errore: bene ? "" : "il servizio delle notifiche ha rifiutato" }, bene ? 200 : 502); }
         const ora = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : "";
         const giorni = /^[01]{7}$/.test(url.searchParams.get("giorni") || "") ? url.searchParams.get("giorni") : "1111111";
