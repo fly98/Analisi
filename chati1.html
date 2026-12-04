@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>ChatI1 · InternoUno</title>
+<title>InChat · InternoUno</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ChatI1">
+<meta name="apple-mobile-web-app-title" content="InChat">
 <link rel="manifest" href="manifest-chati1.json">
-<link rel="apple-touch-icon" href="icons-chati1/icon-180.png?v=1">
-<link rel="apple-touch-icon" sizes="512x512" href="icons-chati1/icon-512.png?v=1">
-<link rel="icon" type="image/png" sizes="192x192" href="icons-chati1/icon-192.png?v=1">
+<link rel="apple-touch-icon" href="icons-inchat/icon-180.png?v=1">
+<link rel="apple-touch-icon" sizes="512x512" href="icons-inchat/icon-512.png?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="icons-inchat/icon-192.png?v=1">
 <meta name="theme-color" content="#f0f2f5">
 <style>
   :root{
@@ -393,7 +393,7 @@
   <!-- colonna 1: conversazioni -->
   <section class="col lista">
     <div class="alto" id="altoL">
-    <div class="testa"><img class="logo" src="icons-chati1/icon-192.png" alt=""><h1>ChatI1<small id="sottoLista">InternoUno</small></h1>
+    <div class="testa"><img class="logo" src="icons-inchat/icon-192.png" alt=""><h1>InChat<small id="sottoLista">InternoUno</small></h1>
       <button id="bAggElenco" hidden></button>
       <label class="giorni" title="Quanto indietro mostrare in «Tutte»"><select id="selGiorni" onchange="cambiaGiorni()"><option value="1">1 g</option><option value="3" selected>3 g</option><option value="7">7 g</option><option value="30">30 g</option><option value="0">tutto</option></select></label>
       <button class="ib" id="bNotif" style="margin-left:auto;display:none" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
@@ -444,7 +444,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 13:07";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 13:22";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -660,7 +660,7 @@ function disegnaElenco(){
   const tot=CONV.filter(c=>daLeggereDi(c)).length;
   document.getElementById("contaConv").textContent=CONV.length?CONV.length+" conversazioni":"";
   document.getElementById("sottoLista").innerHTML="InternoUno";   // il numero da leggere sta sul tasto «Leggere»
-  document.title=(tot?"("+tot+") ":"")+"ChatI1 · InternoUno";
+  document.title=(tot?"("+tot+") ":"")+"InChat · InternoUno";
   try{ if(navigator.setAppBadge){ tot?navigator.setAppBadge(tot):navigator.clearAppBadge(); } }catch(e){}
   const el=document.getElementById("elenco");
   document.querySelector('#filtri [data-f="leggere"] em').textContent=tot?tot:"";
@@ -787,7 +787,7 @@ const byteDa=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c
 async function notifiche(){
   const dillo=(t,c)=>stato("statoLista",t,c);
   const app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-  if(!window.pushManager){dillo(app?"Questo dispositivo non supporta ancora queste notifiche (serve iOS o iPadOS 18.4 o successivo).":"Apri ChatI1 dall'icona sulla schermata Home, poi tocca di nuovo la campanella.","ko");return;}
+  if(!window.pushManager){dillo(app?"Questo dispositivo non supporta ancora queste notifiche (serve iOS o iPadOS 18.4 o successivo).":"Apri InChat dall'icona sulla schermata Home, poi tocca di nuovo la campanella.","ko");return;}
   if(!CHIAVE_PUSH){dillo("Un attimo e tocca di nuovo la campanella…","lavoro");preparaNotifiche();return;}
   try{
     // il permesso va chiesto subito, durante il tocco
@@ -802,7 +802,7 @@ async function notifiche(){
     dillo("Notifica di prova inviata: deve comparire entro pochi secondi.","");
     setTimeout(()=>stato("statoLista",""),15000);
   }catch(e){
-    dillo(e&&e.name==="NotAllowedError"?"Permesso negato: abilita le notifiche di ChatI1 in Impostazioni → Notifiche.":"Notifiche non attivate: "+e.message,"ko");
+    dillo(e&&e.name==="NotAllowedError"?"Permesso negato: abilita le notifiche di InChat in Impostazioni → Notifiche.":"Notifiche non attivate: "+e.message,"ko");
   }
 }
 // spunte dei messaggi nostri, come in WhatsApp. Se Beeper non sa, non si mostra niente.
