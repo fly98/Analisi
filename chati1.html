@@ -370,15 +370,12 @@
   .msgs .b.adesivo .meta{display:inline-flex;width:max-content;margin:4px 0 0;padding:2px 9px;border-radius:11px;background:var(--sua,var(--in));}
   .msgs .b.adesivo.out .meta{margin-left:auto;display:flex;background:var(--mia,var(--out));}
   .msgs .b.adesivo>.tx{display:none;}
-  /* rotellina di aggiornamento, appena sotto la testata */
-  .col.lista,.col.chat{position:relative;}
-  .agg{position:absolute;left:50%;top:calc(var(--su,60px) + 6px);transform:translate(-50%,-8px);z-index:8;display:flex;align-items:center;gap:7px;white-space:nowrap;max-width:94%;padding:5px 12px;border-radius:15px;font-size:12.5px;font-weight:600;color:var(--ink);
-    background:var(--vetro,var(--pannello));border:1px solid var(--vbordo,var(--line));-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:0 4px 14px #00000030;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;}
-  .agg.si{opacity:1;transform:translate(-50%,0);}
-  .agg i{width:13px;height:13px;border-radius:50%;border:2px solid #8886;border-top-color:var(--accent);animation:gira .75s linear infinite;}
-  .agg b{color:var(--accent);} .agg.ko b{color:#e5534b;}
+  /* rotellina di stato accanto al titolo: grigia = non aggiornato, blu = aggiornato */
+  .agg{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:5px;padding:0;border:0;background:none;color:#8e969c;vertical-align:-4px;flex:none;cursor:pointer;transition:color .3s;}
+  .agg svg{width:15px;height:15px;} .agg.ok{color:#2f8cff;} .agg.giro svg{animation:gira .8s linear infinite;}
+  .testa .agg.inchat{margin-left:-2px;}
   @keyframes gira{to{transform:rotate(360deg);}}
-  @media (min-width:761px){ .col.chat .agg{display:none;} }
+  @media (min-width:761px){ .agg.inchat{display:none;} }
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -410,9 +407,8 @@
 
   <!-- colonna 1: conversazioni -->
   <section class="col lista">
-    <div class="agg" aria-live="polite"></div>
     <div class="alto" id="altoL">
-    <div class="testa"><img class="logo" src="icons-inchat/icon-192.png" alt=""><h1>InChat<small id="sottoLista">InternoUno</small></h1>
+    <div class="testa"><img class="logo" src="icons-inchat/icon-192.png" alt=""><h1>InChat<button type="button" class="agg" onclick="rinfresca()" title="Aggiorna" aria-label="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8 8 0 0 0 14 4.5l2-2.5"/><path d="M20 19.5V15h-4.5"/></svg></button><small id="sottoLista">InternoUno</small></h1>
       <button id="bAggElenco" hidden></button>
       <label class="giorni" title="Quanto indietro mostrare in «Tutte»"><select id="selGiorni" onchange="cambiaGiorni()"><option value="1">1 g</option><option value="3" selected>3 g</option><option value="7">7 g</option><option value="30">30 g</option><option value="0">tutto</option></select></label>
       <button class="ib" id="bNotif" style="margin-left:auto;display:none" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
@@ -429,12 +425,11 @@
 
   <!-- colonna 2: messaggi -->
   <section class="col chat">
-    <div class="agg" aria-live="polite"></div>
     <div class="alto" id="altoC">
     <div class="testa">
       <button class="ib solo-telefono" onclick="vista('l')">‹</button>
       <div class="av" id="avTesta" style="width:38px;height:38px;font-size:14px;display:none"></div>
-      <div class="tit"><h2 id="titolo">Seleziona una conversazione</h2><small id="sottoStato"></small></div><span id="sottoTitolo" style="font-size:11.5px;color:var(--muted);flex:none;margin-left:auto"></span>
+      <div class="tit"><h2 id="titolo">Seleziona una conversazione</h2><small id="sottoStato"></small></div><button type="button" class="agg inchat" onclick="rinfresca()" title="Aggiorna" aria-label="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8 8 0 0 0 14 4.5l2-2.5"/><path d="M20 19.5V15h-4.5"/></svg></button><span id="sottoTitolo" style="font-size:11.5px;color:var(--muted);flex:none;margin-left:auto"></span>
       <a class="apriwa" id="bWa" onclick="waConTesto(event)" style="display:none" title="Apri questa chat nell'app WhatsApp (se hai scritto qualcosa, lo porta tradotto)" aria-label="Apri nell'app WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>
     </div>
     <div class="pbox" id="pbox" style="display:none"></div>
@@ -464,7 +459,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 15:53";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 15:55";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -574,7 +569,7 @@ async function caricaElenco(zitto){
   try{
     const d=await api("action=chatElenco&giorni="+g);
     if(d.error){stato("statoLista",d.error,"ko");return false;}
-    CONVG=d.conversazioni||[]; ATTESA=d.in_attesa||null; CONV=unisci(CONVG); stato("statoLista",d.guasto?"⚠︎ "+d.guasto.testo:"",d.guasto?"ko":"");
+    CONVG=d.conversazioni||[]; ATTESA=d.in_attesa||null; GUASTO=d.guasto?d.guasto.testo:""; CONV=unisci(CONVG); stato("statoLista",d.guasto?"⚠︎ "+d.guasto.testo:"",d.guasto?"ko":"");
     try{localStorage.setItem("chati1_elenco",JSON.stringify({g,c:CONVG.slice(0,60)}));}catch(e){}
     if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)); if(n){ if(!n.lingua&&SEL.lingua)n.lingua=SEL.lingua; SEL=n;
       const ch=document.getElementById("lgChip"); if(ch)ch.textContent=n.lingua?(FLAG[n.lingua]||"🌐"):"🌐";
@@ -1411,15 +1406,17 @@ async function guarda(){
     if(serveTutto()&&TUTTE_V!==VERS)caricaTutte();
     if(r&&r.v!==undefined&&r.v!==VERS){ const prima=VERS; VERS=r.v;
       if(prima!==null){ await caricaElenco(true); if(SEL){const c=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL))||SEL; await caricaMessaggi(c,1);} } }
-  }catch(e){}
+    if(!document.querySelector(".agg.giro"))segnaAgg(r&&r.v!==undefined?"ok":"ko");      // mentre sta aggiornando non si tocca
+  }catch(e){if(!document.querySelector(".agg.giro"))segnaAgg("ko");}
   GUARDO=false;
 }
-// all'apertura e al ritorno sull'app: una rotellina in alto finche' i dati non sono quelli di adesso
-let FINE_AGG=null, IN_RINFRESCO=false;
+// all'apertura e al ritorno sull'app
+let IN_RINFRESCO=false, GUASTO="";
+// la rotellina accanto al titolo: gira mentre aggiorna, blu se quello che vedi e' attuale, grigia se no
 function segnaAgg(come){
-  clearTimeout(FINE_AGG);
-  document.querySelectorAll(".agg").forEach(e=>{e.className="agg"+(come?" si "+come:""); e.innerHTML=come==="giro"?'<i></i>Aggiorno…':come==="ok"?'<b>✓</b>Aggiornato':come==="ko"?'<b>!</b>Non aggiornato: controlla la connessione':e.innerHTML;});
-  if(come==="ok")FINE_AGG=setTimeout(()=>segnaAgg(""),1600);
+  if(come==="ok"&&GUASTO)come="ko";
+  const t=come==="giro"?"Aggiorno…":come==="ok"?"Aggiornato":GUASTO||"Non aggiornato: controlla la connessione";
+  document.querySelectorAll(".agg").forEach(e=>{e.classList.toggle("giro",come==="giro"); e.classList.toggle("ok",come==="ok"); e.title=t; e.setAttribute("aria-label",t);});
 }
 async function rinfresca(){
   if(IN_RINFRESCO||document.hidden)return; IN_RINFRESCO=true; GUARDO=true; segnaAgg("giro");
