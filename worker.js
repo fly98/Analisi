@@ -1915,6 +1915,51 @@ async function chatVagliaAttese(env, casi) {
   if (stmts.length) { await env.CHAT.batch(stmts); await chatVersioneSegna(env); }
   return stmts.length;
 }
+// ---------- guardia: il Mac manda un «battito» ogni 3 minuti; se manca, o Beeper non va, avvisa Filippo (04/12/2026) ----------
+const guardiaTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS guardia (k TEXT PRIMARY KEY, v TEXT NOT NULL)").run().catch(() => {});
+async function guardiaLeggi(env, k) { const x = await env.CHAT.prepare("SELECT v FROM guardia WHERE k=?1").bind(k).first().catch(() => null); try { return x ? JSON.parse(x.v) : null; } catch (e) { return null; } }
+const guardiaScrivi = (env, k, v) => env.CHAT.prepare("INSERT INTO guardia (k,v) VALUES (?1,?2) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, JSON.stringify(v)).run();
+const GUASTI = {
+  mac: { icona: "🔴", titolo: "Il Mac non si fa sentire", breve: "Mac fermo", testo: "Non arrivano messaggi nuovi, non partono risposte automatiche né gli invii agli arrivi.", fare: "Controlla che l'iMac sia acceso e collegato a internet; se è acceso, riavvialo." },
+  beeper: { icona: "🔴", titolo: "Beeper non risponde", breve: "Beeper fermo", testo: "Il Mac è acceso ma Beeper no: non arrivano messaggi e non parte niente.", fare: "Apri Beeper sull'iMac, o chiudilo e riaprilo." },
+  whatsapp: { icona: "🔴", titolo: "WhatsApp scollegato da Beeper", breve: "WhatsApp scollegato", testo: "Beeper è aperto ma ha perso WhatsApp: non arrivano messaggi e non parte niente.", fare: "Apri Beeper sull'iMac e ricollega WhatsApp." },
+  collegamento: { icona: "🟠", titolo: "Il server non raggiunge il Mac", breve: "Mac non raggiungibile", testo: "I messaggi arrivano, ma da ChatI1 non puoi inviare né aprire foto e vocali.", fare: "Se dura più di mezz'ora, riavvia l'iMac." }
+};
+const oraRomaDi = ms => new Date(ms).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" });
+async function guardiaAvvisa(env, titolo, corpo) {
+  if (env.TG && env.TELEGRAM_BOT_TOKEN) await tgSend(env, { text: titolo + "\n" + corpo }).catch(e => console.log("guardia, Telegram:", e && e.message));
+  await pushTabelle(env);
+  await pushManda(env, { title: titolo.slice(0, 80), body: corpo.slice(0, 240), navigate: "https://fly98.github.io/Analisi/chati1.html" }).catch(e => console.log("guardia, notifica:", e && e.message));
+}
+async function guardia(env, adesso) {
+  if (!env.CHAT) return;
+  await guardiaTabella(env);
+  const b = await guardiaLeggi(env, "battito");
+  if (!b) return;                       // il Mac non ha ancora mai battuto
+  let tipo = "", da = adesso, tecnico = "";
+  if (adesso - b.quando > 14 * 60000) { tipo = "mac"; da = b.quando; }
+  else if (b.male_da && adesso - b.male_da >= 5 * 60000) { tipo = b.beeper ? "whatsapp" : "beeper"; da = b.male_da; tecnico = String(b.whatsapp || ""); }
+  else if (!b.male_da) {
+    const r = await fetch("https://mac.xast.it/", { signal: AbortSignal.timeout(8000) }).then(x => x.status).catch(e => String(e && e.message || e).slice(0, 60));
+    const giu = typeof r !== "number" || r >= 500;
+    const t = await guardiaLeggi(env, "tunnel");
+    if (giu) { const primo = (t && t.da) || adesso; await guardiaScrivi(env, "tunnel", { da: primo }); if (adesso - primo >= 9 * 60000) { tipo = "collegamento"; da = primo; tecnico = String(r); } }
+    else if (t && t.da) await guardiaScrivi(env, "tunnel", { da: 0 });
+  }
+  const a = await guardiaLeggi(env, "allarme");
+  if (tipo) {
+    if (a && a.tipo === tipo && adesso - a.ultimo < 3 * 3600000) return;
+    const g = GUASTI[tipo];
+    await guardiaScrivi(env, "allarme", { tipo, da: a && a.tipo === tipo ? a.da : da, ultimo: adesso });
+    await guardiaAvvisa(env, g.icona + " " + g.titolo + (a && a.tipo === tipo ? " (ancora)" : ""),
+      "Dalle " + oraRomaDi(a && a.tipo === tipo ? a.da : da) + ". " + g.testo + "\nCosa fare: " + g.fare + (tecnico ? "\ntecnico: " + tecnico : ""));
+    await chatVersioneSegna(env);
+  } else if (a && a.tipo && !b.male_da) {
+    await guardiaScrivi(env, "allarme", { tipo: "" });
+    await guardiaAvvisa(env, "✅ Tutto di nuovo a posto", (GUASTI[a.tipo] || {}).titolo + ": risolto (era iniziato alle " + oraRomaDi(a.da) + ").");
+    await chatVersioneSegna(env);
+  }
+}
 const chatRifTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_rif (h TEXT PRIMARY KEY, chat TEXT NOT NULL, msg TEXT NOT NULL, mie TEXT, cita TEXT)").run().catch(() => {});
 const chatRifDi = (env, id) => env.CHAT.prepare("SELECT m.tel, m.h, r.chat, r.msg, r.mie FROM messaggi m JOIN chat_rif r ON r.h=m.h WHERE m.id=?1").bind(parseInt(id, 10) || 0).first().catch(() => null);
 const chatFormatoTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_formato (h TEXT PRIMARY KEY, testo TEXT NOT NULL)").run().catch(() => {});
@@ -3107,7 +3152,7 @@ const WORKER_DEFAULT = {
       // chiamata interna del giro chat (stesso worker): porta il segreto del Mac, mai esposto fuori
       const internaGiro = !!env.TRIGGER_KEY && request.headers.get("X-Interno") === env.TRIGGER_KEY;
       // il Mac che spinge i messaggi WhatsApp: vale SOLO per chatPush e solo con il segreto del Mac
-      const pushMac = action === "chatPush" && request.method === "POST" && !!env.TRIGGER_KEY && request.headers.get("X-Trigger-Key") === env.TRIGGER_KEY;
+      const pushMac = (action === "chatPush" || action === "battito") && request.method === "POST" && !!env.TRIGGER_KEY && request.headers.get("X-Trigger-Key") === env.TRIGGER_KEY;
       if (!internaGiro && !pushMac && !isOauthCallback && !PUBLIC_ACTIONS.has(action || "__default__")) {
         const k = url.searchParams.get("k") || request.headers.get("X-App-Key") || "";
         const _buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(k));
@@ -4954,6 +4999,20 @@ async function searchOneAccount(env, account, q, maxResults) {
         }
         return jsonRes(chatAggPub(st));
       }
+      if (action === "battito") {
+        if (!pushMac) return jsonRes({ error: "riservata al Mac" }, 403);
+        await guardiaTabella(env);
+        const c = await request.json().catch(() => ({})), prima = await guardiaLeggi(env, "battito");
+        const beeper = c.beeper === true, wa = String(c.whatsapp || "").slice(0, 30), bene = beeper && (wa === "connected" || wa === "backfilling");
+        await guardiaScrivi(env, "battito", { quando: Date.now(), beeper, whatsapp: wa, male_da: bene ? 0 : ((prima && prima.male_da) || Date.now()) });
+        return jsonRes({ esito: "ok" });
+      }
+      if (action === "guardiaProva") {
+        const g = GUASTI[url.searchParams.get("tipo") || "mac"] || GUASTI.mac;
+        await guardiaAvvisa(env, "🧪 PROVA — " + g.icona + " " + g.titolo, "È solo una prova, funziona tutto. " + g.testo + "\nCosa fare: " + g.fare);
+        await guardiaTabella(env);
+        return jsonRes({ esito: "inviata", battito: await guardiaLeggi(env, "battito"), allarme: await guardiaLeggi(env, "allarme") });
+      }
       if (action === "chatPush") {
         // Il Mac (beeper-sync.js) manda i messaggi appena arrivano: si salvano e si traducono in sottofondo.
         if (!pushMac) return jsonRes({ error: "riservata al Mac" }, 403);
@@ -5117,7 +5176,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         for (const [tel, ts] of dr) { const x = vagliate.get(tel); if (x && x.ts === ts + REGOLA) { if (!x.serve) dr.delete(tel); } else nuove.push({ tel, ts, segno: ts + REGOLA }); }
         if (nuove.length) ctx.waitUntil(chatVagliaAttese(env, nuove.slice(0, 15)).catch(() => {}));
         for (const c of ((q && q.results) || [])) { const t = c.tel && dr.get(c.tel); if (t) c.da_rispondere = t; }
-        return jsonRes({ giorni: g, in_attesa: [...dr].map(([tel, ts]) => ({ tel, ts })), conversazioni: (q && q.results) || [] });
+        await guardiaTabella(env);
+        const al = await guardiaLeggi(env, "allarme");
+        const guasto = al && al.tipo && GUASTI[al.tipo] ? { breve: GUASTI[al.tipo].breve, testo: GUASTI[al.tipo].titolo + " dalle " + oraRomaDi(al.da) + ". " + GUASTI[al.tipo].fare } : null;
+        return jsonRes({ guasto, giorni: g, in_attesa: [...dr].map(([tel, ts]) => ({ tel, ts })), conversazioni: (q && q.results) || [] });
       }
       if (action === "chatLeggi") {
         // ChatI1, "Aggiorna questa chat": rilegge UN numero dal Mac e salva lo storico. Niente
@@ -5539,6 +5601,9 @@ async function searchOneAccount(env, account, q, maxResults) {
     // ogni minuto: se c'e' un aggiornamento chat in corso lo fa avanzare (non tocca gli altri job)
     if (event.cron === "* * * * *") { ctx.waitUntil(chatGiro(env)); return; }
     const hourUTC = new Date(event.scheduledTime).getUTCHours();
+    // il cron gira ogni 10 minuti per la guardia; gli altri lavori restano solo all'ora esatta delle ore di sempre
+    ctx.waitUntil(guardia(env, Date.now()).catch(e => console.log("guardia:", e && e.message)));
+    if (new Date(event.scheduledTime).getUTCMinutes() !== 0 || ![1, 2, 3, 4, 5, 6, 10, 15, 16].includes(hourUTC)) return;
     ctx.waitUntil(sondaMac(env));
     // alle 7 italiane: aggiornamento chat automatico (5 e 6 UTC coprono ora legale e solare)
     if (hourUTC === 5 || hourUTC === 6) {
