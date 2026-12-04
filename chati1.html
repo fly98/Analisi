@@ -444,7 +444,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 12:34";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 12:37";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -996,7 +996,10 @@ function avvisoDi(...testi){for(const t of testi){const x=String(t||"").trim(); 
 // ---------- anteprima dei link, come in WhatsApp (solo il primo di ogni messaggio) ----------
 const LINK=new Map(), CERCO=new Set();
 try{for(const [k,v] of JSON.parse(localStorage.getItem("chati1_link")||"[]"))LINK.set(k,v);}catch(e){}
-const primoLink=t=>(String(t||"").match(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]*_~]/)||[])[0]||"";
+// un indirizzo e' tale anche scritto «www.interno1.it» o «interno1.it», come in WhatsApp (non dentro un'email)
+const INDIRIZZO=/https?:\/\/[^\s<]+[^\s<.,;:!?)\]*_~]|(?<![@\w.\/\-])(?:www\.[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+|(?:[A-Za-z0-9\-]+\.)+(?:it|com|net|org|eu|io|info|fr|de|es|uk|ch|app))(?![\w\-@]|\.\w)(?:\/(?:[^\s<]*[^\s<.,;:!?)\]*_~])?)?/g;
+const completo=u=>/^https?:\/\//i.test(u)?u:"https://"+u;
+const primoLink=t=>{const m=String(t||"").match(INDIRIZZO); return m?completo(m[0]):"";};
 function scheda(a,u){
   if(!a||a.vuota)return"";
   return `<a class="lk${a.immagine?" con":""}" href="${esc(u)}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${a.immagine?`<img src="${esc(a.immagine)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="if(this.naturalWidth<200)this.parentElement.classList.add('piccola');immaginePronta()" onerror="this.parentElement.classList.remove('con');this.remove()">`:""}<span class="lkt"><b>${esc(a.titolo)}</b>${a.testo?`<span>${esc(a.testo)}</span>`:""}<small>${esc(a.sito||"")}</small></span></a>`;
@@ -1018,11 +1021,11 @@ async function cercaLink(u){
 }
 function ricco(t){
   const link=[];
-  let h=esc(t).replace(/\u0000/g,"").replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]*_~]/g,u=>{link.push(u);return "\u0000"+(link.length-1)+"\u0000";});   // gli indirizzi non si toccano
+  let h=esc(t).replace(/\u0000/g,"").replace(INDIRIZZO,u=>{link.push(u);return "\u0000"+(link.length-1)+"\u0000";});   // gli indirizzi non si toccano
   h=h.replace(/```([\s\S]+?)```/g,"<code>$1</code>");
   for(const [s,tag] of [["\\*","b"],["_","i"],["~","s"]])
     h=h.replace(new RegExp("(^|[^\\p{L}\\p{N}])"+s+"(?=\\S)([^\\n]*?\\S)"+s+"(?![\\p{L}\\p{N}])","gu"),"$1<"+tag+">$2</"+tag+">");
-  h=h.replace(/\u0000(\d+)\u0000/g,(x,i)=>`<a href="${link[+i]}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${link[+i]}</a>`);
+  h=h.replace(/\u0000(\d+)\u0000/g,(x,i)=>`<a href="${completo(link[+i])}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${link[+i]}</a>`);
   return `<span class="tx">${h}</span>`;
 }
 const senzaSegni=s=>String(s||"").replace(/```|(^|[^\p{L}\p{N}])[*_~](?=\S)/gu,"$1").replace(/(\S)[*_~](?![\p{L}\p{N}])/gu,"$1");
