@@ -396,7 +396,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 01:05";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 01:08";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -502,7 +502,7 @@ async function caricaElenco(zitto){
   try{
     const d=await api("action=chatElenco&giorni="+g);
     if(d.error){stato("statoLista",d.error,"ko");return;}
-    CONVG=d.conversazioni||[]; ATTESA=d.in_attesa||null; CONV=unisci(CONVG); stato("statoLista","");
+    CONVG=d.conversazioni||[]; ATTESA=d.in_attesa||null; CONV=unisci(CONVG); stato("statoLista",d.guasto?"⚠︎ "+d.guasto.testo:"",d.guasto?"ko":"");
     try{localStorage.setItem("chati1_elenco",JSON.stringify({g,c:CONVG.slice(0,60)}));}catch(e){}
     if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)); if(n){ if(!n.lingua&&SEL.lingua)n.lingua=SEL.lingua; SEL=n;
       const ch=document.getElementById("lgChip"); if(ch)ch.textContent=n.lingua?(FLAG[n.lingua]||"🌐"):"🌐";
