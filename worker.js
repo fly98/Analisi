@@ -2128,7 +2128,8 @@ const testoByte = s => new TextEncoder().encode(s);
 async function pushTabelle(env) {
   await env.CHAT.batch([
     env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_vapid (id INTEGER PRIMARY KEY, jwk TEXT NOT NULL, pubblica TEXT NOT NULL)"),
-    env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_iscritti (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, creato INTEGER NOT NULL)")
+    env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_iscritti (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, creato INTEGER NOT NULL)"),
+    env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_regole (endpoint TEXT PRIMARY KEY, nome TEXT, giorni TEXT NOT NULL DEFAULT '1111111', dalle TEXT NOT NULL DEFAULT '', alle TEXT NOT NULL DEFAULT '', pausa INTEGER NOT NULL DEFAULT 0)")
   ]);
 }
 async function pushVapid(env) {
@@ -2169,12 +2170,31 @@ async function pushFirma(vapid, endpoint) {
   const f = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, testoByte(testa + "." + corpo));
   return `vapid t=${testa}.${corpo}.${b64u(f)}, k=${vapid.pubblica}`;
 }
+// quando un dispositivo vuole ricevere: giorni (lun..dom, ora di Roma), fascia oraria, pausa
+function riceveOra(r, adesso = new Date()) {
+  if (!r || r.giorni == null) return true;
+  if (r.pausa) return false;
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(adesso).map(x => [x.type, x.value]));
+  const g = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday), ora = (p.hour === "24" ? "00" : p.hour) + ":" + p.minute;
+  if (String(r.giorni)[g] === "0") return false;
+  const a = r.dalle || "", b = r.alle || "";
+  if (!a && !b) return true;
+  const da = a || "00:00", fino = b || "24:00";
+  return da <= fino ? (ora >= da && ora < fino) : (ora >= da || ora < fino);      // fascia che passa la mezzanotte
+}
+const idDispositivo = async e => (await chatHash("dispositivo|" + e)).slice(0, 20);
+async function dispositivoDi(env, id) {
+  const q = await env.CHAT.prepare("SELECT endpoint FROM push_iscritti").all();
+  for (const x of ((q && q.results) || [])) if (await idDispositivo(x.endpoint) === id) return x.endpoint;
+  return "";
+}
 // manda a tutti i dispositivi iscritti (o a uno solo). Chi non esiste piu' viene tolto.
 async function pushManda(env, avviso, soloEndpoint) {
   const vapid = await pushVapid(env);
-  const q = await env.CHAT.prepare("SELECT endpoint,p256dh,auth FROM push_iscritti WHERE (?1='' OR endpoint=?1)").bind(soloEndpoint || "").all();
+  const q = await env.CHAT.prepare("SELECT i.endpoint,i.p256dh,i.auth,r.giorni,r.dalle,r.alle,r.pausa FROM push_iscritti i LEFT JOIN push_regole r ON r.endpoint=i.endpoint WHERE (?1='' OR i.endpoint=?1)").bind(soloEndpoint || "").all();
   const esiti = [];
   for (const isc of ((q && q.results) || [])) {
+    if (!soloEndpoint && !riceveOra(isc)) continue;       // fuori dai suoi giorni od orari (la prova su un solo dispositivo parte sempre)
     try {
       // il numerino sull'icona va ACCANTO alla notifica, non dentro, ed e' un numero (0 lo toglie)
       const { app_badge, ...notifica } = avviso;
@@ -5310,6 +5330,31 @@ async function searchOneAccount(env, account, q, maxResults) {
         await pushTabelle(env);
         await env.CHAT.prepare("INSERT INTO push_iscritti (endpoint,p256dh,auth,creato) VALUES (?1,?2,?3,?4) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth")
           .bind(endpoint.slice(0, 800), p256dh, auth, Date.now()).run();
+        const nome = (url.searchParams.get("nome") || "").replace(/[<>]/g, "").trim().slice(0, 40);
+        if (nome) await env.CHAT.prepare("INSERT OR IGNORE INTO push_regole (endpoint,nome) VALUES (?1,?2)").bind(endpoint.slice(0, 800), nome).run();   // un nome scelto a mano non si tocca
+        return jsonRes({ esito: "ok" });
+      }
+      if (action === "pushDispositivi") {
+        if (!env.CHAT) return jsonRes({ dispositivi: [] });
+        await pushTabelle(env);
+        const mio = url.searchParams.get("endpoint") || "";
+        const q = await env.CHAT.prepare("SELECT i.endpoint,i.creato,r.nome,r.giorni,r.dalle,r.alle,r.pausa FROM push_iscritti i LEFT JOIN push_regole r ON r.endpoint=i.endpoint ORDER BY i.creato").all();
+        const dispositivi = [];
+        for (const x of ((q && q.results) || [])) dispositivi.push({ id: await idDispositivo(x.endpoint), nome: x.nome || "", tipo: /apple/.test(x.endpoint) ? "Apple" : "Android o computer", creato: x.creato,
+          giorni: x.giorni || "1111111", dalle: x.dalle || "", alle: x.alle || "", pausa: x.pausa ? 1 : 0, questo: !!mio && x.endpoint === mio, adesso: riceveOra(x) });
+        return jsonRes({ dispositivi });
+      }
+      if (action === "pushRegola" || action === "pushTogli" || action === "pushProvaDispositivo") {
+        if (!env.CHAT) return jsonRes({ error: "archivio non attivo" }, 503);
+        await pushTabelle(env);
+        const e = await dispositivoDi(env, url.searchParams.get("id") || "");
+        if (!e) return jsonRes({ error: "dispositivo non trovato" }, 404);
+        if (action === "pushTogli") { await env.CHAT.batch([env.CHAT.prepare("DELETE FROM push_iscritti WHERE endpoint=?1").bind(e), env.CHAT.prepare("DELETE FROM push_regole WHERE endpoint=?1").bind(e)]); return jsonRes({ esito: "ok" }); }
+        if (action === "pushProvaDispositivo") { const es = await pushManda(env, { title: "InChat · prova", body: "Se leggi questo, le notifiche arrivano su questo dispositivo 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }, e); const bene = es.some(x => x.stato >= 200 && x.stato < 300); return jsonRes({ esito: bene ? "inviata" : "errore", errore: bene ? "" : "il servizio delle notifiche ha rifiutato" }, bene ? 200 : 502); }
+        const ora = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : "";
+        const giorni = /^[01]{7}$/.test(url.searchParams.get("giorni") || "") ? url.searchParams.get("giorni") : "1111111";
+        await env.CHAT.prepare("INSERT INTO push_regole (endpoint,nome,giorni,dalle,alle,pausa) VALUES (?1,?2,?3,?4,?5,?6) ON CONFLICT(endpoint) DO UPDATE SET nome=excluded.nome, giorni=excluded.giorni, dalle=excluded.dalle, alle=excluded.alle, pausa=excluded.pausa")
+          .bind(e, (url.searchParams.get("nome") || "").replace(/[<>]/g, "").trim().slice(0, 40), giorni, ora(url.searchParams.get("dalle") || ""), ora(url.searchParams.get("alle") || ""), url.searchParams.get("pausa") === "1" ? 1 : 0).run();
         return jsonRes({ esito: "ok" });
       }
       if (action === "chatPushProva") {
