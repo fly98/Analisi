@@ -459,7 +459,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 15:55";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 15:57";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -579,7 +579,9 @@ async function caricaElenco(zitto){
     return true;
   }catch(e){stato("statoLista",e.message,"ko");return false;}
 }
-function cambiaGiorni(){CONV=[];caricaElenco();}
+// i giorni scelti restano su ogni dispositivo, anche dopo la riapertura
+function cambiaGiorni(){try{localStorage.setItem("chati1_giorni",document.getElementById("selGiorni").value);}catch(e){} CONV=[];caricaElenco();}
+function giorniSalvati(){try{const g=localStorage.getItem("chati1_giorni"), s=document.getElementById("selGiorni"); if(g!==null&&[...s.options].some(o=>o.value===g))s.value=g;}catch(e){}}
 // ---------- da leggere: il numero viene da WhatsApp (tramite Beeper); si segna letta la chat che apri tu ----------
 const APPENA_LETTE={};      // tel -> quando: il pallino sparisce subito, senza aspettare il server
 const daLeggereDi=c=>c&&c.non_letti>0&&!(APPENA_LETTE[c.tel]&&Date.now()-APPENA_LETTE[c.tel]<20000)?c.non_letti:0;
@@ -1437,7 +1439,7 @@ preparaNotifiche();
 controllaVersione();
 
 (async function avvio(){
-  prenotazioniSalvate();      // prima di disegnare l'elenco
+  giorniSalvati(); prenotazioniSalvate();      // prima di disegnare l'elenco
   try{const m=JSON.parse(localStorage.getItem("chati1_elenco")||"null"); if(m&&m.g===document.getElementById("selGiorni").value){CONVG=m.c||[];CONV=unisci(CONVG);disegnaElenco();}}catch(e){}
   segnaAgg("giro");
   await dbCarica();
