@@ -346,6 +346,11 @@
   /* niente barre di scorrimento */
   *{scrollbar-width:none!important;} *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}
   .compo .ant .tst{white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow-y:auto;font-size:15px;} .compo .ant .az{flex-wrap:wrap;} .compo .ant .az .btn{padding:8px 13px;}
+  /* dati della prenotazione al centro, freccetta di apertura in fondo a destra; il tasto per WhatsApp sempre in alto a destra */
+  .pbox .riga{justify-content:center;position:relative;padding-left:20px!important;padding-right:20px!important;}
+  .pbox .riga .fr{position:absolute;right:7px;margin:0!important;}
+  .testa #bWa{margin-left:auto;}
+  @media (max-width:430px){ .pbox .riga{gap:4px!important;padding-left:6px!important;padding-right:16px!important;} .pbox .riga .chip{padding-left:6px!important;padding-right:6px!important;font-size:13px;} .pbox .riga .fr{right:4px;} }
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -429,7 +434,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 04:22";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 04:55";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -479,8 +484,12 @@ function infoPren(c){          // prenotazione piu' vicina a oggi per questo num
   const oggi=Date.now(); const b=l.slice().sort((x,y)=>Math.abs(new Date(x.checkin)-oggi)-Math.abs(new Date(y.checkin)-oggi))[0];
   const camera=(b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean).join(", ");
   const d1=new Date((b.checkin||"").slice(0,10)+"T12:00:00"), d2=new Date((b.checkout||"").slice(0,10)+"T12:00:00");
-  const m=x=>x.toLocaleDateString("it-IT",{month:"short"}).replace(".","");
-  const date=isNaN(d1)?"":(isNaN(d2)?`${d1.getDate()} ${m(d1)}`:(d1.getMonth()===d2.getMonth()?`${d1.getDate()}–${d2.getDate()} ${m(d1)}`:`${d1.getDate()} ${m(d1)} – ${d2.getDate()} ${m(d2)}`));
+  // quando arriva e per quante notti: «oggi · 2 notti», «domani · 3 notti», altrimenti «12 dic · 2 notti»
+  let date="";
+  if(!isNaN(d1)){
+    const tra=Math.round((d1-new Date(oggiG()+"T12:00:00"))/86400000), notti=isNaN(d2)?0:Math.round((d2-d1)/86400000);
+    date=(tra===0?"oggi":tra===1?"domani":d1.getDate()+" "+d1.toLocaleDateString("it-IT",{month:"short"}).replace(".",""))+(notti>0?" · "+notti+(notti===1?" notte":" notti"):"");
+  }
   return {b,lista:l,camera,date};
 }
 // con una prenotazione si mostra sempre il nome di chi ha prenotato (scelta di Filippo); senza, rubrica o numero
