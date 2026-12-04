@@ -324,6 +324,13 @@
   .testa .giorni~#bNotif,.testa .giorni~#bTema{margin-left:0!important;}
   /* una colonna sola (telefono, Duo): niente linea sul fianco, il fondo continua nella fascia laterale */
   @media (max-width:760px){ .col.lista,.col.chat{border:0!important;} #maniglia{display:none!important;} }
+  /* le due fasce sono barre sospese con gli angoli tondi */
+  html.vetro .alto,html.vetro .basso{left:6px;right:6px;border:1px solid var(--vbordo);border-radius:26px;overflow:hidden;}
+  html.vetro .alto{top:calc(6px + env(safe-area-inset-top));}
+  html.vetro .basso{bottom:6px;}
+  html.vetro .basso:not(:has(.compo:not([style*="none"]))){border:0;}
+  html.vetro .alto .testa{padding-top:10px;} html.vetro.ipad-app .alto .testa{padding-top:20px;}
+  html.vetro .alto .filtri{border:0;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -407,7 +414,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 01:20";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 01:23";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -703,7 +710,7 @@ let VICINO_AL_FONDO=true;
 // le fasce di vetro galleggiano: l'elenco e i messaggi lasciano sopra e sotto lo spazio che occupano
 function misuraVetro(){
   const metti=(fascia,nome,chi)=>{const f=document.getElementById(fascia); if(!f)return; const col=f.parentElement, h=f.offsetHeight; if(!h&&!col.offsetHeight)return;
-    const m=document.getElementById(chi), inFondo=m&&m.scrollHeight-m.scrollTop-m.clientHeight<60; if(col.style.getPropertyValue(nome)===h+"px")return; col.style.setProperty(nome,h+"px"); if(chi==="msgs"&&inFondo)m.scrollTop=m.scrollHeight;};
+    const spazio=h?(fascia==="bassoC"?col.clientHeight-f.offsetTop:f.offsetTop+h):0; const m=document.getElementById(chi), inFondo=m&&m.scrollHeight-m.scrollTop-m.clientHeight<60; if(col.style.getPropertyValue(nome)===spazio+"px")return; col.style.setProperty(nome,spazio+"px"); if(chi==="msgs"&&inFondo)m.scrollTop=m.scrollHeight;};
   metti("altoL","--su","elenco"); metti("altoC","--su","msgs"); metti("bassoC","--giu","msgs");
 }
 if(window.ResizeObserver){const o=new ResizeObserver(misuraVetro); addEventListener("DOMContentLoaded",()=>["altoL","altoC","bassoC"].forEach(i=>{const e=document.getElementById(i); if(e)o.observe(e);}));}
