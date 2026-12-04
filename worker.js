@@ -1723,6 +1723,8 @@ function chatVecchiaCopia(testo) {
 }
 // messaggi: [{testo, inviato:"HH:MM", data:"g/m/aaaa" (assente per Booking/Airbnb), dir:"in"|"out"}]
 // Una sola chiamata D1 per blocco (un batch conta come una richiesta, non come cento).
+const adessoRoma = () => new Date().toLocaleString("sv-SE", { timeZone: "Europe/Rome" }).slice(0, 16);
+const chatIeri = g => new Date(Date.parse(g + "T12:00:00Z") - 86400000).toISOString().slice(0, 10);
 async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
   if (!env.CHAT || !Array.isArray(messaggi) || !messaggi.length) return { nuovi: 0, totale: 0 };
   const t9 = chatTel(tel);
@@ -1744,7 +1746,8 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
     // Booking/Airbnb danno solo l'ora, non il giorno: la data e' quella in cui lo vedo la prima volta.
     const approx = m.data ? 0 : 1;
     const ora = String(m.inviato || "00:00").padStart(5, "0");
-    const ts = m.data ? chatTs(m.data, m.inviato) : `${oggi} ${ora}`;
+    // senza data, un orario che oggi deve ancora arrivare e' di ieri: altrimenti la chat resta in cima fino a quell'ora
+    const ts = m.data ? chatTs(m.data, m.inviato) : (`${oggi} ${ora}` > adessoRoma() ? `${chatIeri(oggi)} ${ora}` : `${oggi} ${ora}`);
     // la parte che identifica il messaggio non contiene il giorno quando e' approssimato,
     // altrimenti ogni rilettura lo registrerebbe come nuovo
     const base = [canale, approx ? "b" + bookingId : t9, dir, approx ? ora : ts, testo].join("|");
@@ -5220,6 +5223,8 @@ async function searchOneAccount(env, account, q, maxResults) {
         const pronto = await env.CHAT.prepare("SELECT v, quando, json FROM elenco_pronto WHERE g=?1").bind(g).first().catch(() => null);
         if (pronto && pronto.v === versione && Date.now() - pronto.quando < 300000) return new Response(pronto.json, { headers: { ...CORS, "Content-Type": "application/json" } });
         await env.CHAT.prepare("CREATE INDEX IF NOT EXISTS msg_ts ON messaggi(ts)").run().catch(() => {});
+        // orari senza data finiti nel futuro (messaggi Booking/Airbnb): sono del giorno prima
+        await env.CHAT.prepare("UPDATE messaggi SET ts = date(substr(ts,1,10), '-1 day') || substr(ts,11) WHERE ts > ?1 AND ts_approx = 1").bind(adessoRoma()).run().catch(() => {});
         const q = await env.CHAT.prepare(
           // una passata sola sull'archivio: le quattro sottoquery per chat di prima lo rileggevano centinaia di volte
           `WITH s AS (SELECT * FROM messaggi WHERE ?1 = ''
