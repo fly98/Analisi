@@ -2019,6 +2019,47 @@ function salutoPer(lingua, scritto) {
   return (SALUTI[lingua] || SALUTI.en)[ora >= 5 && ora < 17 ? 0 : 1];
 }
 const conSaluto = (testo, s) => { const t = String(testo).trim(); return !s ? t : (/[\p{L}\p{N}]$/u.test(t) ? t + "." : t) + " " + s; };
+// ---------- anteprima dei link in ChatI1: titolo, immagine e descrizione presi dalla pagina ----------
+const entita = s => String(s || "").replace(/&#x([0-9a-f]+);/gi, (x, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (x, n) => String.fromCodePoint(+n))
+  .replace(/&(amp|lt|gt|quot|apos|nbsp|egrave|agrave|ograve|ugrave|igrave|eacute|rsquo|ndash|mdash);/g, (x, n) => ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", egrave: "è", agrave: "à", ograve: "ò", ugrave: "ù", igrave: "ì", eacute: "é", rsquo: "’", ndash: "–", mdash: "—" })[n]).replace(/\s+/g, " ").trim();
+function indirizzoPubblico(u) {
+  let x; try { x = new URL(u); } catch (e) { return null; }
+  if (!/^https?:$/.test(x.protocol) || x.username || x.port) return null;
+  const h = x.hostname.toLowerCase();
+  if (!h.includes(".") || /^[\d.]+$/.test(h) || h.includes(":") || h === "mac.xast.it" || /\.(local|internal|localhost)$/.test(h) || h.startsWith("little-shadow")) return null;
+  return x;
+}
+function leggiAnteprima(html, base) {
+  const meta = {};
+  for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
+    const a = {}; for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) a[m[1].toLowerCase()] = m[2] !== undefined ? m[2] : m[3];
+    const k = (a.property || a.name || "").toLowerCase(); if (k && a.content && !meta[k]) meta[k] = a.content;
+  }
+  const t = entita(meta["og:title"] || meta["twitter:title"] || (html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1]);
+  const d = entita(meta["og:description"] || meta["twitter:description"] || meta.description);
+  let img = entita(meta["og:image:secure_url"] || meta["og:image"] || meta["twitter:image"] || "");
+  if (!img) img = entita(((html.match(/<link\b[^>]*rel=["']apple-touch-icon[^>]*>/i) || [""])[0].match(/href=["']([^"']+)/i) || [])[1] || "");
+  try { img = img ? new URL(img, base).href : ""; } catch (e) { img = ""; }
+  return { titolo: t.slice(0, 160), testo: d.slice(0, 240), immagine: /^https:\/\//.test(img) ? img.slice(0, 800) : "" };
+}
+async function anteprimaLink(env, indirizzo) {
+  const u = indirizzoPubblico(indirizzo);
+  if (!u || u.href.length > 800) return { vuota: true };
+  const tab = () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS link_anteprima (url TEXT PRIMARY KEY, json TEXT NOT NULL, quando INTEGER NOT NULL)").run().catch(() => {});
+  const x = await env.CHAT.prepare("SELECT json, quando FROM link_anteprima WHERE url=?1").bind(u.href).first().catch(() => null);
+  if (x && Date.now() - x.quando < (x.json.includes('"vuota"') ? 86400000 : 30 * 86400000)) return JSON.parse(x.json);
+  let out = { vuota: true };
+  try {
+    const r = await fetch(u.href, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (compatible; WhatsApp/2.0; anteprima)", "Accept": "text/html", "Accept-Language": "it,en;q=0.8" } });
+    if (r.ok && /text\/html/i.test(r.headers.get("content-type") || "") && indirizzoPubblico(r.url || u.href)) {
+      const a = leggiAnteprima((await r.text()).slice(0, 300000), r.url || u.href);
+      if (a.titolo) out = Object.assign(a, { sito: new URL(r.url || u.href).hostname.replace(/^www\./, "") });
+    }
+  } catch (e) {}
+  await tab();
+  await env.CHAT.prepare("INSERT INTO link_anteprima (url,json,quando) VALUES (?1,?2,?3) ON CONFLICT(url) DO UPDATE SET json=excluded.json, quando=excluded.quando").bind(u.href, JSON.stringify(out), Date.now()).run().catch(() => {});
+  return out;
+}
 const chatRifTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_rif (h TEXT PRIMARY KEY, chat TEXT NOT NULL, msg TEXT NOT NULL, mie TEXT, cita TEXT)").run().catch(() => {});
 const chatRifDi = (env, id) => env.CHAT.prepare("SELECT m.tel, m.h, r.chat, r.msg, r.mie FROM messaggi m JOIN chat_rif r ON r.h=m.h WHERE m.id=?1").bind(parseInt(id, 10) || 0).first().catch(() => null);
 const chatFormatoTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_formato (h TEXT PRIMARY KEY, testo TEXT NOT NULL)").run().catch(() => {});
@@ -5180,6 +5221,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         if (j.esito !== "da_leggere") return jsonRes({ esito: j.esito || "errore", errore: j.errore || "il Mac non ha risposto" }, 502);
         await chatNonLettiSegna(env, t9, 1); await chatVersioneSegna(env);
         return jsonRes({ esito: "da_leggere" });
+      }
+      if (action === "linkAnteprima") {
+        if (!env.CHAT) return jsonRes({ vuota: true });
+        return jsonRes(await anteprimaLink(env, url.searchParams.get("url") || ""));
       }
       if (action === "chatPushChiave") {
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
