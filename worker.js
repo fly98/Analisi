@@ -2004,6 +2004,18 @@ async function arrivoLeggi(env, a) {
   }
   return { orario: rec.orario, orario_scritto: rec.orario_scritto, nota_scritta: rec.nota_scritta, pollice };
 }
+const SALUTI = { it: ["Buona giornata!", "Buona serata!"], en: ["Have a nice day!", "Have a nice evening!"], es: ["¡Que tenga un buen día!", "¡Que tenga una buena tarde!"],
+  fr: ["Bonne journée !", "Bonne soirée !"], de: ["Einen schönen Tag!", "Einen schönen Abend!"], pt: ["Tenha um bom dia!", "Tenha uma boa noite!"], zh: ["祝您今天愉快！", "祝您晚上愉快！"],
+  nl: ["Een fijne dag!", "Een fijne avond!"], ru: ["Хорошего дня!", "Хорошего вечера!"], pl: ["Miłego dnia!", "Miłego wieczoru!"], ro: ["O zi bună!", "O seară bună!"],
+  ja: ["良い一日を！", "良い夜を！"], ko: ["좋은 하루 보내세요!", "좋은 저녁 보내세요!"] };
+// se Filippo ha gia' chiuso con un saluto non se ne aggiunge un altro
+const GIA_SALUTATO = /(buona\s*(giornata|serata|notte|domenica)|buonanotte|buon\s*(pomeriggio|week\s?end|viaggio|proseguimento|fine settimana)|a presto|a dopo|a domani|arrivederci)[^\p{L}]{0,12}$/iu;
+function salutoPer(lingua, scritto) {
+  if (GIA_SALUTATO.test(String(scritto).trim())) return "";
+  const ora = +new Date().toLocaleString("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hour12: false }) % 24;
+  return (SALUTI[lingua] || SALUTI.en)[ora >= 5 && ora < 17 ? 0 : 1];
+}
+const conSaluto = (testo, s) => { const t = String(testo).trim(); return !s ? t : (/[\p{L}\p{N}]$/u.test(t) ? t + "." : t) + " " + s; };
 const chatRifTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_rif (h TEXT PRIMARY KEY, chat TEXT NOT NULL, msg TEXT NOT NULL, mie TEXT, cita TEXT)").run().catch(() => {});
 const chatRifDi = (env, id) => env.CHAT.prepare("SELECT m.tel, m.h, r.chat, r.msg, r.mie FROM messaggi m JOIN chat_rif r ON r.h=m.h WHERE m.id=?1").bind(parseInt(id, 10) || 0).first().catch(() => null);
 const chatFormatoTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_formato (h TEXT PRIMARY KEY, testo TEXT NOT NULL)").run().catch(() => {});
@@ -5449,6 +5461,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         return jsonRes({ ok: true, tel: t9, lingua });
       }
       if (action === "chatBozza") {
+        // in coda al messaggio il saluto che Filippo mette sempre: «Buona giornata» fino alle 17, poi «Buona serata»
         // Mette in bella copia quello che Filippo ha scritto (di corsa, dettato, stringato) e lo porta nella lingua
         // dell'ospite. NON invia niente: restituisce il testo pronto e il suo senso in italiano, che lui vede prima di mandare.
         // stile=letterale: solo traduzione, senza riscrivere.
@@ -5473,6 +5486,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         const sistema = [
           "Sei l'assistente di scrittura di Filippo, titolare di InternoUno, un bed and breakfast a Roma. Ricevi in italiano il messaggio",
           "che vuole mandare a un ospite su WhatsApp, spesso scritto di corsa o dettato: stringato, con errori, a volte con parole sbagliate dalla dettatura.",
+          "Il saluto di chiusura ('Buona giornata' o 'Buona serata') lo aggiunge il programma dopo: tu non metterlo.",
           letterale ? "NON riscriverlo: nel campo 'italiano' ricopialo identico." :
           "Nel campo 'italiano' scrivi il messaggio completo in italiano, corretto, cortese e professionale ma naturale, da chat: sistema ortografia, grammatica e punteggiatura; se e' secco, fanne una frase garbata. Dai del Lei, salvo che Filippo dia del tu.",
           nostra ? "" : "Nel campo 'messaggio_per_ospite' scrivi lo stesso messaggio completo tradotto in " + nome + ".",
@@ -5504,7 +5518,11 @@ async function searchOneAccount(env, account, q, maxResults) {
           tr = String((nostra ? o.italiano : o.messaggio_per_ospite) || "").trim();
         }
         if (monco(tr)) return jsonRes({ error: "non sono riuscito a preparare il testo" + errore + ": riprova, oppure scrivilo per esteso" }, 502);
-        return jsonRes({ lingua, traduzione: tr, italiano: it, ritraduzione: lingua === "it" ? "" : it });
+        const stile = url.searchParams.get("stile") || "";
+        const saluto = stile ? "" : salutoPer(lingua, testo);      // «come l'ho scritto» e le didascalie restano senza
+        const senza = tr;
+        tr = conSaluto(tr, saluto); if (saluto) it = conSaluto(it, salutoPer("it", testo));
+        return jsonRes({ lingua, traduzione: tr, senza_saluto: senza, saluto, italiano: it, ritraduzione: lingua === "it" ? "" : it });
       }
       if (action === "chatInvia") {
         // INVIO su WhatsApp, solo con conferma esplicita (conferma=1) dopo aver visto l'anteprima.
