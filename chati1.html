@@ -361,6 +361,8 @@
   .b .lk b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.3;}
   .b .lk .lkt>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.3;opacity:.72;margin-top:2px;}
   .b .lk small{display:block;font-size:11.5px;opacity:.55;margin-top:3px;}
+  .compo .ant{position:relative;} .compo .ant .et{padding-right:34px;}
+  .compo .ant .chiudi{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--vbordo,var(--line));background:var(--sel);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -444,7 +446,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 13:22";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 13:43";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -1239,7 +1241,7 @@ let CHIUDI_ANT=null;
 function anteprima(c,d,testo){
   const box=document.getElementById("ant"); if(CHIUDI_ANT)CHIUDI_ANT("");
   const straniera=c.lingua!=="it";
-  box.innerHTML=`<div class="et">Pronto da inviare${straniera?" in "+esc(LNG[c.lingua]||c.lingua):""}</div><div class="tst">${ricco(d.traduzione)}</div>${straniera&&d.italiano?`<div class="sig">🇮🇹 ${esc(d.italiano)}</div>`:""}
+  box.innerHTML=`<button type="button" class="chiudi" data-v="x" title="Annulla, non inviare" aria-label="Annulla, non inviare">✕</button><div class="et">Pronto da inviare${straniera?" in "+esc(LNG[c.lingua]||c.lingua):""}</div><div class="tst">${ricco(d.traduzione)}</div>${straniera&&d.italiano?`<div class="sig">🇮🇹 ${esc(d.italiano)}</div>`:""}
     <div class="az"><button type="button" class="btn sec" data-v="">Modifica</button><button type="button" class="btn sec" data-v="mio">Come l'ho scritto</button><button type="button" class="btn" data-v="invia">Invia ➤</button></div>`;
   box.classList.add("on");
   return new Promise(ok=>{CHIUDI_ANT=v=>{CHIUDI_ANT=null; box.classList.remove("on"); box.innerHTML=""; ok(v);}; box.onclick=e=>{const b=e.target.closest("button[data-v]"); if(b&&CHIUDI_ANT)CHIUDI_ANT(b.dataset.v);};});
@@ -1260,7 +1262,8 @@ async function inviaDiretto(){
     if(c.lingua!=="it"||uguale(d0.senza_saluto||tr)!==uguale(testo)){      // se l'unica aggiunta e' il saluto, parte subito
       stato("stato","");
       const scelta=await anteprima(c,d0,testo);
-      if(!scelta||!SEL||chiaveConv(SEL)!==chiaveConv(c)){stato("stato",""); OCCUPATO=false; b.disabled=false; b.textContent="➤"; return;}
+      if(scelta==="x")azzeraBozza();      // la X butta via il messaggio; «Modifica» lo lascia nel campo
+      if(!scelta||scelta==="x"||!SEL||chiaveConv(SEL)!==chiaveConv(c)){stato("stato",""); OCCUPATO=false; b.disabled=false; b.textContent="➤"; return;}
       if(scelta==="mio"){ita=testo; if(c.lingua==="it")tr=testo; else {stato("stato","Traduco com'è…","lavoro"); tr=(await prepara(c,testo,"letterale")).traduzione;}}
     }
     stato("stato","Invio a "+nomeConv(c)+" ("+telMostra(c)+")…","lavoro");
