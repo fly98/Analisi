@@ -444,7 +444,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 12:37";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 13:07";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -1124,19 +1124,30 @@ function disegnaMessaggi(ms,inFondo){
 }
 
 // ---------- scheda prenotazione (da Arrivi, solo lettura) ----------
+// le prenotazioni restano sul dispositivo: icone, nomi e camere ci sono subito; si ridisegna solo se qualcosa cambia
+let FIRMA_PREN="";
+function usaPrenotazioni(l){
+  PRENOTAZIONI=l; MAPTEL={};
+  for(const b of l){
+    const bk=b.booker||{}; const k=t9(bk.phone||bk.mobile||"");
+    if(k)BTEL[String(b.booking_id)]=k;
+    if(k)(MAPTEL[k]=MAPTEL[k]||[]).push(b);
+  }
+}
+function prenotazioniSalvate(){
+  try{const t=localStorage.getItem("chati1_pren"); if(t){FIRMA_PREN=t; usaPrenotazioni(JSON.parse(t));}}catch(e){}
+  try{Object.assign(ORN,JSON.parse(localStorage.getItem("chati1_orn")||"{}"));}catch(e){}
+}
 async function caricaPrenotazioni(){
   try{
     const d=await api("action=search&back=2&fwd=3");
-    PRENOTAZIONI=d.bookings||[];
-    MAPTEL={};
-    for(const b of PRENOTAZIONI){
-      const bk=b.booker||{}; const k=t9(bk.phone||bk.mobile||"");
-      if(k)BTEL[String(b.booking_id)]=k;
-      if(k)(MAPTEL[k]=MAPTEL[k]||[]).push(b);
-    }
-    try{localStorage.setItem("chati1_btel",JSON.stringify(BTEL));}catch(e){}
+    if(!d.bookings)throw new Error(d.error||"nessun elenco");
+    const l=d.bookings.map(b=>{const x=Object.assign({},b); delete x.messaggi; return x;}), firma=JSON.stringify(l);
+    if(firma===FIRMA_PREN&&PRENOTAZIONI)return;
+    FIRMA_PREN=firma; usaPrenotazioni(l);
+    try{localStorage.setItem("chati1_pren",firma); localStorage.setItem("chati1_btel",JSON.stringify(BTEL));}catch(e){}
     riunisci(); disegnaElenco(); scaricaInAnticipo(); if(SEL){disegnaDettagli(SEL);caricaMessaggi(SEL,1);}
-  }catch(e){PRENOTAZIONI=[];}
+  }catch(e){if(!PRENOTAZIONI)PRENOTAZIONI=[];}
 }
 let PBOX_APERTO=false;
 // il canale della prenotazione, con gli stessi colori di Arrivi: una letterina (o un disegno) invece del nome
@@ -1188,6 +1199,7 @@ async function disegnaDettagli(c){
   try{
     const [o,n]=await Promise.all([api("action=getOrari&date="+iso),api("action=getNote&date="+iso)]);
     ORN[iso]={o,n,t:Date.now()};
+    try{localStorage.setItem("chati1_orn",JSON.stringify(Object.fromEntries(Object.entries(ORN).slice(-8))));}catch(e){}
     if(SEL&&chiaveConv(SEL)===chiaveConv(c))disegna();
   }catch(e){}
 }
@@ -1385,12 +1397,15 @@ preparaNotifiche();
 controllaVersione();
 
 (async function avvio(){
+  prenotazioniSalvate();      // prima di disegnare l'elenco
   try{const m=JSON.parse(localStorage.getItem("chati1_elenco")||"null"); if(m&&m.g===document.getElementById("selGiorni").value){CONVG=m.c||[];CONV=unisci(CONVG);disegnaElenco();}}catch(e){}
   await dbCarica();
   await guarda();
   await caricaElenco(true);
   setInterval(guarda,3000);
   caricaPrenotazioni();   // in parallelo: non blocca l'elenco
+  setInterval(()=>{if(!document.hidden)caricaPrenotazioni();},300000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)caricaPrenotazioni();});
   traduciElenco(false);
   // chat salvate ma mai aperte: le traduce subito, cosi' anche le anteprime sono in italiano
   const t=P.get("tel"), b=P.get("b");
