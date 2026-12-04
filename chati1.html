@@ -370,6 +370,15 @@
   .msgs .b.adesivo .meta{display:inline-flex;width:max-content;margin:4px 0 0;padding:2px 9px;border-radius:11px;background:var(--sua,var(--in));}
   .msgs .b.adesivo.out .meta{margin-left:auto;display:flex;background:var(--mia,var(--out));}
   .msgs .b.adesivo>.tx{display:none;}
+  /* rotellina di aggiornamento, appena sotto la testata */
+  .col.lista,.col.chat{position:relative;}
+  .agg{position:absolute;left:50%;top:calc(var(--su,60px) + 6px);transform:translate(-50%,-8px);z-index:8;display:flex;align-items:center;gap:7px;white-space:nowrap;max-width:94%;padding:5px 12px;border-radius:15px;font-size:12.5px;font-weight:600;color:var(--ink);
+    background:var(--vetro,var(--pannello));border:1px solid var(--vbordo,var(--line));-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:0 4px 14px #00000030;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;}
+  .agg.si{opacity:1;transform:translate(-50%,0);}
+  .agg i{width:13px;height:13px;border-radius:50%;border:2px solid #8886;border-top-color:var(--accent);animation:gira .75s linear infinite;}
+  .agg b{color:var(--accent);} .agg.ko b{color:#e5534b;}
+  @keyframes gira{to{transform:rotate(360deg);}}
+  @media (min-width:761px){ .col.chat .agg{display:none;} }
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -401,6 +410,7 @@
 
   <!-- colonna 1: conversazioni -->
   <section class="col lista">
+    <div class="agg" aria-live="polite"></div>
     <div class="alto" id="altoL">
     <div class="testa"><img class="logo" src="icons-inchat/icon-192.png" alt=""><h1>InChat<small id="sottoLista">InternoUno</small></h1>
       <button id="bAggElenco" hidden></button>
@@ -419,6 +429,7 @@
 
   <!-- colonna 2: messaggi -->
   <section class="col chat">
+    <div class="agg" aria-live="polite"></div>
     <div class="alto" id="altoC">
     <div class="testa">
       <button class="ib solo-telefono" onclick="vista('l')">‹</button>
@@ -453,7 +464,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 15:14";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 15:53";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -562,7 +573,7 @@ async function caricaElenco(zitto){
   if(!zitto&&!CONV.length)stato("statoLista","Carico…","lavoro");
   try{
     const d=await api("action=chatElenco&giorni="+g);
-    if(d.error){stato("statoLista",d.error,"ko");return;}
+    if(d.error){stato("statoLista",d.error,"ko");return false;}
     CONVG=d.conversazioni||[]; ATTESA=d.in_attesa||null; CONV=unisci(CONVG); stato("statoLista",d.guasto?"⚠︎ "+d.guasto.testo:"",d.guasto?"ko":"");
     try{localStorage.setItem("chati1_elenco",JSON.stringify({g,c:CONVG.slice(0,60)}));}catch(e){}
     if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)); if(n){ if(!n.lingua&&SEL.lingua)n.lingua=SEL.lingua; SEL=n;
@@ -570,7 +581,8 @@ async function caricaElenco(zitto){
       const ls=document.getElementById("lgSel"); if(ls)ls.value=n.lingua||""; }}
     disegnaElenco();
     scaricaInAnticipo();
-  }catch(e){stato("statoLista",e.message,"ko");}
+    return true;
+  }catch(e){stato("statoLista",e.message,"ko");return false;}
 }
 function cambiaGiorni(){CONV=[];caricaElenco();}
 // ---------- da leggere: il numero viene da WhatsApp (tramite Beeper); si segna letta la chat che apri tu ----------
@@ -1402,7 +1414,25 @@ async function guarda(){
   }catch(e){}
   GUARDO=false;
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){guarda();controllaVersione();}});
+// all'apertura e al ritorno sull'app: una rotellina in alto finche' i dati non sono quelli di adesso
+let FINE_AGG=null, IN_RINFRESCO=false;
+function segnaAgg(come){
+  clearTimeout(FINE_AGG);
+  document.querySelectorAll(".agg").forEach(e=>{e.className="agg"+(come?" si "+come:""); e.innerHTML=come==="giro"?'<i></i>Aggiorno…':come==="ok"?'<b>✓</b>Aggiornato':come==="ko"?'<b>!</b>Non aggiornato: controlla la connessione':e.innerHTML;});
+  if(come==="ok")FINE_AGG=setTimeout(()=>segnaAgg(""),1600);
+}
+async function rinfresca(){
+  if(IN_RINFRESCO||document.hidden)return; IN_RINFRESCO=true; GUARDO=true; segnaAgg("giro");
+  let ok=false;
+  try{
+    const r=await api("action=chatVersione"); if(!r||r.v===undefined)throw 0;
+    ok=true;
+    if(r.v!==VERS){ ok=await caricaElenco(true); if(ok){VERS=r.v; if(SEL){const c=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL))||SEL; await caricaMessaggi(c,1);}} }
+  }catch(e){}
+  IN_RINFRESCO=false; GUARDO=false; segnaAgg(ok?"ok":"ko");
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){rinfresca();controllaVersione();}});
+addEventListener("online",rinfresca);
 setInterval(controllaVersione,300000);
 document.getElementById("sottoLista").onclick=misure;
 colonnaRegolabile(); gesti(); document.querySelector(".cerca span").innerHTML=ico("lente");
@@ -1412,9 +1442,10 @@ controllaVersione();
 (async function avvio(){
   prenotazioniSalvate();      // prima di disegnare l'elenco
   try{const m=JSON.parse(localStorage.getItem("chati1_elenco")||"null"); if(m&&m.g===document.getElementById("selGiorni").value){CONVG=m.c||[];CONV=unisci(CONVG);disegnaElenco();}}catch(e){}
+  segnaAgg("giro");
   await dbCarica();
   await guarda();
-  await caricaElenco(true);
+  segnaAgg((await caricaElenco(true))?"ok":"ko");
   setInterval(guarda,3000);
   caricaPrenotazioni();   // in parallelo: non blocca l'elenco
   setInterval(()=>{if(!document.hidden)caricaPrenotazioni();},300000);
