@@ -336,6 +336,8 @@
   .pbox .camc .nc{font-style:normal;}
   /* schermi stretti (Duo, iPhone): ci sta tutto in una riga; il nome della camera e' gia' sotto quello dell'ospite */
   @media (max-width:430px){ .pbox .riga{gap:5px;padding-left:8px;padding-right:6px;} .pbox .camc .nc.ha{display:none;} .pbox .riga .chip{padding-left:7px;padding-right:7px;} #sottoTitolo{display:none;} .pbox .riga .fr{margin-left:auto;} }
+  /* solo icone: il nome resta nel suggerimento e per la lettura vocale */
+  .filtri button span{display:none;} .filtri button svg{width:23px;height:23px;} html.vetro .filtri button,.filtri button{height:40px;padding:0;border-radius:20px;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -419,7 +421,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 01:42";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "04/12 01:43";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
