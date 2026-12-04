@@ -1952,8 +1952,12 @@ async function apriPulizie(){
     modalitaInCasa=false;
     const b2=document.getElementById("inCasaBtn"); if(b2) b2.classList.remove("active");
   }
-  const el=document.getElementById("dateInput");
-  if(!el.value) el.value=isoLocale(oggiLavorativo());
+  // Giorno di default: fino alle 13 le pulizie di oggi, dalle 13 in poi quelle di domani.
+  // Vale ogni volta che si apre la sezione; poi frecce, Oggi/Domani e il calendario cambiano giorno.
+  const d=oggiLavorativo();
+  const oraRoma=parseInt(new Date().toLocaleString("en-GB",{timeZone:"Europe/Rome",hour:"2-digit",hour12:false}),10);
+  if(oraRoma>=13) d.setDate(d.getDate()+1);
+  document.getElementById("dateInput").value=isoLocale(d);
   caricaPulizie();
 }
 async function caricaPulizie(){
@@ -2021,8 +2025,8 @@ function disegnaPulizie(){
     ripassare:idx.filter(x=>!x.c.pulita&&x.c.tipo==="permanenza").length,
     fatte:idx.filter(x=>x.c.pulita).length
   };
-  document.getElementById("daytitle").textContent=
-    `🧹 Pulizie · ${dataLunga(iso)} — ${tot.pulire+tot.ripassare} da fare, ${tot.fatte} ${tot.fatte===1?"pulita":"pulite"}`;
+  document.getElementById("daytitle").innerHTML=
+    `🧹 ${esc(dataLunga(iso))}<br><span style="text-transform:none;font-size:14px;font-weight:600;color:var(--muted)">${tot.pulire+tot.ripassare} da fare · ${tot.fatte} ${tot.fatte===1?"pulita":"pulite"}</span>`;
   if(!camere.length){ list.innerHTML='<div class="status">Nessuna camera da pulire questo giorno.</div>'; return; }
   const riepilogo=(t,n)=>`<div class="pul-tot">
     <div class="rosso"><b>${t.pulire}</b><span>da pulire</span></div>
