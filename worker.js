@@ -1926,7 +1926,7 @@ const GUASTI = {
   mac: { icona: "🔴", titolo: "Il Mac non si fa sentire", breve: "Mac fermo", testo: "Non arrivano messaggi nuovi, non partono risposte automatiche né gli invii agli arrivi.", fare: "Controlla che l'iMac sia acceso e collegato a internet; se è acceso, riavvialo." },
   beeper: { icona: "🔴", titolo: "Beeper non risponde", breve: "Beeper fermo", testo: "Il Mac è acceso ma Beeper no: non arrivano messaggi e non parte niente.", fare: "Apri Beeper sull'iMac, o chiudilo e riaprilo." },
   whatsapp: { icona: "🔴", titolo: "WhatsApp scollegato da Beeper", breve: "WhatsApp scollegato", testo: "Beeper è aperto ma ha perso WhatsApp: non arrivano messaggi e non parte niente.", fare: "Apri Beeper sull'iMac e ricollega WhatsApp." },
-  collegamento: { icona: "🟠", titolo: "Il server non raggiunge il Mac", breve: "Mac non raggiungibile", testo: "I messaggi arrivano, ma da ChatI1 non puoi inviare né aprire foto e vocali.", fare: "Se dura più di mezz'ora, riavvia l'iMac." }
+  collegamento: { icona: "🟠", titolo: "Il server non raggiunge il Mac", breve: "Mac non raggiungibile", testo: "I messaggi arrivano, ma da InChat non puoi inviare né aprire foto e vocali.", fare: "Se dura più di mezz'ora, riavvia l'iMac." }
 };
 const oraRomaDi = ms => new Date(ms).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" });
 async function guardiaAvvisa(env, titolo, corpo) {
@@ -2019,7 +2019,7 @@ function salutoPer(lingua, scritto) {
   return (SALUTI[lingua] || SALUTI.en)[ora >= 5 && ora < 17 ? 0 : 1];
 }
 const conSaluto = (testo, s) => { const t = String(testo).trim(); return !s ? t : (/[\p{L}\p{N}]$/u.test(t) ? t + "." : t) + " " + s; };
-// ---------- anteprima dei link in ChatI1: titolo, immagine e descrizione presi dalla pagina ----------
+// ---------- anteprima dei link in InChat: titolo, immagine e descrizione presi dalla pagina ----------
 const entita = s => String(s || "").replace(/&#x([0-9a-f]+);/gi, (x, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (x, n) => String.fromCodePoint(+n))
   .replace(/&(amp|lt|gt|quot|apos|nbsp|egrave|agrave|ograve|ugrave|igrave|eacute|rsquo|ndash|mdash);/g, (x, n) => ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", egrave: "è", agrave: "à", ograve: "ò", ugrave: "ù", igrave: "ì", eacute: "é", rsquo: "’", ndash: "–", mdash: "—" })[n]).replace(/\s+/g, " ").trim();
 function indirizzoPubblico(u) {
@@ -5212,7 +5212,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         return jsonRes({ esito: "letta" });
       }
       if (action === "chatDaLeggere") {
-        // scorrimento sull'elenco di ChatI1: la chat torna «da leggere», in Beeper e su WhatsApp
+        // scorrimento sull'elenco di InChat: la chat torna «da leggere», in Beeper e su WhatsApp
         const t9 = chatTel(url.searchParams.get("tel") || "");
         if (!env.CHAT || !t9) return jsonRes({ error: "numero mancante" }, 400);
         const cc = await env.CHAT.prepare("SELECT completo FROM contatti WHERE tel=?1").bind(t9).first().catch(() => null);
@@ -5248,7 +5248,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         const quante = await env.CHAT.prepare("SELECT COUNT(*) n FROM chat_nonletti WHERE n>0").first().catch(() => null);
         const conNumero = a => Object.assign(a, { app_badge: (quante && quante.n) || 0 });
         const esiti = await pushManda(env, conNumero(esempio ? { title: titolo, body: riga + "\n" + (url.searchParams.get("corpo") || "Possiamo arrivare verso le 23? Grazie!").slice(0, 240), navigate: "https://fly98.github.io/Analisi/chati1.html?tel=" + esempio }
-          : { title: "ChatI1 · prova", body: "Se leggi questo, le notifiche funzionano 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }), endpoint);
+          : { title: "InChat · prova", body: "Se leggi questo, le notifiche funzionano 🎉", navigate: "https://fly98.github.io/Analisi/chati1.html" }), endpoint);
         const ok = esiti.length && esiti.every(e => e.stato >= 200 && e.stato < 300);
         return jsonRes({ dispositivi: esiti.length, riusciti: esiti.filter(e => e.stato >= 200 && e.stato < 300).length, esito: ok ? "inviata" : "errore", errore: ok ? "" : (esiti.length ? "il server di Apple ha risposto " + esiti[0].stato + " " + esiti[0].dettaglio : "dispositivo non iscritto") }, ok ? 200 : 502);
       }
@@ -5318,7 +5318,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         return new Response(tutto, { headers: { ...CORS, "Content-Type": "application/json" } });
       }
       if (action === "chatLeggi") {
-        // ChatI1, "Aggiorna questa chat": rilegge UN numero dal Mac e salva lo storico. Niente
+        // InChat, "Aggiorna questa chat": rilegge UN numero dal Mac e salva lo storico. Niente
         // interpretazione di orario/note e niente KV: serve solo ad accumulare i messaggi.
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
         const tel = (url.searchParams.get("tel") || "").trim();
@@ -5345,7 +5345,7 @@ async function searchOneAccount(env, account, q, maxResults) {
                          confermato: !!j.numero_confermato }, ok ? 200 : 502);
       }
       if (action === "chatRecenti") {
-        // ChatI1, "Aggiorna elenco": il Mac legge le chat recenti di WhatsApp Web (ospite e nostri),
+        // InChat, "Aggiorna elenco": il Mac legge le chat recenti di WhatsApp Web (ospite e nostri),
         // qui si salvano tutte in D1. Una chiamata D1 per chat, ben sotto il tetto di 50.
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
         const giorni = Math.max(1, Math.min(30, parseInt(url.searchParams.get("giorni") || "3", 10) || 3));
