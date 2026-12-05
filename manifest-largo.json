@@ -1,0 +1,13 @@
+{
+  "name": "Prova Largo",
+  "short_name": "Largo",
+  "start_url": "/Analisi/largo-test.html",
+  "scope": "/Analisi/",
+  "display": "standalone",
+  "background_color": "#fff3cd",
+  "theme_color": "#fff3cd",
+  "icons": [
+    { "src": "/Analisi/icons-arrivi/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/Analisi/icons-arrivi/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
