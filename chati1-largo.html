@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html class="vetro" lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>InChat Largo</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="InChat Largo">
+<link rel="manifest" href="manifest-chati1-largo.json">
+<link rel="apple-touch-icon" href="icons-inchat/icon-180.png?v=1">
+<link rel="apple-touch-icon" sizes="512x512" href="icons-inchat/icon-512.png?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="icons-inchat/icon-192.png?v=1">
+<meta name="theme-color" content="#f0f2f5">
+<style>
+  :root{
+    --ink:#111b21; --muted:#667781; --paper:#f0f2f5; --pannello:#fff; --line:#e9edef;
+    --in:#fff; --out:#d9fdd3; --accent:#00a884; --sel:#f0f2f5; --chiaro:#eef1f4;
+    --b1:#8fe3cf99; --b2:#a9bcff88; --b3:#ffc2dd77; --vin:#ffffff70; --vout:#7fe8c466; --vb:#ffffffb0; --vo:#2a405528; --vh:#ffffffd0; --vh2:#ffffff30; --g1:#ffffffcc; --g2:#ffffff33;
+    --sysfont:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-tema="chiaro"]){--ink:#e9edef;--muted:#8696a0;--paper:#0b141a;--pannello:#111b21;--line:#222d34;--in:#202c33;--out:#005c4b;--sel:#2a3942;--chiaro:#0b141a;
+      --b1:#00a88444; --b2:#4a64e044; --b3:#c0407a33; --vin:#ffffff17; --vout:#00c08a55; --vb:#ffffff30; --vo:#00000066; --vh:#ffffff4d; --vh2:#ffffff10; --g1:#ffffff40; --g2:#ffffff0d;}
+  }
+  :root[data-tema="scuro"]{--ink:#e9edef;--muted:#8696a0;--paper:#0b141a;--pannello:#111b21;--line:#222d34;--in:#202c33;--out:#005c4b;--sel:#2a3942;--chiaro:#0b141a;
+      --b1:#00a88444; --b2:#4a64e044; --b3:#c0407a33; --vin:#ffffff17; --vout:#00c08a55; --vb:#ffffff30; --vo:#00000066; --vh:#ffffff4d; --vh2:#ffffff10; --g1:#ffffff40; --g2:#ffffff0d;}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  /* PROVA LARGO (05/12/2026): sul Duo la pagina arriva sotto la colonna dei controlli. Lo sfondo e' quello dell'app
+     (cosi' la colonna non resta bianca) e solo i bordi laterali rispettano i margini di sicurezza. */
+  html{background:var(--paper);}
+  .app{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);}
+  html,body{height:100%;}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sysfont);-webkit-font-smoothing:antialiased;overflow:hidden;}
+  button{font-family:inherit;}
+  .app{display:grid;height:100%;position:relative;grid-template-columns:var(--elenco,390px) minmax(0,1fr);background:var(--pannello);}
+  .col{display:flex;flex-direction:column;min-height:0;min-width:0;}
+  .col.lista{border-right:1px solid var(--line);}
+  .col.dett{border-left:1px solid var(--line);background:var(--pannello);}
+  .testa{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--paper);border-bottom:1px solid var(--line);min-height:58px;}
+  .testa h1,.testa h2{font-size:17px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .testa small{display:block;font-weight:400;color:var(--muted);font-size:12px;}
+  .ib{border:0;background:transparent;color:var(--ink);font-size:20px;width:36px;height:36px;border-radius:18px;cursor:pointer;flex:none;}
+  .ib:active{background:var(--sel);} .ib:disabled{opacity:.4;}
+  .btn{border:0;background:var(--accent);color:#fff;font-weight:600;font-size:14px;padding:8px 14px;border-radius:18px;cursor:pointer;}
+  .btn.sec{background:var(--sel);color:var(--ink);} .btn:disabled{opacity:.5;}
+  .barra-lista{display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);}
+  .barra-lista select{border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:8px;padding:5px 6px;font-size:13px;}
+  .scorri{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .conv{display:flex;gap:11px;padding:10px 12px;margin:3px 8px;border-radius:16px;cursor:pointer;align-items:center;}
+  .conv:hover{background:var(--sel);}
+  .conv.sel{background:var(--vin);box-shadow:inset 0 1px 0 var(--vh),0 4px 14px var(--vo);border:1px solid var(--vb);padding:9px 11px;}
+  .av{width:44px;height:44px;border-radius:22px;background:#6b7c85;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none;background-image:linear-gradient(160deg,#ffffff59,transparent 56%);box-shadow:inset 0 1px 0 #ffffff80,0 2px 7px #00000030;}
+  .av.pr{flex-direction:column;gap:2px;line-height:1;background-color:var(--accent);} .av.pr b{font-size:1.05em;} .av.pr i{font-style:normal;font-size:.6em;font-weight:600;opacity:.92;}
+  .conv .c{flex:1;min-width:0;}
+  .conv .r1{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15.5px;}
+  .conv .r1 span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .conv .r1 small{font-weight:400;color:var(--muted);font-size:12px;flex:none;}
+  .conv .r2{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+  .conv .pren{display:inline-block;background:var(--accent);color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:0 6px;margin-left:6px;vertical-align:1px;}
+  .msgs{flex:1;overflow-y:auto;padding:14px 6% 18px;-webkit-overflow-scrolling:touch;
+    background:radial-gradient(55% 38% at 12% 8%,var(--b1),transparent 72%),radial-gradient(48% 40% at 92% 34%,var(--b2),transparent 72%),
+      radial-gradient(60% 46% at 28% 96%,var(--b3),transparent 72%),var(--chiaro);}
+  .giorno{text-align:center;margin:12px 0 6px;} .giorno span{background:var(--pannello);color:var(--muted);font-size:12px;padding:4px 10px;border-radius:8px;box-shadow:0 1px 1px #0000001a;}
+  /* vetro liquido: sfondo che sfuma, bordo di luce, riflesso diagonale in alto */
+  .b{max-width:78%;padding:9px 13px 6px;border-radius:20px;margin:8px 0;font-size:15px;line-height:1.38;overflow-wrap:anywhere;width:fit-content;
+    border:1px solid var(--vb);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+    box-shadow:0 8px 22px var(--vo),inset 0 1.5px 0 var(--vh),inset 0 -1px 0 var(--vh2);}
+  .b.in{margin-right:auto;border-bottom-left-radius:6px;
+    background:linear-gradient(158deg,var(--g1) 0%,var(--g2) 26%,transparent 46%),var(--vin);}
+  .b.out{margin-left:auto;border-bottom-right-radius:6px;
+    background:linear-gradient(202deg,var(--g1) 0%,var(--g2) 26%,transparent 46%),var(--vout);}
+  .b .meta{display:flex;gap:6px;justify-content:flex-end;align-items:center;font-size:11px;color:var(--muted);margin-top:1px;}
+  .b{position:relative;} .b.conrea{margin-bottom:20px;}
+  .b .rp{font-size:12px;color:var(--muted);margin-right:auto;opacity:.85;} .b .rp svg{width:13px;height:13px;vertical-align:-2px;}
+  .b .rea{position:absolute;bottom:-15px;padding:1px 7px;border-radius:12px;font-size:13px;line-height:1.5;border:1px solid var(--vb);
+    background:var(--vin);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 3px 9px var(--vo),inset 0 1px 0 var(--vh);}
+  .b.in .rea{left:12px;} .b.out .rea{right:12px;}
+  .b .fl{font-size:14px;line-height:1;cursor:pointer;}
+  .b.tr{cursor:pointer;}
+  .b .orig{display:none;margin-top:5px;padding-top:5px;border-top:1px dashed #00000026;font-size:13.5px;color:var(--muted);}
+  .b.apri .orig{display:block;}
+  .b .cn{font-size:10.5px;font-weight:700;color:var(--accent);margin-right:auto;}
+  .prog{padding:8px 14px 10px;background:var(--paper);border-bottom:1px solid var(--line);font-size:13px;}
+  .prog .pt{color:var(--ink);line-height:1.35;} .prog .ps{color:var(--muted);font-size:12px;margin-top:2px;}
+  .prog .pb{height:5px;border-radius:3px;background:var(--sel);margin-top:6px;overflow:hidden;} .prog .pb i{display:block;height:100%;width:0;background:var(--accent);transition:width .8s linear;}
+  .compo{background:var(--paper);border-top:1px solid var(--line);padding:8px 12px 4px;}
+  .compo .ant{display:none;margin-bottom:8px;padding:10px 12px;border-radius:16px;border:1px solid var(--vb);background:var(--vout);
+    -webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 6px 18px var(--vo),inset 0 1px 0 var(--vh);font-size:14.5px;line-height:1.4;}
+  .compo .ant.on{display:block;} .compo .ant .et{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;}
+  .compo .ant .sig{margin-top:7px;padding-top:7px;border-top:1px dashed #00000026;color:var(--muted);font-size:13px;}
+  .compo .ant .az{display:flex;gap:8px;margin-top:10px;justify-content:flex-end;}
+  .compo .riga{display:flex;gap:8px;align-items:flex-end;}
+  .compo textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:18px;padding:9px 14px;font:inherit;font-size:15px;line-height:1.35;max-height:140px;outline:none;}
+  .compo .lg{flex:none;border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:18px;height:38px;padding:0 10px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:4px;position:relative;}
+  .compo .lg select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px;}
+  .conv .r1 .fl2{font-size:12px;margin-left:5px;font-weight:400;}
+  .stato{font-size:13px;text-align:center;color:var(--muted);padding:6px 12px;min-height:30px;background:var(--paper);border-top:1px solid var(--line);}
+  .stato.ko{color:#c0392b;} .stato.lavoro{color:var(--accent);}
+  .piede{display:flex;gap:8px;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);}
+  .vuoto{color:var(--muted);text-align:center;padding:50px 24px;font-size:15px;line-height:1.5;}
+  .det{padding:14px;font-size:14px;overflow-y:auto;}
+  .det .nome{font-size:18px;font-weight:700;} .det .sub{color:var(--muted);margin-top:2px;}
+  .det .sez{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);}
+  .det .lab{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;}
+  .chip{display:inline-block;background:var(--sel);border-radius:12px;padding:3px 10px;margin:0 6px 6px 0;font-size:13px;}
+  .det a.btn{display:inline-block;text-decoration:none;margin-top:10px;margin-right:6px;}
+  .solo-mobile{display:none;}
+  /* box prenotazione in cima alla conversazione */
+  .pbox{background:var(--paper);border-bottom:1px solid var(--line);font-size:13.5px;}
+  .pbox .riga{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 14px;cursor:pointer;}
+  .pbox .riga .fr{margin-left:auto;color:var(--muted);transition:transform .15s;} .pbox.apri .fr{transform:rotate(180deg);}
+  .pbox .corpo{display:none;padding:2px 14px 12px;border-top:1px solid var(--line);}
+  .pbox.apri .corpo{display:block;}
+  .pbox .corpo .sez{margin-top:9px;} .pbox .lab{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px;}
+  .pbox .chip{margin:0;}
+  .conv .r3{color:var(--accent);font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  /* telefono: una colonna alla volta */
+  @media (max-width:760px){
+    .app{grid-template-columns:100%;}
+    .col.lista,.col.chat{display:none;}
+    body.vl .col.lista{display:flex;} body.vc .col.chat{display:flex;}
+    .msgs{padding:8px 10px;} .b{max-width:86%;}
+  }
+  @media (min-width:761px){ .solo-telefono{display:none;} }
+  .b .med{display:block;margin:2px 0 4px;max-width:100%;}
+  .b img{display:block;max-width:min(280px,100%);max-height:340px;border-radius:8px;}
+  .b video{max-width:min(300px,100%);border-radius:8px;}
+  .b audio{width:260px;max-width:100%;}
+  .b .file{color:inherit;font-weight:600;word-break:break-all;}
+  /* messaggi arrivati da Booking o Airbnb: colore, bordo ed etichetta propri */
+  .msgs .b.ota.booking{background:#dce9ff!important;color:#0b1f44!important;border:2px solid #003b95!important;}
+  .msgs .b.ota.airbnb{background:#ffe4e6!important;color:#4a0d14!important;border:2px solid #e0484f!important;}
+  .msgs .b.ota .cn{display:block;width:max-content;margin:0 0 6px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.2px;color:#fff!important;opacity:1;}
+  .msgs .b.ota.booking .cn{background:#003b95;}
+  .msgs .b.ota.airbnb .cn{background:#e0484f;}
+  .msgs .b.ota .meta,.msgs .b.ota .orig{color:inherit!important;opacity:.75;}
+  @media (prefers-color-scheme:dark){
+  :root:not([data-tema="chiaro"]) .msgs .b.ota.booking{background:#14264a!important;color:#e6eeff!important;border-color:#4d86e8!important;}
+  :root:not([data-tema="chiaro"]) .msgs .b.ota.airbnb{background:#42191e!important;color:#ffe9eb!important;border-color:#e0656c!important;}
+  :root:not([data-tema="chiaro"]) .msgs .b.ota.booking .cn{background:#1f5fd0;}
+  }
+  :root[data-tema="scuro"] .msgs .b.ota.booking{background:#14264a!important;color:#e6eeff!important;border-color:#4d86e8!important;}
+  :root[data-tema="scuro"] .msgs .b.ota.airbnb{background:#42191e!important;color:#ffe9eb!important;border-color:#e0656c!important;}
+  :root[data-tema="scuro"] .msgs .b.ota.booking .cn{background:#1f5fd0;}
+  .conv .nl{float:right;min-width:21px;height:21px;margin-left:8px;padding:0 6px;border-radius:11px;background:#00a884;color:#fff;font-size:12px;font-weight:800;line-height:21px;text-align:center;}
+  .conv.nuova .r1,.conv.nuova .r2{font-weight:700;color:var(--ink);}
+  .conv.nuova small{color:#00a884;font-weight:800;}
+  .msgs .sis{align-self:center;text-align:center;margin:6px auto;}
+  .msgs .sis span{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-style:italic;color:var(--muted);background:var(--pannello);border:1px dashed var(--muted);}
+  #sottoLista{cursor:pointer;}
+  /* 03/12: una sola riga in basso, niente strisce vuote */
+  .stato:empty{display:none;}
+  .piede{display:none!important;}
+  .compo{padding:6px 8px calc(6px + env(safe-area-inset-bottom));}
+  .compo .riga{gap:6px;align-items:flex-end;}
+  .compo .lg{width:38px;padding:0;justify-content:center;font-size:19px;border-radius:50%;}
+  .compo textarea{min-height:38px;padding:8px 14px;}
+  .compo .btn.invio{flex:none;width:38px;height:38px;padding:0;border-radius:50%;font-size:17px;line-height:38px;}
+  .apriwa{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;color:var(--accent);border:1.5px solid var(--line);background:var(--pannello);}
+  .apriwa svg{width:18px;height:18px;} .apriwa.occ{opacity:.4;}
+  .pbox .riga{flex-wrap:nowrap;overflow:hidden;padding:6px 12px;white-space:nowrap;}
+  .pbox .riga b{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  @media (max-width:430px){.pbox .riga b{display:none;}}
+  .pbox .riga .chip,.pbox .riga .tax{flex:none;}
+  .pbox .tax{display:inline-flex;align-items:center;gap:2px;height:25px;padding:0 8px;border-radius:7px;font-size:13px;font-weight:800;border:1.5px solid var(--line);background:var(--pannello);color:var(--muted);filter:grayscale(1);}
+  .pbox .tax.set{filter:none;color:#2b6ca3;border-color:#2b6ca3;background:#eef4fa;}
+  .pbox .tax.paid{filter:none;color:#3f6b2f;border-color:#5c8b4b;background:#e8f3e2;}
+  .pbox .tax.warn{filter:none;color:#c45a3a;border-color:#c45a3a;background:#fdf0ec;}
+  .spt{font-size:12px;font-weight:800;letter-spacing:-3px;padding-right:3px;margin-left:2px;color:var(--muted);cursor:pointer;}
+  .spt.letto{color:#1d9bf0;} .spt.errore{color:#c0392b;letter-spacing:0;}
+  
+  .av.pr{border-radius:12px;}
+  .av.pr.lm{background-color:#fff!important;color:#1d1d1f;border:2px solid #d9d9de;}
+  .cam{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 3px;margin-right:5px;border-radius:5px;font-size:11px;font-weight:800;color:#fff;background:#5c6b52;vertical-align:middle;line-height:1;}
+  .cam.lm{background:#fff;color:#1d1d1f;border:1.5px solid #cfcfd5;}
+  .pbox .chip.camc{display:inline-flex;align-items:center;}
+  .av{position:relative;}
+  .av img.ft{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;}
+  .av.pr.foto,.av.foto{border-radius:50%;}
+  .testa .av.grande{width:54px!important;height:54px!important;border:none;cursor:zoom-in;margin:-4px 0;}
+  #lente{position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:center;justify-content:center;cursor:zoom-out;}
+  #lente img{width:min(80vw,80vh,360px);height:auto;border-radius:20px;}
+  .conv .camcol{flex:none;width:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;}
+  .conv .camcol .cam{width:34px;height:34px;margin:0;border-radius:10px;font-size:16px;box-shadow:0 1px 4px #0000002e;}
+  .conv .camcol .cam:not(:only-child){width:28px;height:22px;border-radius:7px;font-size:12px;}
+  .b .tx{white-space:pre-wrap;overflow-wrap:anywhere;}
+  .b .tx a{color:inherit;text-decoration:underline;}
+  .b .tx code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;}
+  .conv .camcol{width:44px;}
+  .conv .camcol .camd{width:44px;height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1;color:#fff;background-color:var(--accent);background-image:linear-gradient(160deg,#ffffff59,transparent 56%);box-shadow:inset 0 1px 0 #ffffff80,0 2px 7px #00000030;}
+  .conv .camcol .camd b{font-size:17px;} .conv .camcol .camd i{font-style:normal;font-size:9.5px;font-weight:600;opacity:.92;}
+  .conv .camcol .camd.lm{background:#fff;color:#1d1d1f;border:2px solid #d9d9de;}
+  #maniglia{position:absolute;top:0;bottom:0;left:var(--elenco,390px);width:18px;margin-left:-9px;z-index:20;cursor:col-resize;touch-action:none;}
+  #maniglia::after{content:"";position:absolute;left:7px;top:calc(50% - 22px);width:4px;height:44px;border-radius:3px;background:var(--muted);opacity:.35;}
+  #maniglia:hover::after,#maniglia.tiro::after{opacity:.9;background:var(--accent);}
+  @media (max-width:760px){#maniglia{display:none;}}
+  /* 03/12: in basso resta solo lo stretto necessario per la barretta di sistema (prima si lasciava tutto il margine) */
+  .compo{padding:5px 8px max(5px, calc(env(safe-area-inset-bottom) - 22px));}
+  /* niente zoom col doppio tocco: lo zoom resta con le due dita */
+  html,body,body *{touch-action:pan-x pan-y;}        /* niente zoom, ne' con due dita ne' col doppio tocco */
+  #maniglia{touch-action:none;}
+  .testa .logo{width:42px;height:42px;border-radius:11px;flex:none;box-shadow:0 2px 6px #0000002b;}
+  #sottoLista em{font-style:normal;font-weight:700;color:var(--accent);}
+  .b.az{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s;}
+  .b.tira{transition:none;}
+  .b .cita{border-left:3px solid var(--accent);background:#00000010;border-radius:7px;padding:4px 8px;margin:0 0 5px;font-size:12.5px;color:var(--muted);max-height:3.2em;overflow:hidden;}
+  #rispA{display:flex;gap:8px;align-items:center;margin:0 0 6px;padding:6px 10px;border-left:4px solid var(--accent);background:var(--pannello);border-radius:10px;}
+  #rispA[hidden]{display:none;}
+  #rispA div{flex:1;min-width:0;font-size:12.5px;} #rispA b{display:block;color:var(--accent);font-size:12px;}
+  #rispA span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);}
+  #rispA button{border:0;background:none;color:var(--muted);font-size:17px;padding:4px 6px;cursor:pointer;}
+  #menuMsg{position:fixed;inset:0;z-index:90;background:#0000002e;}
+  #menuMsg .box{position:fixed;background:var(--pannello);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 34px #00000055;padding:6px;min-width:236px;}
+  #menuMsg .fac{display:flex;gap:2px;padding:2px 0 6px;border-bottom:1px solid var(--line);margin-bottom:4px;}
+  #menuMsg .fac button{border:0;background:none;font-size:24px;padding:4px 5px;border-radius:10px;cursor:pointer;} #menuMsg .fac button.mia{background:var(--sel);}
+  #menuMsg .voce{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:15px;padding:9px 10px;border-radius:10px;cursor:pointer;}
+  /* ricerca, filtri e riga di stato */
+  .cerca{display:flex;align-items:center;gap:7px;margin:8px 10px 0;padding:0 12px;height:36px;border-radius:11px;background:var(--paper);border:1px solid var(--line);color:var(--muted);}
+  .cerca input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink);font:inherit;font-size:16px;}
+  .filtri{display:flex;align-items:center;gap:5px;padding:8px 8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;}
+  .filtri button{flex:none;border:1px solid var(--line);background:var(--pannello);color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:5px 9px;border-radius:15px;cursor:pointer;white-space:nowrap;}
+  .filtri button.on{background:var(--accent);border-color:var(--accent);color:#fff;} .filtri em{font-style:normal;font-weight:800;}
+  .filtri label{margin-left:auto;flex:none;} .filtri select{border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;width:52px;padding:0;}
+  .testa .tit{min-width:0;flex:0 1 auto;} .testa .tit h2{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .testa .tit small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .testa .tit small:empty{display:none;}
+  /* icone disegnate */
+  .ic{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;}
+  .conv .r3{color:var(--muted);} .pbox .chip.ci{display:inline-flex;align-items:center;gap:5px;}
+  .pbox .tax{filter:none;} .pbox .tax .ic{width:15px;height:15px;}
+  /* sfondo sobrio: niente macchie di colore ne' effetto vetro */
+  .msgs{background:var(--chiaro)!important;}
+  .b{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 1px 2px #00000022!important;border-color:var(--line);border-radius:16px;}
+  .b.in{background:var(--in);} .b.out{background:var(--out);border-color:transparent;}
+  .b .rea,.compo .ant{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--pannello);box-shadow:0 1px 3px #00000026!important;}
+  :root{--chiaro:#eef1f4;}
+  /* iPad: il sistema sfuma cio' che sta subito sotto l'ora e la batteria; la testata scende di quanto basta per starne fuori.
+     Dove non c'e' un margine in alto (computer, iPhone a barra laterale) non cambia niente. */
+  /* qui il margine di sistema risulta zero ma la sfumatura c'e' lo stesso: spazio fisso, solo sull'iPad aperto come app */
+  html.ipad-app .testa{padding-top:calc(26px + env(safe-area-inset-top));}
+  /* nel menu dei messaggi non si seleziona niente: ne' faccine ne' testo sotto */
+  body.conmenu,body.conmenu *,#menuMsg,#menuMsg *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
+  #menuMsg .box.attesa{pointer-events:none;}
+  /* col mouse il testo si seleziona direttamente (il menu e' sul tasto destro); col dito si passa da «Seleziona una parte» */
+  @media (hover:hover) and (pointer:fine){ .b.az{-webkit-user-select:text;user-select:text;} }
+  #selTesto{position:fixed;inset:0;z-index:95;background:#00000066;display:flex;align-items:center;justify-content:center;padding:16px;}
+  #selTesto .box{width:min(560px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--pannello);color:var(--ink);border-radius:16px;box-shadow:0 14px 40px #00000066;}
+  #selTesto .cap{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);}
+  #selTesto .cap button{border:0;background:none;color:var(--muted);font-size:19px;padding:2px 8px;cursor:pointer;}
+  #selTesto .corpo{overflow:auto;padding:14px 16px;font-size:16px;line-height:1.5;}
+  #selTesto .corpo,#selTesto .corpo *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;}
+  #selTesto .tx{display:block;white-space:pre-wrap;overflow-wrap:anywhere;}
+  #selTesto .lab{margin:14px 0 4px;padding-top:10px;border-top:1px dashed var(--line);font-size:11px;text-transform:uppercase;color:var(--muted);}
+  /* foto e video come in WhatsApp: riempiono la bolla con un bordo sottile, angoli tondi; l'ora sopra la foto se non c'e' testo */
+  .msgs .b.visiva{padding:3px 3px 5px;width:min(340px,82%);max-width:min(340px,82%);border-radius:18px;}
+  .b.visiva .med{display:block;width:100%;margin:0;padding:0;border:0;background:#00000014;border-radius:15px;overflow:hidden;line-height:0;cursor:zoom-in;}
+  .b.visiva .med img,.b.visiva video.med{display:block;width:100%;max-width:100%;max-height:420px;min-height:90px;object-fit:cover;border-radius:15px;}
+  .b.visiva>.tx{display:block;padding:6px 9px 0;} .b.visiva .meta{padding:0 8px 0 9px;} .b.visiva .orig{margin-left:9px;margin-right:9px;}
+  .b.visiva .cita,.b.visiva .cn{margin-left:3px;margin-right:3px;margin-top:3px;}
+  .msgs .b.visiva.muta{padding:3px;}
+  .b.visiva.muta .meta{position:absolute;right:11px;bottom:10px;margin:0;padding:2px 8px;border-radius:11px;background:#00000080;color:#fff;}
+  .b.visiva.muta .meta .spt{color:#fff;} .b.visiva.muta .meta .spt.letto{color:#6fd0ff;} .b.visiva.muta .meta .rp{display:none;}
+  /* risposta citata */
+  .b .cita{display:block;max-height:none;border-left:4px solid #e8a33d;background:#0000000d;border-radius:11px;padding:6px 10px 7px;margin:1px -4px 6px;cursor:pointer;min-width:170px;}
+  .b .cita b{display:block;font-size:12.5px;color:#c07f1c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .b .cita span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.35;color:var(--muted);}
+  .b .cita.nostra{border-left-color:var(--accent);} .b .cita.nostra b{color:var(--accent);}
+  :root[data-tema="scuro"] .b .cita{background:#00000038;} :root[data-tema="scuro"] .b .cita.sua b{color:#ffcf70;}
+  .b.lampo{outline:3px solid var(--accent);outline-offset:2px;}
+  .b .cita span{color:var(--ink);opacity:.72;}
+  .b:has(.cita) .meta .rp{display:none;}
+  #lente.grande img{width:auto;height:auto;max-width:96vw;max-height:92vh;border-radius:16px;}
+  .compo .graffa{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--pannello);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .compo .graffa svg{width:20px;height:20px;} .compo .graffa:disabled{opacity:.4;}
+  #allegaBox{position:fixed;inset:0;z-index:92;background:#00000077;display:flex;align-items:center;justify-content:center;padding:14px;}
+  #allegaBox .box{width:min(520px,100%);max-height:88vh;display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--pannello);color:var(--ink);border-radius:18px;box-shadow:0 14px 40px #00000066;}
+  #allegaBox .cap{display:flex;justify-content:space-between;gap:10px;} #allegaBox .cap small{display:block;color:var(--muted);font-size:12.5px;}
+  #allegaBox .x{border:0;background:none;color:var(--muted);font-size:19px;cursor:pointer;}
+  #allegaBox .lista{display:flex;flex-wrap:wrap;gap:10px;overflow:auto;justify-content:center;}
+  #allegaBox figure{margin:0;width:140px;text-align:center;} #allegaBox figure:only-child{width:min(300px,100%);}
+  #allegaBox img,#allegaBox video,#allegaBox .doc{width:100%;height:140px;object-fit:cover;border-radius:12px;background:var(--paper);} #allegaBox figure:only-child img,#allegaBox figure:only-child video{height:auto;max-height:42vh;object-fit:contain;}
+  #allegaBox .doc{display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--muted);}
+  #allegaBox figcaption{font-size:11.5px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere;}
+  #allegaBox textarea{resize:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:9px 12px;font:inherit;font-size:16px;outline:none;}
+  #allegaBox .az{display:flex;justify-content:flex-end;gap:8px;} #allegaBox .stato{border:0;background:none;padding:0;}
+  .b .trascr{margin:2px 0 3px;max-width:300px;font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;}
+  .b .trascr.doppia{cursor:pointer;} .b .trascr.doppia>span:first-child::after{content:" 🌐";font-size:11px;opacity:.7;}
+  .b .trascr .or{display:none;margin-top:5px;padding-top:5px;border-top:1px solid var(--line);opacity:.75;} .b .trascr.apri .or{display:block;}
+  .conv .fatto{flex:none;align-self:center;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--accent);background:none;color:var(--accent);font-size:15px;font-weight:800;cursor:pointer;}
+  .rsom{padding:12px 14px 8px;} .rsom b{display:block;font-size:15px;} .rsom span{font-size:12.5px;color:var(--muted);}
+  .rcard{margin:6px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--pannello);cursor:pointer;}
+  .rcard.prova{opacity:.6;} .rcard .r1{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;} .rcard .r1 small{font-weight:500;color:var(--muted);white-space:nowrap;}
+  .rcard .dom{margin-top:6px;font-size:13px;color:var(--muted);border-left:3px solid #e8a33d;padding-left:8px;} .rcard .ris{margin-top:6px;font-size:13.5px;line-height:1.4;}
+  .attesa{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin:0 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--pannello);font-size:12.5px;color:var(--muted);flex-basis:100%;width:100%;box-sizing:border-box;}
+  .attesa[hidden]{display:none;} .attesa button{border:1.5px solid var(--accent);background:none;color:var(--accent);font:inherit;font-weight:700;border-radius:14px;padding:4px 11px;cursor:pointer;}
+  /* ===== vetro (04/12/2026, in prova): togliendo class="vetro" dal tag html si torna al piatto ===== */
+  :root{--vetro:#ffffff8c;--vbordo:#ffffffd9;--vombra:#1d33461f;--vluce:#ffffffe6;--mia:linear-gradient(155deg,#e9ffdd 0%,#d2f8c8 52%,#bdeeba 100%);--sua:#ffffffd6;--m1:#8fe3cf70;--m2:#a9bcff5c;--m3:#ffc2dd52;}
+  @media (prefers-color-scheme:dark){ :root:not([data-tema="chiaro"]){--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;} }
+  :root[data-tema="scuro"]{--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;}
+  html.vetro .col.lista,html.vetro .col.chat{position:relative;overflow:hidden;min-height:0;background:var(--paper);}   /* tinta unita, la stessa del sistema: niente stacchi tra le colonne ne' con la fascia del Duo */
+  html.vetro .app{background:var(--paper);}
+  html.vetro .alto,html.vetro .basso{position:absolute;left:0;right:0;z-index:6;background:var(--vetro);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);}
+  html.vetro .alto{top:0;border-bottom:1px solid var(--vbordo);box-shadow:0 6px 20px var(--vombra);}
+  html.vetro .basso{bottom:0;border-top:1px solid var(--vbordo);box-shadow:0 -6px 20px var(--vombra);}
+  html.vetro .basso:not(:has(.compo:not([style*="none"]))){background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;}
+  html.vetro .alto .testa,html.vetro .alto .filtri,html.vetro .alto .pbox,html.vetro .basso .compo,html.vetro .basso .piede{background:transparent!important;border-color:transparent;}
+  html.vetro .scorri{padding-top:var(--su,150px);}
+  html.vetro .msgs{background:transparent!important;padding-top:calc(var(--su,70px) + 10px)!important;padding-bottom:calc(var(--giu,60px) + 12px)!important;}
+  /* pulsanti e campi come bolle di vetro */
+  html.vetro .filtri{gap:6px;padding:9px 10px 10px;}
+  html.vetro .filtri button,html.vetro .cerca,html.vetro .compo textarea,html.vetro .compo .lg,html.vetro .compo .graffa,html.vetro .testa .ib,html.vetro .testa .apriwa,html.vetro .pbox .chip,html.vetro .attesa{
+    background:linear-gradient(160deg,var(--vluce) -40%,transparent 55%),var(--vetro)!important;border:1px solid var(--vbordo)!important;box-shadow:inset 0 1px 0 var(--vluce),0 3px 10px var(--vombra);}
+  html.vetro .filtri button{padding:6px 11px;border-radius:18px;color:var(--ink);}
+  html.vetro .filtri button.on{background:linear-gradient(160deg,#2fd3a9 0%,#00a884 55%,#008a6d 100%)!important;border-color:#ffffff59!important;color:#fff;box-shadow:inset 0 1px 0 #ffffff80,0 4px 12px #00a88455;}
+  html.vetro .btn.invio{background:linear-gradient(160deg,#2fd3a9,#00a884 55%,#008a6d);box-shadow:inset 0 1px 0 #ffffff80,0 4px 12px #00a88455;}
+  html.vetro .conv.sel{background:linear-gradient(160deg,var(--vluce) -50%,transparent 55%),var(--vetro);}
+  /* messaggi: i miei in verde sfumato, quelli dell'ospite appena trasparenti */
+  html.vetro .b.out{background:var(--mia);box-shadow:inset 0 1px 0 var(--vluce),0 3px 10px var(--vombra)!important;border-color:transparent;}
+  html.vetro .b.in{background:var(--sua);box-shadow:inset 0 1px 0 var(--vluce),0 3px 10px var(--vombra)!important;border-color:var(--vbordo);}
+  html.vetro #menuMsg .box,html.vetro #allegaBox .box,html.vetro #selTesto .box{background:linear-gradient(160deg,var(--vluce) -60%,transparent 45%),var(--vetro)!important;-webkit-backdrop-filter:blur(28px) saturate(1.9);backdrop-filter:blur(28px) saturate(1.9);border:1px solid var(--vbordo);}
+  /* filtri a icona, tutti in una riga */
+  html.vetro .filtri,.filtri{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;overflow:visible;padding:8px 8px 9px;}
+  html.vetro .filtri button,.filtri button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0 4px;min-width:0;border-radius:15px;}
+  .filtri button svg{width:20px;height:20px;} .filtri button span{font-size:9.5px;font-weight:600;line-height:1.15;white-space:nowrap;}
+  .filtri button em{position:absolute;top:-4px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5534b;color:#fff;font-size:10px;line-height:16px;font-style:normal;font-weight:800;text-align:center;} .filtri button em:empty{display:none;}
+  .testa .giorni{margin-left:auto;flex:none;} .testa .giorni select{border:1px solid var(--line);background:var(--pannello);color:var(--ink);font:inherit;font-size:13px;font-weight:600;height:32px;border-radius:16px;padding:0 8px;}
+  html.vetro .testa .giorni select{background:var(--vetro);border-color:var(--vbordo);box-shadow:inset 0 1px 0 var(--vluce);}
+  .testa .giorni~#bNotif,.testa .giorni~#bTema{margin-left:0!important;}
+  /* una colonna sola (telefono, Duo): niente linea sul fianco, il fondo continua nella fascia laterale */
+  @media (max-width:760px){ .col.lista,.col.chat{border:0!important;} #maniglia{display:none!important;} }
+  /* le due fasce sono barre sospese con gli angoli tondi */
+  html.vetro .alto,html.vetro .basso{left:6px;right:6px;border:1px solid var(--vbordo);border-radius:26px;overflow:hidden;}
+  html.vetro .alto{top:calc(6px + env(safe-area-inset-top));}
+  html.vetro .basso{bottom:6px;}
+  html.vetro .basso:not(:has(.compo:not([style*="none"]))){border:0;}
+  html.vetro .alto .testa{padding-top:10px;} html.vetro.ipad-app .alto .testa{padding-top:20px;}
+  html.vetro .alto .filtri{border:0;}
+  .pbox .riga .canale{flex:none;display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:7px;font-size:13px;font-weight:800;letter-spacing:-.3px;border:1px solid #ffffff4d;box-shadow:inset 0 1px 0 #ffffff40,0 2px 6px #0000002e;cursor:pointer;}
+  .pbox .riga .canale svg{width:16px;height:16px;}
+  .pbox .camc .nc{font-style:normal;}
+  /* schermi stretti (Duo, iPhone): ci sta tutto in una riga; il nome della camera e' gia' sotto quello dell'ospite */
+  @media (max-width:430px){ .pbox .riga{gap:5px;padding-left:8px;padding-right:6px;} .pbox .camc .nc.ha{display:none;} .pbox .riga .chip{padding-left:7px;padding-right:7px;} #sottoTitolo{display:none;} .pbox .riga .fr{margin-left:auto;} }
+  /* solo icone: il nome resta nel suggerimento e per la lettura vocale */
+  .filtri button span{display:none;} .filtri button svg{width:23px;height:23px;} html.vetro .filtri button,.filtri button{height:40px;padding:0;border-radius:20px;}
+  .conv.scorre{position:relative;overflow:visible;}
+  .conv.scorre::before{content:attr(data-azione);position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#fff;background:#6b7c85;padding:6px 11px;border-radius:15px;}
+  .conv.scorre.pronta::before{background:var(--accent);}
+  /* iOS ingrandisce la pagina da solo quando si tocca un campo con caratteri sotto i 16 px: era lo zoom che «restava» */
+  input,textarea,select,.compo textarea,.testa .giorni select{font-size:16px!important;}
+  /* niente barre di scorrimento */
+  *{scrollbar-width:none!important;} *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}
+  .compo .ant .tst{white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow-y:auto;font-size:15px;} .compo .ant .az{flex-wrap:wrap;} .compo .ant .az .btn{padding:8px 13px;}
+  /* dati della prenotazione al centro, freccetta di apertura in fondo a destra; il tasto per WhatsApp sempre in alto a destra */
+  .pbox .riga{justify-content:center;position:relative;padding-left:20px!important;padding-right:20px!important;}
+  .pbox .riga .fr{position:absolute;right:7px;margin:0!important;}
+  .testa #bWa{margin-left:auto;}
+  @media (max-width:430px){ .pbox .riga{gap:4px!important;padding-left:6px!important;padding-right:16px!important;} .pbox .riga .chip{padding-left:6px!important;padding-right:6px!important;font-size:13px;} .pbox .riga .fr{right:4px;} }
+  @media (max-width:350px){ .pbox .riga{gap:3px!important;padding-left:4px!important;padding-right:4px!important;} .pbox .riga .fr{display:none;} .pbox .riga .chip{font-size:12.5px!important;letter-spacing:-.15px;padding-left:5px!important;padding-right:5px!important;} }
+  /* anteprima dei link */
+  .b .lk{display:block;max-width:320px;margin:1px -5px 7px;border-radius:13px;overflow:hidden;background:#00000012;text-decoration:none;color:var(--ink);}
+  :root[data-tema="scuro"] .b .lk{background:#00000040;}
+  .b .lk img{display:block;width:100%;max-width:none;height:150px;object-fit:cover;border-radius:0;}
+  .b .lk.piccola{display:flex;align-items:center;} .b .lk.piccola img{width:64px;height:64px;flex:none;margin-left:8px;border-radius:9px;object-fit:contain;}
+  .b .lk .lkt{display:block;padding:7px 10px 8px;min-width:0;}
+  .b .lk b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.3;}
+  .b .lk .lkt>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.3;opacity:.72;margin-top:2px;}
+  .b .lk small{display:block;font-size:11.5px;opacity:.55;margin-top:3px;}
+  .compo .ant{position:relative;} .compo .ant .et{padding-right:34px;}
+  .compo .ant .chiudi{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--vbordo,var(--line));background:var(--sel);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;}
+  /* sticker: solo il disegno, con l'ora in una targhetta sotto */
+  html .msgs .b.adesivo,html.vetro .msgs .b.adesivo{background:none!important;border:0!important;box-shadow:none!important;padding:0;}
+  .msgs .b.adesivo .stk{display:block;width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 2px 5px #00000040);}
+  .msgs .b.adesivo.out .stk{margin-left:auto;}
+  .msgs .b.adesivo .meta{display:inline-flex;width:max-content;margin:4px 0 0;padding:2px 9px;border-radius:11px;background:var(--sua,var(--in));}
+  .msgs .b.adesivo.out .meta{margin-left:auto;display:flex;background:var(--mia,var(--out));}
+  .msgs .b.adesivo>.tx{display:none;}
+  /* rotellina di stato accanto al titolo: grigia = non aggiornato, blu = aggiornato */
+  .agg{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:5px;padding:0;border:0;background:none;color:#8e969c;vertical-align:-4px;flex:none;cursor:pointer;transition:color .3s;}
+  .agg svg{width:15px;height:15px;} .agg.ok{color:#2f8cff;} .agg.giro svg{animation:gira .8s linear infinite;}
+  .testa .agg.inchat{margin-left:-2px;}
+  @keyframes gira{to{transform:rotate(360deg);}}
+  @media (min-width:761px){ .agg.inchat{display:none;} }
+  #dispBox{position:fixed;inset:0;z-index:93;background:#00000077;display:flex;align-items:center;justify-content:center;padding:12px;}
+  #dispBox .box{width:min(480px,100%);max-height:90vh;display:flex;flex-direction:column;background:var(--pannello);color:var(--ink);border-radius:20px;box-shadow:0 14px 40px #00000066;overflow:hidden;}
+  #dispBox .cap{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border-bottom:1px solid var(--line);} #dispBox .cap .x{border:0;background:none;color:var(--muted);font-size:19px;cursor:pointer;}
+  #dispBox .lista{overflow-y:auto;padding:10px 12px 14px;} #dispBox .nota{font-size:12.5px;color:var(--muted);line-height:1.4;padding:6px 3px;}
+  #dispBox .attiva{width:100%;margin-bottom:10px;padding:11px;}
+  #dispBox .disp{border:1px solid var(--line);border-radius:15px;padding:10px 11px;margin-bottom:10px;background:var(--paper);} #dispBox .disp.ferma .gg,#dispBox .disp.ferma .fascia{opacity:.4;}
+  #dispBox .r1{display:flex;align-items:center;gap:8px;} #dispBox .nm{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;outline:none;border-bottom:1px dashed var(--line);}
+  #dispBox .qui{font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:9px;padding:2px 8px;} #dispBox .sotto{display:block;font-size:12px;color:var(--muted);margin-top:3px;}
+  #dispBox .gg{display:flex;gap:5px;margin-top:9px;} #dispBox .gg button{flex:1;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--pannello);color:var(--muted);font:inherit;font-weight:700;cursor:pointer;} #dispBox .gg button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  #dispBox .fascia{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:9px;font-size:13px;color:var(--muted);} #dispBox .fascia input{border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:9px;padding:4px 6px;font:inherit;min-width:92px;min-height:32px;}
+  #dispBox .az{display:flex;align-items:center;gap:8px;margin-top:10px;} #dispBox .pausa{display:flex;align-items:center;gap:6px;font-size:13.5px;margin-right:auto;} #dispBox .pausa input{width:18px;height:18px;}
+  #dispBox .az button,#dispBox .sempre{border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:13px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;} #dispBox .az .togli{color:#e5534b;}
+  #dispBox .modo{display:flex;gap:0;margin-top:9px;border:1px solid var(--line);border-radius:12px;overflow:hidden;} #dispBox .modo button{flex:1;border:0;background:var(--pannello);color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:7px;cursor:pointer;} #dispBox .modo button.on{background:var(--accent);color:#fff;}
+  #dispBox .turni{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;} #dispBox .turni small{color:var(--muted);} #dispBox .tn{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 11px;border-radius:14px;background:var(--accent);color:#fff;font-size:13px;font-weight:700;} #dispBox .tn button{border:0;background:#ffffff33;color:#fff;width:20px;height:20px;border-radius:50%;font-size:11px;cursor:pointer;}
+  #dispBox .veloci{display:flex;gap:6px;margin-top:8px;} #dispBox .veloci button,#dispBox .capi{flex:1;border:1px dashed var(--accent);background:none;color:var(--accent);border-radius:12px;padding:6px 4px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;} #dispBox .capi{width:100%;margin-top:9px;border-color:var(--line);color:var(--muted);}
+  #dispBox .fascia input[type=date]{min-width:132px;} #dispBox .capo{font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:9px;padding:1px 7px;} #dispBox .disp.solo{opacity:.75;}
+  #dispBox .avviso{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:13px;padding:10px 11px;margin-bottom:10px;} #dispBox .avviso .btn{display:block;width:100%;margin-top:8px;}
+  #dispBox .aprical{width:100%;margin-top:9px;border:1px solid var(--accent);background:none;color:var(--accent);border-radius:12px;padding:9px;font:inherit;font-weight:700;cursor:pointer;}
+  #dispBox .scelti{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.35;}
+  #dispBox .cal{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--pannello);padding:8px;}
+  #dispBox .mese{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;} #dispBox .mese b{text-transform:capitalize;font-size:14.5px;} #dispBox .mese button{width:38px;height:34px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font-size:18px;cursor:pointer;} #dispBox .mese button:disabled{opacity:.3;}
+  #dispBox .griglia{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;} #dispBox .griglia span{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:2px 0;}
+  #dispBox .griglia button{height:38px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:0;} #dispBox .griglia button.fs{color:#e5534b;} #dispBox .griglia button.oggi{border:2px solid var(--ink);}
+  #dispBox .griglia button.on{background:var(--accent);border-color:var(--accent);color:#fff;} #dispBox .griglia button:disabled{opacity:.28;cursor:default;}
+  .b .pag{display:flex;align-items:center;gap:7px;width:max-content;max-width:100%;margin:2px 0 7px;padding:5px 11px;border-radius:13px;font-size:13px;font-weight:700;color:#fff;box-shadow:0 2px 7px #00000030;}
+  .b .pag.ok{background:linear-gradient(160deg,#37c871,#1f9a52);} .b .pag.att{background:linear-gradient(160deg,#f0b44c,#d98a1c);} .b .pag.no{background:#7b838a;}
+</style>
+<script>
+// tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
+(function(){
+  const CHIAVE="chati1_tema2";      // chiave nuova: le scelte fisse di prima non valgono piu', si riparte da automatico
+  function leggi(){try{const t=localStorage.getItem(CHIAVE);return t==="chiaro"||t==="scuro"?t:"auto";}catch(e){return "auto";}}
+  let tema=leggi();
+  const buio=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
+  function applica(){
+    const vero=tema==="auto"?(buio&&buio.matches?"scuro":"chiaro"):tema;
+    document.documentElement.setAttribute("data-tema",vero);
+    const mt=document.querySelector('meta[name="theme-color"]'); if(mt)mt.content=vero==="scuro"?"#0b141a":"#f0f2f5";
+    const b=document.getElementById("bTema"); if(b){b.textContent=tema==="auto"?"◐":tema==="scuro"?"☾":"☀︎"; b.title="Tema: "+(tema==="auto"?"automatico, come il sistema":tema)+" (tocca per cambiare)";}
+  }
+  // iPad (si presenta anche come Mac con lo schermo tattile) aperto dall'icona in Home
+  const ipad=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  if(ipad&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad-app");
+  window.giraTema=function(){tema={auto:"chiaro",chiaro:"scuro",scuro:"auto"}[tema]; try{localStorage.setItem(CHIAVE,tema);}catch(e){} applica();};
+  applica();
+  document.addEventListener("DOMContentLoaded",applica);
+  if(buio){try{buio.addEventListener("change",applica);}catch(e){}}
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)applica();});
+})();
+</script>
+</head>
+<body class="vl">
+<div class="app">
+  <div id="maniglia" title="Trascina per allargare o stringere l'elenco (doppio tocco: misura normale)"></div>
+
+  <!-- colonna 1: conversazioni -->
+  <section class="col lista">
+    <div class="alto" id="altoL">
+    <div class="testa"><img class="logo" src="icons-inchat/icon-192.png" alt="Dispositivi e notifiche" title="Dispositivi e notifiche" onclick="dispositivi()" role="button" style="cursor:pointer"><h1>InChat<button type="button" class="agg" onclick="rinfresca()" title="Aggiorna" aria-label="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8 8 0 0 0 14 4.5l2-2.5"/><path d="M20 19.5V15h-4.5"/></svg></button><small id="sottoLista">InternoUno</small></h1>
+      <button id="bAggElenco" hidden></button>
+      <label class="giorni" title="Quanto indietro mostrare in «Tutte»"><select id="selGiorni" onchange="cambiaGiorni()"><option value="1">1 g</option><option value="3" selected>3 g</option><option value="7">7 g</option><option value="30">30 g</option><option value="0">tutto</option></select></label>
+      <button class="ib" id="bNotif" style="margin-left:auto;display:none" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
+      <button class="ib" id="bTema" style="margin-left:auto" title="Tema chiaro o scuro" onclick="giraTema()">☀︎</button>
+    </div>
+    <div class="cerca"><span aria-hidden="true"></span><input id="cerca" type="search" placeholder="Cerca nome, numero o camera" autocomplete="off" oninput="cercaOra()"></div>
+    <div class="filtri" id="filtri">
+      <button type="button" data-f="tutte" class="on" onclick="filtra('tutte')" title="Tutte le chat" aria-label="Tutte le chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h12v9H9l-4 3.5V14H4z"/><path d="M19 9h1v8h-1v3l-3.5-3H11"/></svg><span>Tutte</span><em></em></button><button type="button" data-f="leggere" onclick="filtra('leggere')" title="Da leggere" aria-label="Da leggere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg><span>Leggere</span><em></em></button><button type="button" data-f="rispondere" onclick="filtra('rispondere')" title="Da rispondere" aria-label="Da rispondere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 7 4 12l6 5v-3.2c5 0 8 1.4 10 4.7 0-6-3.4-9.3-10-9.6z"/></svg><span>Rispondi</span><em></em></button><button type="button" data-f="ai" onclick="filtra('ai')" title="Risposte automatiche" aria-label="Risposte automatiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8z"/><path d="M18.5 3.5v4M16.5 5.5h4"/></svg><span>AI</span><em></em></button><button type="button" data-f="casa" onclick="filtra('casa')" title="Ospiti in casa" aria-label="Ospiti in casa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10.5 19v-4.5h3V19"/></svg><span>In casa</span><em></em></button><button type="button" data-f="arrivo" onclick="filtra('arrivo')" title="Ospiti in arrivo" aria-label="Ospiti in arrivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="11.5" rx="2.5"/><path d="M9 8V5.5h6V8M9 8v11.5M15 8v11.5"/></svg><span>Arrivi</span><em></em></button><span id="contaConv" hidden></span></div>
+    <div class="prog" id="prog" style="display:none"><div class="pt" id="progT"></div><div class="ps" id="progS"></div><div class="ps" id="progN" style="color:#c0392b"></div><button class="btn sec" style="margin-top:6px;padding:4px 12px;font-size:12px" onclick="api('action=chatStop');document.getElementById('progN').textContent='Interrompo appena finisce la lettura in corso…'">Interrompi</button><div class="pb"><i id="progB"></i></div></div>
+    <div class="stato" id="statoLista"></div>
+    </div>
+    <div class="scorri" id="elenco"></div>
+  </section>
+
+  <!-- colonna 2: messaggi -->
+  <section class="col chat">
+    <div class="alto" id="altoC">
+    <div class="testa">
+      <button class="ib solo-telefono" onclick="vista('l')">‹</button>
+      <div class="av" id="avTesta" style="width:38px;height:38px;font-size:14px;display:none"></div>
+      <div class="tit"><h2 id="titolo">Seleziona una conversazione</h2><small id="sottoStato"></small></div><button type="button" class="agg inchat" onclick="rinfresca()" title="Aggiorna" aria-label="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8 8 0 0 0 14 4.5l2-2.5"/><path d="M20 19.5V15h-4.5"/></svg></button><span id="sottoTitolo" style="font-size:11.5px;color:var(--muted);flex:none;margin-left:auto"></span>
+      <a class="apriwa" id="bWa" onclick="waConTesto(event)" style="display:none" title="Apri questa chat nell'app WhatsApp (se hai scritto qualcosa, lo porta tradotto)" aria-label="Apri nell'app WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>
+    </div>
+    <div class="pbox" id="pbox" style="display:none"></div>
+    </div>
+    <div class="msgs" id="msgs"><div class="vuoto">Scegli una conversazione a sinistra.<br>I messaggi sono sempre in italiano: tocca una bolla con la bandierina per vedere l'originale.</div></div>
+    <div class="basso" id="bassoC">
+    <div class="stato" id="stato"></div>
+    <div class="compo" id="compo" style="display:none">
+      <div class="ant" id="ant"></div>
+      <div class="attesa" id="attesa" hidden><span>In attesa di risposta</span><button type="button" onclick="if(SEL)gestita(event,chiaveConv(SEL))">✓ Non serve rispondere</button></div>
+      <div id="rispA" hidden><div><b></b><span></span></div><button type="button" onclick="annullaRisposta()" aria-label="Annulla la risposta">✕</button></div>
+      <div class="riga">
+        <label class="lg" title="Lingua in cui viene tradotta la risposta"><span id="lgChip">🌐</span><select id="lgSel" onchange="cambiaLingua(this.value)"></select></label>
+        <button type="button" class="graffa" id="bAll" onclick="document.getElementById('scegliFile').click()" title="Allega foto, video o documenti" aria-label="Allega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l8.500-8.500a3.400 3.400 0 0 1 4.800 4.800L9.800 17.300a1.700 1.700 0 0 1-2.400-2.400L15 7.300"/></svg></button>
+        <input type="file" id="scegliFile" multiple hidden onchange="allega(this.files);this.value=''">
+        <textarea id="bozza" rows="1" placeholder="Scrivi in italiano…" oninput="this.style.height='auto';this.style.height=Math.min(140,this.scrollHeight)+'px'"></textarea>
+        <button class="btn invio" id="bTrad" onclick="inviaDiretto()" title="Traduci e invia" aria-label="Invia">➤</button>
+      </div>
+    </div>
+    <div class="piede" id="piede" style="display:none">
+      <button class="btn sec" id="bAggChat" onclick="aggiornaChat()">Aggiorna questa chat</button>
+    </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
+const VERSIONE = "05/12 13:25";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+// l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
+async function controllaVersione(){
+  try{
+    const h=await (await fetch("chati1.html?nc="+Date.now(),{cache:"no-store"})).text();
+    const m=h.match(/const VERSIONE = "([^"]+)"/); if(!m||m[1]===VERSIONE)return;
+    const b=document.getElementById("bozza"); if(b&&b.value.trim())return;        // stai scrivendo: dopo
+    if(sessionStorage.getItem("chati1_provata")===m[1])return;                    // una volta sola, mai in tondo
+    sessionStorage.setItem("chati1_provata",m[1]);
+    const q=new URLSearchParams(location.search); q.set("v",m[1]); location.replace("chati1.html?"+q);
+  }catch(e){}
+}
+const P = new URLSearchParams(location.search);
+let CONV = [];            // conversazioni dell'elenco
+let SEL = null;           // conversazione aperta
+let PRENOTAZIONI = null;  // bookings da Arrivi (solo lettura), caricate una volta
+let MAPTEL = {};          // ultime 9 cifre -> prenotazioni
+
+const FLAG = {it:"🇮🇹",en:"🇬🇧",es:"🇪🇸",fr:"🇫🇷",de:"🇩🇪",pt:"🇵🇹",zh:"🇨🇳",ru:"🇷🇺",ja:"🇯🇵",ko:"🇰🇷",pl:"🇵🇱",nl:"🇳🇱",ar:"🇸🇦",tr:"🇹🇷",sv:"🇸🇪",da:"🇩🇰",no:"🇳🇴",nb:"🇳🇴",fi:"🇫🇮",cs:"🇨🇿",ro:"🇷🇴",hu:"🇭🇺",el:"🇬🇷",uk:"🇺🇦",he:"🇮🇱",hi:"🇮🇳",th:"🇹🇭",vi:"🇻🇳",id:"🇮🇩",ca:"🇪🇸",hr:"🇭🇷",sk:"🇸🇰",bg:"🇧🇬"};
+const LNG = {it:"italiano",en:"inglese",es:"spagnolo",fr:"francese",de:"tedesco",pt:"portoghese",zh:"cinese",ru:"russo",ja:"giapponese",ko:"coreano",pl:"polacco",nl:"olandese",ar:"arabo",tr:"turco",sv:"svedese",da:"danese",no:"norvegese",fi:"finlandese",cs:"ceco",ro:"rumeno",hu:"ungherese",el:"greco",uk:"ucraino",he:"ebraico",hi:"hindi",th:"thailandese",vi:"vietnamita",id:"indonesiano",ca:"catalano",hr:"croato",sk:"slovacco",bg:"bulgaro"};
+
+// La chiave e' quella di Arrivi (localStorage 'arrivi_key'): mai scritta nel codice.
+function chiave(){
+  let k=""; try{k=localStorage.getItem("arrivi_key")||"";}catch(e){}
+  if(!k){ k=(prompt("Chiave d'accesso (la stessa di Arrivi):")||"").trim(); if(k){try{localStorage.setItem("arrivi_key",k);}catch(e){}} }
+  return k;
+}
+async function api(q){
+  const r=await fetch(`${WORKER}/?${q}&k=${encodeURIComponent(chiave())}`);
+  if(r.status===401){ try{localStorage.removeItem("arrivi_key");localStorage.removeItem("chati1_elenco");}catch(e){} dbSvuota(); throw new Error("chiave non valida: riapri la pagina e riscrivila"); }
+  const t=await r.text();
+  try{return JSON.parse(t);}catch(e){throw new Error("risposta non valida dal server ("+r.status+"): "+t.replace(/<[^>]*>/g," ").trim().slice(0,90));}
+}
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const t9=t=>{const c=String(t||"").replace(/\D/g,"");return c.length>=9?c.slice(-9):"";};
+function stato(id,t,cls){const e=document.getElementById(id);e.textContent=t||"";e.className="stato "+(cls||"");}
+function vista(v){document.body.classList.remove("vl","vc","vd");document.body.classList.add("v"+v);if(v==="d")document.body.classList.add("vc");}
+function telCompleto(c){
+  if(!c||!c.tel)return"";
+  if(c.tel_completo)return c.tel_completo;
+  const l=MAPTEL[t9(c.tel)];                       // numero completo dalla prenotazione, se c'e'
+  if(l&&l.length){const bk=l[0].booker||{};const d=String(bk.phone||bk.mobile||"").replace(/\D/g,"");if(d.length>=10)return d.replace(/^00/,"");}
+  return"";
+}
+function telMostra(c){const f=telCompleto(c);return f?"+"+f:(c&&c.tel?"…"+c.tel:"");}
+function infoPren(c){          // prenotazione piu' vicina a oggi per questo numero (se in Arrivi)
+  const l=c&&c.tel?(MAPTEL[t9(c.tel)]||[]):[]; if(!l.length)return null;
+  const oggi=Date.now(); const b=l.slice().sort((x,y)=>Math.abs(new Date(x.checkin)-oggi)-Math.abs(new Date(y.checkin)-oggi))[0];
+  const camera=(b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean).join(", ");
+  const d1=new Date((b.checkin||"").slice(0,10)+"T12:00:00"), d2=new Date((b.checkout||"").slice(0,10)+"T12:00:00");
+  // quando arriva e per quante notti: «altro ieri», «ieri», «oggi», «domani», altrimenti «12 dic», poi «· 2 notti»
+  let date="";
+  if(!isNaN(d1)){
+    const tra=Math.round((d1-new Date(oggiG()+"T12:00:00"))/86400000), notti=isNaN(d2)?0:Math.round((d2-d1)/86400000);
+    date=(tra===0?"oggi":tra===1?"domani":tra===-1?"ieri":tra===-2?"altro ieri":d1.getDate()+" "+d1.toLocaleDateString("it-IT",{month:"short"}).replace(".",""))+(notti>0?" · "+notti+(notti===1?" notte":" notti"):"");
+  }
+  return {b,lista:l,camera,date};
+}
+// con una prenotazione si mostra sempre il nome di chi ha prenotato (scelta di Filippo); senza, rubrica o numero
+const soloNumero=s=>!s||/^[+\d\s().\-…]+$/.test(String(s).trim());
+const maiuscole=s=>s===s.toLowerCase()||s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s'\-])(\p{L})/gu,(x,a,b)=>a+b.toUpperCase()):s;
+function nomePren(c){const ip=infoPren(c); if(!ip)return""; const bk=ip.b.booker||{}; return maiuscole([bk.first_name,bk.last_name].filter(Boolean).join(" ").trim());}
+function nomeConv(c){return nomePren(c)||c.nome||(c.tel?telMostra(c):(c.booking_id?"Prenotazione "+c.booking_id:"?"));}
+const NUMP={uno:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10};
+function sigla(nome){const n=String(nome||"").trim(); const m=n.match(/\d+/); if(m)return m[0];
+  for(const w of n.toLowerCase().split(/\s+/))if(NUMP[w])return String(NUMP[w]); return n.charAt(0).toUpperCase()||"?";}
+// camere con lo stesso aspetto di Arrivi (tenere allineati i colori con arrivi.html):
+// Campaldino = iniziale su colore della camera; Lorenzo il Magnifico = numero su riquadro bianco, sempre uguale
+const COL_CAMERA={gialla:["G","#e0a92e"],marrone:["M","#7a5230"],rossa:["R","#b03a2e"],verde:["V","#5c6b52"],azzurra:["A","#5b8fb0"]};
+function cameraDi(nome){
+  const k=String(nome||"").trim().toLowerCase(), c=COL_CAMERA[k];
+  if(c)return {lettera:c[0],col:c[1],lm:false};
+  if(NUMP[k]&&NUMP[k]<=5)return {lettera:String(NUMP[k]),col:"",lm:true};
+  return {lettera:sigla(nome),col:"",lm:false};
+}
+function badgeCamera(nome){const x=cameraDi(nome); return `<span class="cam${x.lm?" lm":""}"${x.col?` style="background:${x.col}"`:""} title="Camera ${esc(nome)}">${esc(x.lettera)}</span>`;}
+// foto profilo: sta sopra le iniziali (o il riquadro camera), che restano se la foto non arriva
+const urlFoto=c=>`${WORKER}/?action=chatFoto&tel=${encodeURIComponent(c.tel)}&v=${c.foto_v}&k=${encodeURIComponent(chiave())}`;
+function imgFoto(c){return c&&c.tel&&c.foto_v?`<img class="ft" src="${esc(urlFoto(c))}" alt="" onerror="this.parentNode&&this.parentNode.classList.remove('foto');this.remove()">`:"";}
+// in testa alla chat aperta si vede la foto anche con la prenotazione (la camera e' gia' scritta sotto); toccandola si ingrandisce
+function testata(c){
+  const av=document.getElementById("avTesta"), a=avatarDi(c), f=imgFoto(c);
+  av.className="av"+(f?" foto grande":a.cls); av.style.backgroundColor=f?"":(a.col||""); av.innerHTML=f?esc(iniziali(c))+f:a.html;
+  av.style.display="flex"; av.onclick=f?()=>ingrandisci(urlFoto(c)):null;
+}
+function ingrandisci(u,come){const d=document.createElement("div"); d.id="lente"; if(come)d.className=come; d.onclick=()=>d.remove(); const i=document.createElement("img"); i.src=u; i.alt="Foto del contatto"; d.appendChild(i); document.body.appendChild(d);}
+function avatarDi(c){      // con prenotazione: il riquadro della camera (come in Arrivi) e la data di arrivo; senza: il segnaposto di prima
+  const ip=infoPren(c); if(!ip)return {cls:c.foto_v?" foto":"",html:esc(iniziali(c))+imgFoto(c)};     // senza prenotazione: la sua foto
+  const st=(ip.b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean);
+  const d=new Date((ip.b.checkin||"").slice(0,10)+"T12:00:00");
+  const x=st.length?cameraDi(st[0]):{lettera:"–",col:"",lm:false};
+  return {cls:" pr"+(x.lm?" lm":""),col:x.col,html:`<b>${esc(x.lettera+(st.length>1?"+":""))}</b><i>${isNaN(d)?"":d.getDate()+"/"+(d.getMonth()+1)}</i>`};
+}
+function iniziali(c){const n=nomePren(c)||c.nome||"";const m=n.match(/[A-Za-zÀ-ÿ]/g);return m?(m[0]+(n.split(/\s+/)[1]||"").charAt(0)).toUpperCase():"#";}
+function chiaveConv(c){return c.tel||("b"+c.booking_id);}
+function quandoBreve(ts){
+  if(!ts)return""; const d=new Date(ts.replace(" ","T")+":00"); const oggi=new Date();
+  const g=x=>x.toISOString?new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime():0;
+  const diff=Math.round((g(oggi)-g(d))/86400000);
+  if(diff===0)return ts.slice(11,16); if(diff===1)return"Ieri";
+  if(diff<7)return d.toLocaleDateString("it-IT",{weekday:"short"}); return d.toLocaleDateString("it-IT",{day:"2-digit",month:"2-digit"});
+}
+
+// ---------- elenco ----------
+async function caricaElenco(zitto){
+  const g=document.getElementById("selGiorni").value;
+  if(!zitto&&!CONV.length)stato("statoLista","Carico…","lavoro");
+  try{
+    const d=await api("action=chatElenco&giorni="+g);
+    if(d.error){stato("statoLista",d.error,"ko");return false;}
+    CONVG=d.conversazioni||[]; ATTESA=d.in_attesa||null; GUASTO=d.guasto?d.guasto.testo:""; CONV=unisci(CONVG); stato("statoLista",d.guasto?"⚠︎ "+d.guasto.testo:"",d.guasto?"ko":"");
+    try{localStorage.setItem("chati1_elenco",JSON.stringify({g,c:CONVG.slice(0,60)}));}catch(e){}
+    if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)); if(n){ if(!n.lingua&&SEL.lingua)n.lingua=SEL.lingua; SEL=n;
+      const ch=document.getElementById("lgChip"); if(ch)ch.textContent=n.lingua?(FLAG[n.lingua]||"🌐"):"🌐";
+      const ls=document.getElementById("lgSel"); if(ls)ls.value=n.lingua||""; }}
+    disegnaElenco();
+    scaricaInAnticipo();
+    return true;
+  }catch(e){stato("statoLista",e.message,"ko");return false;}
+}
+// i giorni scelti restano su ogni dispositivo, anche dopo la riapertura
+function cambiaGiorni(){try{localStorage.setItem("chati1_giorni",document.getElementById("selGiorni").value);}catch(e){} CONV=[];caricaElenco();}
+function giorniSalvati(){try{const g=localStorage.getItem("chati1_giorni"), s=document.getElementById("selGiorni"); if(g!==null&&[...s.options].some(o=>o.value===g))s.value=g;}catch(e){}}
+// ---------- da leggere: il numero viene da WhatsApp (tramite Beeper); si segna letta la chat che apri tu ----------
+const APPENA_LETTE={};      // tel -> quando: il pallino sparisce subito, senza aspettare il server
+const daLeggereDi=c=>c&&c.non_letti>0&&!(APPENA_LETTE[c.tel]&&Date.now()-APPENA_LETTE[c.tel]<20000)?c.non_letti:0;
+async function segnaLetta(c){
+  if(!c||!c.tel||!daLeggereDi(c))return;
+  APPENA_LETTE[c.tel]=Date.now(); disegnaElenco();
+  try{const d=await api("action=chatLetto&tel="+encodeURIComponent(c.tel)); if(d.esito!=="letta")throw new Error(d.errore||d.error||d.esito); c.non_letti=0; delete APPENA_LETTE[c.tel];}
+  catch(e){delete APPENA_LETTE[c.tel]; disegnaElenco(); stato("stato","Non sono riuscito a segnarla come letta su WhatsApp: "+e.message,"ko");}
+}
+// in fondo alla riga, tutte allineate: l'icona della camera (stile Arrivi). Senza prenotazione il posto resta vuoto.
+function colonnaCamera(c){
+  const ip=infoPren(c); if(!ip)return `<div class="camcol"></div>`;
+  const st=(ip.b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean);
+  const x=st.length?cameraDi(st[0]):{lettera:"–",col:"",lm:false}, d=new Date((ip.b.checkin||"").slice(0,10)+"T12:00:00");
+  return `<div class="camcol"><span class="camd${x.lm?" lm":""}"${x.col?` style="background-color:${x.col}"`:""} title="${esc(st.join(", ")||"Camera da assegnare")}"><b>${esc(x.lettera+(st.length>1?"+":""))}</b><i>${isNaN(d)?"":d.getDate()+"/"+(d.getMonth()+1)}</i></span></div>`;
+}
+// ---------- ricerca e filtri ----------
+let FILTRO="tutte", CERCA="", TUTTE=null, TUTTE_V=null, CARICO_TUTTE=false;
+const piano=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const oggiG=()=>new Date(Date.now()-3*3600000).toLocaleDateString("sv-SE");        // la giornata cambia alle 3
+const prenDi=c=>(c&&c.tel&&MAPTEL[t9(c.tel)])||[];
+const inCasa=(b,o)=>(b.checkin||"").slice(0,10)<=o&&(b.checkout||"").slice(0,10)>=o;
+const inArrivo=(b,o)=>(b.checkin||"").slice(0,10)>=o;
+// ricerca, «In casa» e «In arrivo» guardano in tutto l'archivio, non solo negli ultimi giorni
+const serveTutto=()=>CERCA||FILTRO==="casa"||FILTRO==="arrivo"||FILTRO==="rispondere";
+async function caricaTutte(){
+  if(CARICO_TUTTE||(TUTTE&&TUTTE_V===VERS))return; CARICO_TUTTE=true; const v=VERS;
+  try{const d=await api("action=chatElenco&giorni=0"); if(!d.error){TUTTE=unisci(d.conversazioni||[]); TUTTE_V=v; disegnaElenco();}}catch(e){}
+  CARICO_TUTTE=false;
+}
+function visibili(){
+  let l=CONV;
+  if(serveTutto()&&TUTTE){const k=new Set(CONV.map(chiaveConv)); l=CONV.concat(TUTTE.filter(c=>!k.has(chiaveConv(c))));}
+  const o=oggiG();
+  if(CERCA){const parole=piano(CERCA).split(/\s+/).filter(Boolean), cifre=CERCA.replace(/\D/g,"");
+    return l.filter(c=>{const testo=piano([nomeConv(c),c.nome,c.tel,c.tel_completo,c.anteprima,...prenDi(c).flatMap(b=>[...(b.rooms||[]).map(r=>r.individual_room_name),(b.booker||{}).first_name,(b.booker||{}).last_name,b.booking_id])].join(" "));
+      return parole.every(p=>testo.includes(p))||(cifre.length>=5&&String(c.tel||"").includes(cifre.slice(-9)));});}
+  if(FILTRO==="leggere")return l.filter(c=>daLeggereDi(c));
+  if(FILTRO==="rispondere")return l.filter(c=>daRisp(c)).sort((a,b)=>String(b.da_rispondere).localeCompare(String(a.da_rispondere)));
+  if(FILTRO==="casa")return l.filter(c=>prenDi(c).some(b=>inCasa(b,o)));
+  if(FILTRO==="arrivo"){const primo=c=>prenDi(c).filter(b=>inArrivo(b,o)).map(b=>(b.checkin||"").slice(0,10)).sort()[0];
+    return l.filter(primo).sort((a,b)=>primo(a).localeCompare(primo(b))||String(b.ultimo||"").localeCompare(String(a.ultimo||"")));}
+  return l;
+}
+// ---------- «Da rispondere» ----------
+const GESTITE={}; let ATTESA=null;
+const daRisp=c=>c&&c.da_rispondere&&!(GESTITE[c.tel]>=c.da_rispondere)?c.da_rispondere:"";
+async function gestita(e,k){e.stopPropagation(); const c=trovaConv(k); if(!c||!c.da_rispondere)return; const ts=c.da_rispondere; GESTITE[c.tel]=ts; disegnaElenco();
+  try{const d=await api("action=chatGestita&tel="+c.tel+"&ts="+encodeURIComponent(ts)); if(d.esito!=="ok")throw 0;}catch(x){delete GESTITE[c.tel]; disegnaElenco(); stato("statoLista","Non salvato, riprova.","ko");}}
+// ---------- report delle risposte automatiche ----------
+let REPORT=null, REPORT_V=null;
+async function caricaReport(){
+  if(REPORT&&REPORT_V===VERS)return; const v=VERS;
+  try{const d=await api("action=chatRisposte&giorni=14"); if(d.error)throw new Error(d.error); REPORT=d.risposte||[]; REPORT_V=v;}catch(e){REPORT=REPORT||[]; stato("statoLista","Report non disponibile: "+e.message,"ko");}
+  if(FILTRO==="ai")disegnaElenco();
+}
+function disegnaReport(el){
+  if(!REPORT){el.innerHTML='<div class="vuoto">Carico le risposte automatiche…</div>'; caricaReport(); return;}
+  const o=new Date().toLocaleDateString("sv-SE"), sette=new Date(Date.now()-7*86400000).toLocaleDateString("sv-SE");
+  const prova=r=>String(r.tel)==="331543234", veri=REPORT.filter(r=>!prova(r));
+  const nome=r=>{const c=trovaConv(chiaveConv({tel:r.tel})); return c?nomeConv(c):(r.nome||"+"+r.tel);};
+  const conto=`<div class="rsom"><b>Risposte automatiche</b><span>Ospiti: oggi ${veri.filter(r=>r.ts.slice(0,10)===o).length} · 7 giorni ${veri.filter(r=>r.ts.slice(0,10)>=sette).length} · 14 giorni ${veri.length}${REPORT.length>veri.length?" · tue prove "+(REPORT.length-veri.length):""}</span></div>`;
+  el.innerHTML=conto+(REPORT.length?REPORT.map(r=>`<div class="rcard${prova(r)?" prova":""}" onclick="apriTel('${esc(r.tel)}')"><div class="r1"><span>${esc(nome(r))}${prova(r)?" · prova":""}</span><small>${esc(r.ts.slice(8,10)+"/"+r.ts.slice(5,7)+" "+r.ts.slice(11,16))}</small></div>${r.domanda?`<div class="dom">${esc(r.domanda)}</div>`:""}<div class="ris">✨ ${esc(r.risposta)}</div></div>`).join(""):'<div class="vuoto">Nessuna risposta automatica negli ultimi 14 giorni.</div>');
+}
+function apriTel(t){const c=CONV.concat(TUTTE||[]).find(x=>x.tel===t); if(c)apri(chiaveConv(c)); else {caricaTutte().then(()=>{const y=(TUTTE||[]).find(x=>x.tel===t); if(y)apri(chiaveConv(y));});}}
+function filtra(f){FILTRO=f; if(f==="ai")REPORT_V=null,caricaReport(); document.querySelectorAll("#filtri button").forEach(b=>b.classList.toggle("on",b.dataset.f===f)); if(serveTutto())caricaTutte(); disegnaElenco(); document.getElementById("elenco").scrollTop=0;}
+function cercaOra(){CERCA=document.getElementById("cerca").value.trim(); if(CERCA)caricaTutte(); disegnaElenco(); document.getElementById("elenco").scrollTop=0;}
+const trovaConv=k=>CONV.find(x=>chiaveConv(x)===k)||(TUTTE||[]).find(x=>chiaveConv(x)===k);
+const VUOTO={tutte:"Nessuna conversazione in questo periodo.",leggere:"Hai letto tutto.",rispondere:"Non c'è nessuno in attesa di risposta.",casa:"Nessuna chat con ospiti in casa oggi.",arrivo:"Nessuna chat con arrivi in programma."};
+
+// ---------- icone disegnate (al posto delle faccine) ----------
+const ICO={letto:'<path d="M3 18v-7h18v7M3 15h18M6 11V7h12v4"/>',ora:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',euro:'<path d="M17 6.5a7 7 0 1 0 0 11M4 10.5h9M4 13.5h8"/>',
+  attento:'<path d="M12 4 3 20h18L12 4z"/><path d="M12 10v4M12 17v.5"/>',nota:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',file:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  telefono:'<path d="M6 3h4l1.5 5-2.5 1.5a12 12 0 0 0 5.5 5.500L16 12.5l5 1.5v4c0 1.500-1 2.500-2.500 2.500C10 20.500 3.500 14 3.500 5.500 3.500 4 4.500 3 6 3z"/>',timer:'<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>',
+  lente:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="m20 20-4.500-4.500"/>'};
+const ico=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]||""}</svg>`;
+
+// ---------- riga di stato sotto il nome: camera e a che punto e' il soggiorno ----------
+function statoSoggiorno(c){
+  const ip=infoPren(c); if(!ip)return "";
+  const o=oggiG(), l=prenDi(c), b=l.find(x=>inCasa(x,o))||ip.b, a=(b.checkin||"").slice(0,10), p=(b.checkout||"").slice(0,10);
+  const gg=x=>Math.round((new Date(x+"T12:00:00")-new Date(o+"T12:00:00"))/86400000), data=x=>new Date(x+"T12:00:00").toLocaleDateString("it-IT",{day:"numeric",month:"short"}).replace(".","");
+  const quando=x=>gg(x)===1?"domani":(gg(x)===0?"oggi":"il "+data(x));
+  const momento=a>o?"arriva "+quando(a):a===o?"arriva oggi":p===o?"parte oggi":p>o?"in struttura · parte "+quando(p):"partito il "+data(p);
+  const camere=(b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean).join(", ");
+  return [camere||"camera da assegnare",momento].join(" · ");
+}
+function intestazione(c){
+  document.getElementById("titolo").textContent=nomeConv(c);
+  const st=statoSoggiorno(c), n=soloNumero(nomeConv(c))?"":telMostra(c);
+  document.getElementById("sottoStato").textContent=st||n; document.getElementById("sottoTitolo").textContent=st?n:"";
+}
+function disegnaElenco(){
+  const tot=CONV.filter(c=>daLeggereDi(c)).length;
+  document.getElementById("contaConv").textContent=CONV.length?CONV.length+" conversazioni":"";
+  document.getElementById("sottoLista").innerHTML="InternoUno";   // il numero da leggere sta sul tasto «Leggere»
+  document.title=(tot?"("+tot+") ":"")+"InChat · InternoUno";
+  try{ if(navigator.setAppBadge){ tot?navigator.setAppBadge(tot):navigator.clearAppBadge(); } }catch(e){}
+  const el=document.getElementById("elenco");
+  document.querySelector('#filtri [data-f="leggere"] em').textContent=tot?tot:"";
+  {const x=SEL&&trovaConv(chiaveConv(SEL)), b=document.getElementById("attesa"); if(b)b.hidden=!(x&&daRisp(x));}
+  const attesa=ATTESA?ATTESA.filter(c=>!(GESTITE[c.tel]>=c.ts)).length:CONV.filter(c=>daRisp(c)).length;      // tutte, anche oltre i giorni mostrati
+  document.querySelector('#filtri [data-f="rispondere"] em').textContent=attesa?attesa:"";
+  if(FILTRO==="ai"&&!CERCA){disegnaReport(el); return;}
+  const lista=visibili();
+  if(CONV.length&&!lista.length){el.innerHTML=`<div class="vuoto">${CERCA?(CARICO_TUTTE?"Cerco…":"Nessun risultato."):VUOTO[FILTRO]}</div>`;return;}
+  if(!CONV.length){
+    el.innerHTML='<div class="vuoto">Nessuna conversazione in questo periodo.<br><br>I messaggi nuovi compaiono qui da soli (Mac acceso e Beeper aperto).</div>';
+    return;
+  }
+  el.innerHTML=lista.map(c=>{
+    const k=chiaveConv(c); const pren=c.tel&&MAPTEL[t9(c.tel)];
+    const nl=daLeggereDi(c);
+    return `<div class="conv${SEL&&chiaveConv(SEL)===k?" sel":""}${nl?" nuova":""}" data-k="${esc(k)}" onclick="apri('${esc(k)}')">
+      <div class="av${c.foto_v?" foto":""}">${esc(iniziali(c))}${imgFoto(c)}</div>
+      <div class="c"><div class="r1"><span>${esc(nomeConv(c))}${c.lingua?`<span class="fl2" title="${esc(LNG[c.lingua]||c.lingua)}">${FLAG[c.lingua]||"🌐"}</span>`:""}</span><small>${esc(quandoBreve(c.ultimo))}</small></div>
+      <div class="r2">${nl?`<span class="nl" title="Messaggi da leggere">${nl>99?"99+":nl}</span>`:""}${avvisoDi(c.anteprima)?`<i>${esc(avvisoDi(c.anteprima))}</i>`:(c.ultima_dir==="out"?(SPUNTA[c.spunta]?`<span class="spt ${c.spunta}">${SPUNTA[c.spunta][0]}</span> `:"")+"Tu: ":"")+esc(senzaSegni(c.anteprima))}</div>
+      ${pren?(()=>{const ip=infoPren(c);return ip?`<div class="r3">${ico("letto")} ${esc(ip.camera||"camera da assegnare")}${ip.date?" · "+esc(ip.date):""}</div>`:"";})():""}</div>${colonnaCamera(c)}${FILTRO==="rispondere"&&daRisp(c)?`<button type="button" class="fatto" onclick="gestita(event,'${esc(k)}')" title="Non serve rispondere" aria-label="Segna come gestita">✓</button>`:""}</div>`;
+  }).join("");
+}
+
+// ---------- conversazione ----------
+async function apri(k){
+  const c=trovaConv(k); if(!c)return;
+  if(CHIUDI_ANT)CHIUDI_ANT("");
+  SEL=c; disegnaElenco(); vista("c");
+  intestazione(c);
+  testata(c);
+  document.getElementById("piede").style.display="flex";
+  disegnaCompo(c);
+  const w=document.getElementById("bWa");
+  {const f=telCompleto(c); if(f){w.href="whatsapp://send?phone="+f; w.style.display="";} else w.style.display="none";}
+  document.getElementById("bAggChat").style.display="none";
+  try{history.replaceState(null,"","chati1.html?"+(c.tel?"tel="+c.tel:"b="+c.booking_id));}catch(e){}
+  disegnaDettagli(c);
+  segnaLetta(c);
+  await caricaMessaggi(c,0);
+}
+// un messaggio arrivato mentre la chat e' gia' aperta si segna letto quando tocchi i messaggi
+document.addEventListener("click",e=>{if(SEL&&e.target.closest&&e.target.closest("#msgs"))segnaLetta(CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)));});
+async function caricaMessaggi(c,tentativo){
+  const k=chiaveConv(c);
+  if(tentativo===0){ if(MEM[k]){disegnaMessaggi(MEM[k],true);FIRMA[k]=firmaDi(MEM[k]);stato("stato","");} else {delete FIRMA[k];document.getElementById("msgs").innerHTML="";stato("stato","Carico…","lavoro");} }
+  const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id);
+  try{
+    const d=await leggiChat(c);
+    if(!SEL||chiaveConv(SEL)!==chiaveConv(c))return;   // nel frattempo ne hai aperta un'altra
+    if(d.error){stato("stato",d.error,"ko");return;}
+    if(d.tel_completo&&!c.tel_completo){c.tel_completo=d.tel_completo;document.getElementById("titolo").textContent=nomeConv(c);disegnaElenco();disegnaDettagli(c);const w=document.getElementById("bWa");w.href="whatsapp://send?phone="+d.tel_completo;w.style.display="";}
+    if(d.nome&&!c.nome){c.nome=d.nome;document.getElementById("titolo").textContent=nomeConv(c);disegnaElenco();}
+    const ms=d.messaggi||[], firma=firmaDi(ms);
+    // mentre ascolti un vocale la pagina non si ridisegna (lo interromperebbe): lo fa al giro dopo
+    const suona=tentativo!==0&&[...document.querySelectorAll("#msgs audio,#msgs video")].some(x=>!x.paused);
+    const cambiata=FIRMA[k]!==firma; MEM[k]=ms; conserva(k,ms);
+    if(suona){ if(cambiata)setTimeout(()=>caricaMessaggi(c,1),4000); return; }
+    FIRMA[k]=firma;
+    if(cambiata)disegnaMessaggi(ms,tentativo===0);
+    if(!OCCUPATO)stato("stato",ms.length?"":"Nessun messaggio salvato.");
+    if(d.ancora_da_tradurre>0&&!TRAD[k]){ TRAD[k]=true;
+      Promise.all(domandeDi(c).map(x=>api("action=chatTraduci&"+x))).then(rr=>({tradotti:rr.reduce((s,r)=>s+((r&&r.tradotti)||0),0)})).then(r=>{TRAD[k]=false; if(r&&r.tradotti&&SEL&&chiaveConv(SEL)===k)caricaMessaggi(c,1);}).catch(()=>{setTimeout(()=>TRAD[k]=false,15000);}); }
+  }catch(e){if(tentativo===0&&SEL&&chiaveConv(SEL)===k)stato("stato",MEM[k]?"Senza collegamento: vedi l'ultima copia salvata.":e.message,"ko");}
+}
+function urlMedia(m){return `${WORKER}/?action=chatMedia&id=${m.id}&k=${encodeURIComponent(chiave())}`;}
+// il testo del vocale (trascritto sul Mac): in italiano, e toccandolo l'originale
+function trascrizione(m){
+  if(!m.voce)return"";
+  const trad=m.voce_it&&m.voce_it.trim()&&m.voce_lingua!=="it", l=m.voce_lingua||"";
+  return `<div class="trascr${trad?" doppia":""}" ${trad?`onclick="event.stopPropagation();this.classList.toggle('apri')" title="Detto in ${esc(LNG[l]||l)}: tocca per l'originale"`:""}><span>${esc(trad?m.voce_it:m.voce)}</span>${trad?`<span class="or">${FLAG[l]||"🌐"} ${esc(m.voce)}</span>`:""}</div>`;
+}
+// gli sticker di WhatsApp sono immagini webp: si mostrano senza nuvoletta
+const eAdesivo=m=>m.media==="sticker"||(m.media==="img"&&/\.webp$/i.test(m.media_nome||""));
+function allegato(m){
+  if(!m.media)return"";
+  const u=esc(urlMedia(m));
+  if(eAdesivo(m))return `<img class="stk" src="${u}" alt="sticker" loading="lazy" onload="immaginePronta()">`;
+  if(m.media==="img")return `<button type="button" class="med foto" onclick="event.stopPropagation();ingrandisci(urlMedia({id:${m.id}}),'grande')" aria-label="Ingrandisci la foto"><img src="${u}" alt="foto" loading="lazy" onload="immaginePronta()"></button>`;
+  if(m.media==="audio")return `<audio class="med" controls preload="none" src="${u}" onclick="event.stopPropagation()"></audio>${trascrizione(m)}`;
+  if(m.media==="video")return `<video class="med" controls playsinline preload="none" src="${u}" onclick="event.stopPropagation()"></video>`;
+  return `<a class="med file" href="${u}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${ico("file")} ${esc(m.media_nome||"allegato")}</a>`;
+}
+let VICINO_AL_FONDO=true;
+// le fasce di vetro galleggiano: l'elenco e i messaggi lasciano sopra e sotto lo spazio che occupano
+function misuraVetro(){
+  const metti=(fascia,nome,chi)=>{const f=document.getElementById(fascia); if(!f)return; const col=f.parentElement, h=f.offsetHeight; if(!h&&!col.offsetHeight)return;
+    const spazio=h?(fascia==="bassoC"?col.clientHeight-f.offsetTop:f.offsetTop+h):0; const m=document.getElementById(chi), inFondo=m&&m.scrollHeight-m.scrollTop-m.clientHeight<60; if(col.style.getPropertyValue(nome)===spazio+"px")return; col.style.setProperty(nome,spazio+"px"); if(chi==="msgs"&&inFondo)m.scrollTop=m.scrollHeight;};
+  metti("altoL","--su","elenco"); metti("altoC","--su","msgs"); metti("bassoC","--giu","msgs");
+}
+if(window.ResizeObserver){const o=new ResizeObserver(misuraVetro); addEventListener("DOMContentLoaded",()=>["altoL","altoC","bassoC"].forEach(i=>{const e=document.getElementById(i); if(e)o.observe(e);}));}
+function immaginePronta(){const b=document.getElementById("msgs"); if(VICINO_AL_FONDO)b.scrollTop=b.scrollHeight;}
+const SEGNAPOSTO=/^\[(immagine|video|vocale|allegato)\]$/;
+// avvisi di WhatsApp (chiamate, messaggi effimeri): non sono parole del cliente, si mostrano come riga di servizio
+const AVVISI=[
+  [/^(incoming (voice |video )?call\. use the whatsapp app|chiamata (vocale |video )?in arrivo\. usa l.app)/i,()=>"Chiamata in arrivo su WhatsApp"],
+  [/^(missed (voice |video )?call\.?$|chiamata (vocale |video )?persa\.?$)/i,()=>"Chiamata persa su WhatsApp"],
+  [/^(new messages (are )?set to disappear|(i )?nuovi messaggi (sono )?impostati per (scomparire|sparire)|automatically enabled disappearing)/i,t=>{const m=t.match(/(\d+)\s*(month|mes|day|giorn|week|settiman|hour|or[ae])/i);
+    return "Messaggi effimeri attivi"+(m?": spariscono dopo "+m[1]+" "+({month:"mesi",mes:"mesi",day:"giorni",giorn:"giorni",week:"settimane",settiman:"settimane",hour:"ore",ora:"ore",ore:"ore"}[m[2].toLowerCase()]||""):"")}],
+  [/^(disappearing messages (were |was )?(turned off|disabled)|messages (are )?no longer set to disappear|(i )?messaggi effimeri (sono stati )?disattivati)/i,()=>"Messaggi effimeri disattivati"]];
+// tocco sulla data di aggiornamento: quanto spazio concede il dispositivo alla pagina (per capire la fascia laterale)
+function misure(){
+  const box=document.getElementById("misure"); if(box){box.remove();return;}
+  const p=document.createElement("div"); p.style.cssText="position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+  document.body.appendChild(p); const c=getComputedStyle(p), i=[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft].map(x=>Math.round(parseFloat(x)||0)); p.remove();
+  const d=document.createElement("div"); d.id="misure"; d.onclick=()=>d.remove();
+  d.style.cssText="position:fixed;left:12px;right:12px;top:90px;z-index:99;padding:14px;border-radius:12px;background:#111b21;color:#fff;font:600 15px/1.7 -apple-system,sans-serif;white-space:pre-line;box-shadow:0 8px 30px #0008";
+  const sistema=(navigator.userAgent.match(/OS (\d+[_.]\d+)/)||[])[1]||"?", app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  d.textContent=["MISURE (tocca per chiudere)","versione: agg. "+VERSIONE,"pagina: "+innerWidth+" × "+innerHeight,"larghezza app: "+Math.round(document.querySelector(".app").getBoundingClientRect().width),
+    "schermo: "+screen.width+" × "+screen.height,"margini riservati  alto "+i[0]+" · destra "+i[1]+" · basso "+i[2]+" · sinistra "+i[3],(app?"aperta come app":"aperta nel browser")+" · sistema "+sistema.replace("_",".")].join("\n");
+  document.body.appendChild(d);
+}
+// ---------- notifiche (prova): iPad e iPhone da iOS 18.4, app aggiunta alla schermata Home ----------
+let CHIAVE_PUSH="";
+// la campanella compare SOLO dove le notifiche si possono avere ma non sono attive: attivate, sparisce
+function campanella(attiva){const b=document.getElementById("bNotif"); if(!b)return; b.style.display=attiva?"none":""; b.title="Attiva le notifiche su questo dispositivo";
+  const t=document.getElementById("bTema"); if(t)t.style.marginLeft=attiva?"auto":"0";}
+const nomeQui=()=>/Android/i.test(navigator.userAgent)?"Telefono Android":/iPhone/.test(navigator.userAgent)?"iPhone":(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))?"iPad":/Macintosh/.test(navigator.userAgent)?"Mac":"Computer";
+const parametri=j=>"endpoint="+encodeURIComponent(j.endpoint)+"&p256dh="+encodeURIComponent(j.keys.p256dh)+"&auth="+encodeURIComponent(j.keys.auth)+"&nome="+encodeURIComponent(nomeQui());
+// chi gestisce le notifiche: Apple di recente lo fa da sola; Android (e gli altri) passano da un piccolo «service worker»
+let GESTORE=null;
+async function gestore(){
+  if(GESTORE)return GESTORE;
+  if(window.pushManager)return GESTORE=window.pushManager;
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;
+  try{const r=await navigator.serviceWorker.register("sw-inchat.js",{scope:"./chati1.html"});
+    for(let i=0;i<100&&!(r.active&&r.active.state==="activated");i++)await new Promise(ok=>setTimeout(ok,150));      // la prima volta ci mette un attimo: senza, il primo tocco dava errore
+    return r.active?(GESTORE=r.pushManager):null;}catch(e){return null;}
+}
+async function mioIndirizzo(){try{const g=await gestore(), s=g&&g.getSubscription&&await g.getSubscription(); return s?s.endpoint:"";}catch(e){return "";}}
+async function preparaNotifiche(){
+  const g=await gestore(); if(!g)return;
+  try{const d=await api("action=chatPushChiave"); CHIAVE_PUSH=d.chiave||"";}catch(e){}
+  try{ const s=g.getSubscription&&await g.getSubscription();     // gia' attive: si rinnova l'iscrizione, senza chiedere niente
+    if(s){const r=await api("action=chatPushIscrivi&rinnovo=1&"+parametri(s.toJSON())); if(r.esito==="tolto"){try{await s.unsubscribe();}catch(e){}} campanella(r.esito==="ok");} else campanella(false);
+  }catch(e){campanella(false);}
+}
+const byteDa=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+async function notifiche(){
+  const dillo=(t,c)=>stato("statoLista",t,c);
+  const app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  const g=GESTORE||await gestore();
+  if(!g){dillo(app?"Questo dispositivo non supporta ancora queste notifiche (serve iOS o iPadOS 18.4 o successivo, o un Android con Chrome).":"Apri InChat dall'icona sulla schermata Home, poi tocca di nuovo la campanella.","ko");return;}
+  if(!CHIAVE_PUSH){dillo("Un attimo e tocca di nuovo la campanella…","lavoro");preparaNotifiche();return;}
+  try{
+    // il permesso va chiesto subito, durante il tocco
+    const s=await g.subscribe({userVisibleOnly:true,applicationServerKey:byteDa(CHIAVE_PUSH)});
+    const j=s.toJSON(); dillo("Mando la notifica di prova…","lavoro");
+    const q="endpoint="+encodeURIComponent(j.endpoint);
+    let d=await api("action=chatPushIscrivi&"+parametri(j));
+    if(d.esito!=="ok")throw new Error(d.error||"iscrizione non riuscita");
+    d=await api("action=chatPushProva&"+q);
+    if(d.esito!=="inviata")throw new Error(d.errore||d.error||"invio non riuscito");
+    campanella(true);
+    dillo("Notifica di prova inviata: deve comparire entro pochi secondi.","");
+    setTimeout(()=>stato("statoLista",""),15000);
+  }catch(e){
+    dillo(e&&e.name==="NotAllowedError"?"Permesso negato: abilita le notifiche di InChat nelle impostazioni del telefono.":"Notifiche non attivate: "+e.message,"ko");
+  }
+}
+// ---------- dispositivi e notifiche: chi riceve, in quali giorni e a che ora (si apre toccando l'icona in alto) ----------
+const GIORNI_S=["L","M","M","G","V","S","D"], GIORNI_L=["lunedì","martedì","mercoledì","giovedì","venerdì","sabato","domenica"];
+async function dispositivi(){
+  const vecchio=document.getElementById("dispBox"); if(vecchio){vecchio.remove();return;}
+  const d=document.createElement("div"); d.id="dispBox"; d.onclick=e=>{if(e.target===d)d.remove();};
+  d.innerHTML='<div class="box"><div class="cap"><b>Dispositivi e notifiche</b><button type="button" class="x" aria-label="Chiudi">✕</button></div><div class="lista"><div class="nota">Carico…</div></div></div>';
+  d.querySelector(".x").onclick=()=>d.remove(); document.body.appendChild(d);
+  await disegnaDispositivi(d);
+}
+const isoG=x=>x.toLocaleDateString("sv-SE");
+const dataB=g=>new Date(g+"T12:00:00").toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short"}).replace(/\./g,"");
+const piuG=(g,n)=>{const d=new Date(g+"T12:00:00"); d.setDate(d.getDate()+n); return isoG(d);};
+// i giorni scelti sul calendario, salvati come periodi continui
+const giorniDi=turni=>{const s=new Set(); for(const t of turni||[])for(let g=t.dal,i=0;g<=t.al&&i<400;g=piuG(g,1),i++)s.add(g); return s;};
+const turniDa=s=>{const out=[]; for(const g of [...s].sort()){const u=out[out.length-1]; if(u&&piuG(u.al,1)===g)u.al=g; else out.push({dal:g,al:g});} return out;};
+function pasquetta(a){const g=a%19,c=Math.floor(a/100),h=(c-Math.floor(c/4)-Math.floor((8*c+13)/25)+19*g+15)%30,i=h-Math.floor(h/28)*(1-Math.floor(29/(h+1))*Math.floor((21-g)/11)),j=(a+Math.floor(a/4)+i+2-c+Math.floor(c/4))%7,l=i-j,m=3+Math.floor((l+40)/44),d=l+28-31*Math.floor(m/4); return piuG(a+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"),1);}
+const festa=g=>["01-01","01-06","04-25","05-01","06-02","06-29","08-15","11-01","12-08","12-25","12-26"].includes(g.slice(5))||g===pasquetta(+g.slice(0,4))||g===piuG(pasquetta(+g.slice(0,4)),-1);
+function riassunto(s){const oggi=isoG(new Date()), f=[...s].filter(g=>g>=oggi).sort(); if(!f.length)return"Nessun giorno scelto: non riceve."; return (f.length===1?"1 giorno: ":f.length+" giorni: ")+turniDa(new Set(f)).slice(0,4).map(t=>t.dal===t.al?dataB(t.dal):dataB(t.dal)+" → "+dataB(t.al)).join(", ")+(turniDa(new Set(f)).length>4?"…":"");}
+function calendarioHtml(mese,s){
+  const [a,m]=mese.split("-").map(Number), primo=new Date(a,m-1,1,12), vuoti=(primo.getDay()+6)%7, quanti=new Date(a,m,0).getDate(), oggi=isoG(new Date());
+  let celle=""; for(let i=0;i<vuoti;i++)celle+="<i></i>";
+  for(let n=1;n<=quanti;n++){const g=mese+"-"+String(n).padStart(2,"0"), dom=(vuoti+n-1)%7;
+    celle+=`<button type="button" data-g="${g}" class="${s.has(g)?"on":""}${dom>4||festa(g)?" fs":""}${g===oggi?" oggi":""}" ${g<oggi?"disabled":""} aria-pressed="${s.has(g)}">${n}</button>`;}
+  return `<div class="mese"><button type="button" class="pr" aria-label="Mese precedente" ${mese<=oggi.slice(0,7)?"disabled":""}>‹</button><b>${primo.toLocaleDateString("it-IT",{month:"long",year:"numeric"})}</b><button type="button" class="dopo" aria-label="Mese successivo">›</button></div>
+    <div class="griglia">${["L","M","M","G","V","S","D"].map(x=>`<span>${x}</span>`).join("")}${celle}</div>`;
+}
+let CAL_APERTO="";
+async function disegnaDispositivi(d){
+  const l=d.querySelector(".lista"); let r, mio=await mioIndirizzo();
+  const chi="&mio="+encodeURIComponent(mio);
+  try{r=await api("action=pushDispositivi&endpoint="+encodeURIComponent(mio)); if(!r.dispositivi)throw new Error(r.error||"non disponibile");}catch(e){l.innerHTML=`<div class="nota">Non riesco a leggere l'elenco: ${esc(e.message)}</div>`;return;}
+  const qui=r.dispositivi.find(x=>x.questo), puo=r.gestisco!==false;
+  const testa=(qui?"":'<button type="button" class="btn attiva">🔔 Attiva le notifiche su questo dispositivo</button>')+
+    (puo&&!r.qualcuno&&qui?'<div class="avviso">Ora chiunque abbia la password può cambiare queste regole.<button type="button" class="btn mio">Le gestisco io da questo dispositivo</button></div>':"")+
+    (puo?"":'<div class="avviso">Queste regole le cambia solo chi le gestisce.</div>');
+  l.innerHTML=testa+r.dispositivi.map(x=>{const turni=x.modo==="turni";
+    return `<div class="disp${x.pausa?" ferma":""}${puo?"":" solo"}" data-id="${x.id}" data-g="${x.giorni}" data-modo="${x.modo||"settimana"}">
+      <div class="r1"><input class="nm" value="${esc(x.nome||x.tipo)}" maxlength="40" aria-label="Nome del dispositivo" ${puo?"":"readonly"}>${x.questo?'<small class="qui">questo</small>':""}${x.capo?'<small class="capo">gestisce</small>':""}</div>
+      <small class="sotto">${esc(x.tipo)} · attivato il ${new Date(x.creato).toLocaleDateString("it-IT",{day:"numeric",month:"short"})} · <span class="ora">${x.adesso?"ora riceve":"ora non riceve"}</span></small>
+      ${(()=>{const u=(x.ultime||[])[0]; if(!u)return""; const q=new Date(u.quando).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}); return `<small class="sotto">Ultima notifica ${q}: ${u.stato>=200&&u.stato<300?"consegnata al telefono":u.stato===-1?"non inviata, fuori orario":"errore "+u.stato}</small>`;})()}
+      <div class="modo"><button type="button" data-m="settimana" class="${turni?"":"on"}">Sempre</button><button type="button" data-m="turni" class="${turni?"on":""}">A calendario</button></div>
+      ${turni?`<button type="button" class="aprical">📅 Apri calendario</button><small class="scelti">${esc(riassunto(giorniDi(x.turni)))}</small><div class="cal" hidden></div>`:""}
+      <div class="fascia ore"><label>dalle <input type="time" class="da" value="${x.dalle}"></label><label>alle <input type="time" class="al" value="${x.alle}"></label><button type="button" class="sempre tutto">Tutto il giorno</button></div>
+      <div class="az"><label class="pausa"><input type="checkbox" class="pz" ${x.pausa?"checked":""}> In pausa</label><button type="button" class="prova">Prova</button><button type="button" class="togli">Rimuovi</button></div>
+      ${r.qualcuno&&puo?`<button type="button" class="capi">${x.capo?"Non farlo più gestire":"Può gestire le regole"}</button>`:""}</div>`;}).join("")+
+    '<div class="nota">«Sempre»: riceve tutti i giorni. «A calendario»: riceve solo nei giorni che accendi. Gli orari valgono in entrambi i casi; senza orari, tutto il giorno. I messaggi restano comunque visibili nell\'app. La «Prova» arriva sempre.</div>';
+  const at=l.querySelector(".attiva"); if(at)at.onclick=async()=>{await notifiche(); d.remove();};
+  const ricarica=()=>{const y=l.scrollTop; return disegnaDispositivi(d).then(()=>{l.scrollTop=y;});};
+  const mb=l.querySelector(".mio"); if(mb)mb.onclick=async()=>{const x=await api("action=pushGestisco&endpoint="+encodeURIComponent(mio)).catch(()=>({})); if(x.esito==="ok")ricarica(); else mb.textContent=x.error||"non riuscito";};
+  if(!puo){l.querySelectorAll(".disp button,.disp input:not(.nm)").forEach(e=>e.disabled=true); return;}
+  l.querySelectorAll(".disp").forEach(c=>{
+    const x=r.dispositivi.find(z=>z.id===c.dataset.id); let turni=(x.turni||[]).slice(), chiusa=Promise.resolve();
+    const salva=async rifai=>{ const q=new URLSearchParams({action:"pushRegola",id:x.id,nome:c.querySelector(".nm").value,giorni:c.dataset.g,dalle:c.querySelector(".da").value,alle:c.querySelector(".al").value,pausa:c.querySelector(".pz").checked?"1":"0",modo:c.dataset.modo,turni:JSON.stringify(turni)});
+      const o=c.querySelector(".ora"); o.textContent="salvo…"; c.classList.toggle("ferma",c.querySelector(".pz").checked);
+      try{const y=await api(q.toString()+chi); if(y.esito!=="ok")throw new Error(y.error); if(rifai)return ricarica(); const z=await api("action=pushDispositivi"); const n=(z.dispositivi||[]).find(k=>k.id===x.id); o.textContent="salvato · "+(n&&n.adesso?"ora riceve":"ora non riceve");}catch(e){o.textContent="NON salvato, riprova";} };
+    c.querySelector(".modo").onclick=e=>{const b=e.target.closest("button"); if(!b||b.dataset.m===c.dataset.modo)return; c.dataset.modo=b.dataset.m; CAL_APERTO=b.dataset.m==="turni"?x.id:""; salva(true);};
+    const ac=c.querySelector(".aprical"); if(ac){ const cal=c.querySelector(".cal"), scelti=giorniDi(turni); let mese=isoG(new Date()).slice(0,7), attesa=null;
+      const mostra=()=>{cal.innerHTML=calendarioHtml(mese,scelti);};
+      const apri=si=>{cal.hidden=!si; CAL_APERTO=si?x.id:""; ac.textContent=si?"✓ Chiudi calendario":"📅 Apri calendario"; if(si)mostra();};
+      ac.onclick=()=>apri(cal.hidden);
+      cal.onclick=e=>{const b=e.target.closest("button"); if(!b||b.disabled)return;
+        if(b.classList.contains("pr")||b.classList.contains("dopo")){const [a,m]=mese.split("-").map(Number); mese=isoG(new Date(a,m-1+(b.classList.contains("dopo")?1:-1),1,12)).slice(0,7); mostra(); return;}
+        const g=b.dataset.g; scelti.has(g)?scelti.delete(g):scelti.add(g); b.classList.toggle("on"); b.setAttribute("aria-pressed",scelti.has(g));
+        turni=turniDa(scelti); c.querySelector(".scelti").textContent=riassunto(scelti); c.querySelector(".ora").textContent="salvo…"; clearTimeout(attesa); attesa=setTimeout(()=>salva(),500); };
+      if(CAL_APERTO===x.id)apri(true);
+    }
+    c.querySelectorAll(".nm,.da,.al,.pz").forEach(i=>i.onchange=()=>salva());
+    c.querySelector(".tutto").onclick=()=>{c.querySelector(".da").value=""; c.querySelector(".al").value=""; salva();};
+    c.querySelector(".prova").onclick=async e=>{const b=e.target; b.textContent="mando…"; try{const y=await api("action=pushProvaDispositivo&id="+x.id+chi); b.textContent=y.esito==="inviata"?"inviata ✓":"non riuscita";}catch(z){b.textContent="non riuscita";} setTimeout(()=>b.textContent="Prova",5000);};
+    c.querySelector(".togli").onclick=async e=>{const b=e.target; if(b.dataset.si!=="1"){b.dataset.si="1"; b.textContent="Tocca ancora per togliere"; setTimeout(()=>{b.dataset.si=""; b.textContent="Rimuovi";},4000); return;} try{const y=await api("action=pushTogli&id="+x.id+chi); if(y.esito!=="ok")throw 0; c.remove();}catch(z){b.textContent="non riuscito";}};
+    const cp=c.querySelector(".capi"); if(cp)cp.onclick=async()=>{const y=await api("action=pushGestisco&id="+x.id+"&endpoint="+encodeURIComponent(mio)+(x.capo?"&togli=1":"")).catch(()=>({})); if(y.esito==="ok")ricarica(); else cp.textContent=y.error||"non riuscito";};
+  });
+}
+// spunte dei messaggi nostri, come in WhatsApp. Se Beeper non sa, non si mostra niente.
+const SPUNTA={errore:["!","Non inviato"],inviato:["✓","Inviato"],consegnato:["✓✓","Consegnato"],letto:["✓✓","Letto"]};
+function spunta(m){
+  const s=SPUNTA[m.spunta]; if(!s)return"";
+  const t=s[1]+(m.spunta==="letto"&&m.letto_il?" il "+m.letto_il.replace(" "," alle "):"");
+  return `<span class="spt ${m.spunta}" title="${esc(t)}" aria-label="${esc(t)}" onclick="event.stopPropagation();stato('stato','${esc(t)}');setTimeout(()=>stato('stato',''),4000)">${s[0]}</span>`;
+}
+// larghezza dell'elenco: si trascina il bordo; resta quella scelta su ogni dispositivo
+function colonnaRegolabile(){
+  const m=document.getElementById("maniglia"), r=document.documentElement;
+  const limiti=w=>Math.round(Math.max(290,Math.min(w,Math.min(620,innerWidth-330))));
+  let scelta=0; try{scelta=parseInt(localStorage.getItem("chati1_elenco_largo"),10)||0;}catch(e){}
+  const metti=w=>r.style.setProperty("--elenco",limiti(w||390)+"px");
+  metti(scelta); addEventListener("resize",()=>metti(scelta));
+  m.addEventListener("pointerdown",e=>{e.preventDefault(); m.setPointerCapture(e.pointerId); m.classList.add("tiro");
+    const muovi=ev=>{scelta=limiti(ev.clientX-document.querySelector(".app").getBoundingClientRect().left); metti(scelta);};
+    const fine=()=>{m.classList.remove("tiro"); m.removeEventListener("pointermove",muovi); try{if(scelta)localStorage.setItem("chati1_elenco_largo",scelta);}catch(x){}};
+    m.addEventListener("pointermove",muovi); m.addEventListener("pointerup",fine,{once:true}); m.addEventListener("pointercancel",fine,{once:true});});
+  m.addEventListener("dblclick",()=>{scelta=0; try{localStorage.removeItem("chati1_elenco_largo");}catch(x){} metti(0);});
+}
+// ---------- reazioni e risposta citando: scorri il messaggio verso destra per rispondere, tienilo premuto per il menu ----------
+const MSG={}; let RISP=0, SALTA_TOCCO=0, LUNGA=false;
+const PEND={};      // reazione appena data: resta mostrata finche' il Mac non la riporta (qualche secondo)
+const FACCINE=["👍","❤️","😂","😮","😢","🙏"];
+function annullaRisposta(){RISP=0; const r=document.getElementById("rispA"); if(r)r.hidden=true;}
+function rispondiA(id){
+  const m=MSG[id]; if(!m||!SEL||!SEL.tel)return; RISP=id;
+  const r=document.getElementById("rispA"); r.hidden=false; r.querySelector("b").textContent=m.dir==="out"?"Rispondi a te stesso":"Rispondi a "+nomeConv(SEL);
+  r.querySelector("span").textContent=senzaSegni(m.testo_it||m.testo).slice(0,120); document.getElementById("bozza").focus();
+}
+const togliSelezione=()=>{try{getSelection().removeAllRanges();}catch(e){}};
+function chiudiMenu(){const x=document.getElementById("menuMsg"); if(x)x.remove(); document.body.classList.remove("conmenu"); togliSelezione();}
+function menuMsg(id,el){
+  let m=MSG[id]; if(!m)return; chiudiMenu();
+  if(m.media==="audio"&&m.voce)m=Object.assign({},m,{testo:m.voce,formato:"",testo_it:m.voce_it,lingua:m.voce_it?m.voce_lingua:"it"});   // di un vocale si copia il testo
+  const mie=(m.mie||"").split(" ").filter(Boolean);
+  // sollevando il dito dopo la pressione lunga puo' arrivare un «clic» sullo sfondo: il menu appena aperto lo ignora
+  const aperto=Date.now(), d=document.createElement("div"); d.id="menuMsg"; d.onclick=e=>{if(e.target===d&&Date.now()-aperto>450)chiudiMenu();};
+  const box=document.createElement("div"); box.className="box";
+  box.innerHTML=`<div class="fac">${FACCINE.map(f=>`<button type="button" data-f="${f}" class="${mie.includes(f)?"mia":""}">${f}</button>`).join("")}</div>
+    <button type="button" class="voce" data-a="rispondi">↩︎ Rispondi</button><button type="button" class="voce" data-a="seleziona">⌶ Seleziona una parte</button><button type="button" class="voce" data-a="copia">⧉ Copia tutto</button>`;
+  box.onclick=e=>{const b=e.target.closest("button"); if(!b)return; chiudiMenu();
+    if(b.dataset.f)reagisci(id,b.dataset.f,mie.includes(b.dataset.f));
+    else if(b.dataset.a==="rispondi")rispondiA(id);
+    else if(b.dataset.a==="seleziona")selezionaTesto(m);
+    else { try{navigator.clipboard.writeText(senzaSegni(m.testo_it||m.testo)); stato("stato","Testo copiato.");setTimeout(()=>stato("stato",""),2500);}catch(x){} } };
+  document.body.classList.add("conmenu"); togliSelezione();
+  d.appendChild(box); document.body.appendChild(d);
+  // finche' il dito della pressione lunga e' giu', il menu non si tocca: altrimenti iOS «seleziona» la faccina che gli compare sotto
+  if(LUNGA){box.classList.add("attesa"); const pronto=()=>{togliSelezione(); setTimeout(()=>{box.classList.remove("attesa");togliSelezione();},60);};
+    addEventListener("touchend",pronto,{once:true,capture:true}); addEventListener("touchcancel",pronto,{once:true,capture:true}); setTimeout(()=>box.classList.remove("attesa"),2500);}
+  box.addEventListener("selectstart",e=>e.preventDefault()); box.addEventListener("contextmenu",e=>e.preventDefault());
+  const q=el.getBoundingClientRect(), h=box.offsetHeight, w=box.offsetWidth;
+  box.style.top=Math.max(10,Math.min(innerHeight-h-10,q.top-h-6<60?q.bottom+6:q.top-h-6))+"px";
+  box.style.left=Math.max(10,Math.min(innerWidth-w-10,m.dir==="out"?q.right-w:q.left))+"px";
+}
+// il testo del messaggio in un riquadro dove si seleziona liberamente (traduzione e, se c'e', originale)
+function selezionaTesto(m){
+  const trad=m.testo_it&&m.testo_it.trim()&&m.lingua&&m.lingua!=="it";
+  const d=document.createElement("div"); d.id="selTesto"; d.onclick=e=>{if(e.target===d)d.remove();};
+  d.innerHTML=`<div class="box"><div class="cap"><b>Seleziona il testo</b><button type="button" aria-label="Chiudi">✕</button></div>
+    <div class="corpo">${ricco(trad?m.testo_it:(m.formato||m.testo))}${trad?`<div class="lab">Originale</div>${ricco(m.formato||m.testo)}`:""}</div></div>`;
+  d.querySelector(".cap button").onclick=()=>d.remove(); document.body.appendChild(d);
+}
+// ---------- allegati: scelta, anteprima con destinatario e didascalia, invio solo col tasto ----------
+const MB=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+function allega(lista){
+  const c=SEL; if(!c||!c.tel||!lista||!lista.length||OCCUPATO)return;
+  const file=[...lista].slice(0,10), grandi=file.filter(f=>f.size>45*1048576);
+  if(grandi.length){stato("stato","Troppo grande (massimo 45 MB): "+grandi.map(f=>f.name).join(", "),"ko");return;}
+  const vecchio=document.getElementById("allegaBox"); if(vecchio)vecchio.remove();
+  const indirizzi=[];
+  const d=document.createElement("div"); d.id="allegaBox"; const chiudi=()=>{if(OCCUPATO)return; indirizzi.forEach(u=>URL.revokeObjectURL(u)); d.remove();};
+  const anteprima=f=>{ if(/^image\//.test(f.type)||/^video\//.test(f.type)){const u=URL.createObjectURL(f); indirizzi.push(u); return /^image/.test(f.type)?`<img src="${u}" alt="">`:`<video src="${u}" muted playsinline preload="metadata"></video>`;} return `<div class="doc">${ico("file")}</div>`; };
+  d.innerHTML=`<div class="box"><div class="cap"><div><b>Invia a ${esc(nomeConv(c))}</b><small>${esc(telMostra(c))}</small></div><button type="button" class="x" aria-label="Annulla">✕</button></div>
+    <div class="lista">${file.map(f=>`<figure>${anteprima(f)}<figcaption>${esc(f.name)}<br>${MB(f.size)}</figcaption></figure>`).join("")}</div>
+    <textarea id="didascalia" rows="2" placeholder="Didascalia in italiano (facoltativa)"></textarea>
+    <div class="stato" id="statoAll"></div>
+    <div class="az"><button type="button" class="btn sec no">Annulla</button><button type="button" class="btn si">Invia${file.length>1?" ("+file.length+")":""}</button></div></div>`;
+  document.body.appendChild(d); d.querySelector("#didascalia").value=document.getElementById("bozza").value.trim();
+  d.querySelector(".x").onclick=d.querySelector(".no").onclick=chiudi;
+  d.querySelector(".si").onclick=async()=>{
+    if(OCCUPATO)return; OCCUPATO=true; const b=d.querySelector(".si"); b.disabled=true; let fatti=0;
+    try{
+      const it=d.querySelector("#didascalia").value.trim(); let tr="";
+      if(it){stato("statoAll","Traduco la didascalia…","lavoro"); tr=(await prepara(c,it,"didascalia")).traduzione;}
+      for(let i=0;i<file.length;i++){
+        const f=file[i];
+        const q=new URLSearchParams({action:"chatAllega",conferma:"1",tel:c.tel,numero:telCompleto(c),nome:f.name,mime:f.type||"application/octet-stream",lingua:c.lingua||"",k:chiave()});
+        if(i===0&&tr){q.set("testo",tr);q.set("it",it);} if(i===0&&RISP)q.set("risposta",RISP);
+        await new Promise((ok,no)=>{const x=new XMLHttpRequest(); x.open("POST",WORKER+"/?"+q); x.setRequestHeader("Content-Type","text/plain"); x.timeout=130000;
+          x.upload.onprogress=e=>{if(e.lengthComputable)stato("statoAll",`Carico ${i+1} di ${file.length}: ${Math.round(100*e.loaded/e.total)}%`,"lavoro");};
+          x.upload.onload=()=>stato("statoAll",`Invio ${i+1} di ${file.length} su WhatsApp…`,"lavoro");
+          x.onload=()=>{let r={};try{r=JSON.parse(x.responseText);}catch(e){} ["messaggio_inviato","messaggio_inviato_non_confermato"].includes(r.esito)?ok():no(new Error(r.errore||r.error||("risposta "+x.status)));};
+          x.onerror=x.ontimeout=()=>no(new Error("collegamento interrotto: controlla nella chat se è partito prima di riprovare"));
+          x.send(f);});
+        fatti++;
+      }
+      OCCUPATO=false; chiudi(); azzeraBozza(); annullaRisposta(); stato("stato",fatti>1?fatti+" allegati inviati ✓":"Allegato inviato ✓","");
+      [2000,6000,12000].forEach(t=>setTimeout(()=>{if(SEL===c||(SEL&&chiaveConv(SEL)===chiaveConv(c)))caricaMessaggi(SEL,1);},t));
+    }catch(e){OCCUPATO=false; b.disabled=false; stato("statoAll",(fatti?fatti+" inviati; poi: ":"")+e.message,"ko"); if(fatti){file.splice(0,fatti); b.textContent="Invia i rimanenti ("+file.length+")";}}
+  };
+}
+// sul computer: incolla un'immagine nel campo, o trascina i file sulla chat
+document.addEventListener("paste",e=>{const f=e.clipboardData&&e.clipboardData.files; if(f&&f.length&&SEL){e.preventDefault();allega(f);}});
+document.addEventListener("dragover",e=>{if(SEL&&e.dataTransfer&&[...e.dataTransfer.types].includes("Files"))e.preventDefault();});
+document.addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files; if(f&&f.length&&SEL){e.preventDefault();allega(f);}});
+async function reagisci(id,f,togli){
+  const m=MSG[id], c=SEL; if(!m||!c)return;
+  const prima=[m.reazioni,m.mie];
+  let tutte=(m.reazioni||"").split(" ").filter(Boolean), mie=(m.mie||"").split(" ").filter(Boolean);
+  if(togli){mie=mie.filter(x=>x!==f); tutte=tutte.filter(x=>x!==f);} else {tutte=tutte.filter(x=>!mie.includes(x)||x===f); mie=[f]; if(!tutte.includes(f))tutte.push(f);}
+  m.reazioni=tutte.join(" "); m.mie=mie.join(" "); PEND[id]={reazioni:m.reazioni,mie:m.mie,fino:Date.now()+20000}; const k=chiaveConv(c); disegnaMessaggi(MEM[k]||[]);
+  try{const d=await api("action=chatReagisci&id="+id+"&emoji="+encodeURIComponent(f)+(togli?"&togli=1":"")); if(d.esito!=="ok")throw new Error(d.errore||d.error||"non riuscita");}
+  catch(e){delete PEND[id]; [m.reazioni,m.mie]=prima; disegnaMessaggi(MEM[k]||[]); stato("stato","Reazione non inviata: "+e.message,"ko");}
+}
+// ---------- telefono: scorrendo verso destra si torna all'elenco, partendo fuori da un messaggio o dal bordo sinistro ----------
+const stretto=()=>matchMedia("(max-width:760px)").matches;
+const dalBordo=x=>stretto()&&x-document.querySelector(".col.chat").getBoundingClientRect().left<26;
+function gestoIndietro(){
+  const col=document.querySelector(".col.chat"); let g=null;
+  const posa=(x,poi)=>{col.style.transition="transform .18s ease-out"; col.style.transform=x?`translateX(${x}px)`:""; setTimeout(()=>{col.style.transition=""; if(poi)poi();},190);};
+  col.addEventListener("touchstart",e=>{
+    g=null; if(!stretto()||e.touches.length!==1||e.target.closest("textarea,input,select,audio,video,#ant"))return;
+    const p=e.touches[0];
+    if(e.target.closest(".b.az")&&!dalBordo(p.clientX))return;       // sul messaggio lo scorrimento resta «rispondi»
+    g={x:p.clientX,y:p.clientY,t:Date.now(),dx:0,verso:""};
+  },{passive:true});
+  col.addEventListener("touchmove",e=>{
+    if(!g)return; const p=e.touches[0], dx=p.clientX-g.x, dy=p.clientY-g.y;
+    if(!g.verso){ if(Math.abs(dx)<10&&Math.abs(dy)<10)return; g.verso=dx>0&&dx>Math.abs(dy)*1.4?"indietro":"altro"; }
+    if(g.verso!=="indietro")return; e.preventDefault(); g.dx=Math.max(0,dx); col.style.transform=`translateX(${g.dx}px)`;
+  },{passive:false});
+  const fine=annulla=>{
+    if(!g)return; const y=g; g=null; if(y.verso!=="indietro")return; SALTA_TOCCO=Date.now();
+    const veloce=y.dx>40&&y.dx/(Date.now()-y.t)>.45;
+    if(!annulla&&(y.dx>Math.min(110,col.offsetWidth*.3)||veloce))posa(col.offsetWidth,()=>{col.style.transform=""; vista("l");}); else posa(0);
+  };
+  col.addEventListener("touchend",()=>fine(false)); col.addEventListener("touchcancel",()=>fine(true));
+}
+// sull'elenco: scorrendo una chat verso destra diventa «da leggere» (o letta, se lo era gia')
+async function cambiaLettura(k){
+  const c=trovaConv(k); if(!c||!c.tel)return;
+  if(daLeggereDi(c)){segnaLetta(c);return;}
+  const prima=c.non_letti; delete APPENA_LETTE[c.tel]; c.non_letti=1; disegnaElenco();
+  try{const d=await api("action=chatDaLeggere&tel="+c.tel); if(d.esito!=="da_leggere")throw new Error(d.errore||d.error||"non riuscita");}
+  catch(e){c.non_letti=prima; disegnaElenco(); stato("statoLista","Non sono riuscito a segnarla da leggere: "+e.message,"ko"); setTimeout(()=>stato("statoLista",""),6000);}
+}
+function gestoElenco(){
+  const box=document.getElementById("elenco"); let g=null, appena=0;
+  const posa=y=>{y.el.style.transition="transform .18s ease-out"; y.el.style.transform=""; setTimeout(()=>{y.el.style.transition=""; y.el.classList.remove("scorre"); y.el.removeAttribute("data-azione");},190);};
+  box.addEventListener("touchstart",e=>{const el=e.target.closest(".conv"); g=null; if(!el||e.touches.length!==1||e.target.closest("button"))return; const p=e.touches[0]; g={el,x:p.clientX,y:p.clientY,dx:0,verso:""};},{passive:true});
+  box.addEventListener("touchmove",e=>{
+    if(!g)return; const p=e.touches[0], dx=p.clientX-g.x, dy=p.clientY-g.y;
+    if(!g.verso){ if(Math.abs(dx)<10&&Math.abs(dy)<10)return; g.verso=dx>0&&dx>Math.abs(dy)*1.4?"destra":"altro"; if(g.verso==="destra"){const c=trovaConv(g.el.dataset.k); if(!c||!c.tel){g.verso="altro";return;} g.el.dataset.azione=daLeggereDi(c)?"✓ Letta":"● Da leggere"; g.el.classList.add("scorre");} }
+    if(g.verso!=="destra")return; e.preventDefault(); g.dx=Math.max(0,Math.min(120,dx)); g.el.style.transform=`translateX(${g.dx}px)`; g.el.classList.toggle("pronta",g.dx>70);
+  },{passive:false});
+  const fine=annulla=>{ if(!g)return; const y=g; g=null; if(y.verso!=="destra")return; appena=Date.now(); y.el.classList.remove("pronta"); posa(y); if(!annulla&&y.dx>70)setTimeout(()=>cambiaLettura(y.el.dataset.k),200); };
+  box.addEventListener("touchend",()=>fine(false)); box.addEventListener("touchcancel",()=>fine(true));
+  box.addEventListener("click",e=>{if(Date.now()-appena<500){e.stopPropagation();e.preventDefault();}},true);     // lo scorrimento non apre la chat
+}
+// Safari ignora «user-scalable=no»: il gesto a due dita si ferma anche cosi'
+["gesturestart","gesturechange","gestureend"].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+function gesti(){
+  gestoElenco();
+  gestoIndietro();
+  const box=document.getElementById("msgs"); let g=null;
+  const fine=()=>{if(!g)return; clearTimeout(g.t); g.el.style.transform=""; g.el.classList.remove("tira"); g=null;};
+  box.addEventListener("touchstart",e=>{
+    const el=e.target.closest(".b.az"); if(!el||e.touches.length!==1||e.target.closest("audio,video,a"))return;
+    const p=e.touches[0]; g={el,id:+el.dataset.id,x:p.clientX,y:p.clientY,dx:0,verso:""};
+    LUNGA=false;
+    g.t=setTimeout(()=>{if(g&&!g.verso){SALTA_TOCCO=Date.now(); LUNGA=true; const y=g; fine(); menuMsg(y.id,y.el);}},450);
+  },{passive:true});
+  box.addEventListener("touchmove",e=>{
+    if(!g)return; const p=e.touches[0], dx=p.clientX-g.x, dy=p.clientY-g.y;
+    if(!g.verso){ if(Math.abs(dx)<10&&Math.abs(dy)<10)return; clearTimeout(g.t); g.verso=dx>0&&dx>Math.abs(dy)*1.4&&!dalBordo(g.x)?"destra":"altro"; }     // dal bordo si torna indietro
+    if(g.verso!=="destra")return; e.preventDefault(); g.dx=Math.max(0,Math.min(84,dx)); g.el.classList.add("tira"); g.el.style.transform=`translateX(${g.dx}px)`;
+  },{passive:false});
+  box.addEventListener("touchend",e=>{if(LUNGA){LUNGA=false; e.preventDefault(); SALTA_TOCCO=Date.now(); return;} if(!g)return; const y=g; fine(); if(y.verso==="destra"){SALTA_TOCCO=Date.now(); if(y.dx>55)rispondiA(y.id);}});
+  box.addEventListener("touchcancel",fine);
+  box.addEventListener("contextmenu",e=>{const el=e.target.closest(".b.az"); if(!el)return; if(String(getSelection()).trim())return; e.preventDefault(); if(Date.now()-SALTA_TOCCO>800)menuMsg(+el.dataset.id,el);});
+  // dopo una pressione lunga o uno scorrimento il «clic» che segue non deve aprire l'originale
+  box.addEventListener("click",e=>{if(Date.now()-SALTA_TOCCO<600){e.stopPropagation();e.preventDefault();}},true);
+}
+function avvisoDi(...testi){for(const t of testi){const x=String(t||"").trim(); for(const [re,f] of AVVISI)if(re.test(x))return f(x);}return"";}
+// testo come lo mostra WhatsApp: *grassetto* _corsivo_ ~barrato~ ```codice```, a capo e collegamenti toccabili
+// ---------- anteprima dei link, come in WhatsApp (solo il primo di ogni messaggio) ----------
+const LINK=new Map(), CERCO=new Set();
+try{for(const [k,v] of JSON.parse(localStorage.getItem("chati1_link")||"[]"))LINK.set(k,v);}catch(e){}
+// un indirizzo e' tale anche scritto «www.interno1.it» o «interno1.it», come in WhatsApp (non dentro un'email)
+const INDIRIZZO=/https?:\/\/[^\s<]+[^\s<.,;:!?)\]*_~]|(?<![@\w.\/\-])(?:www\.[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+|(?:[A-Za-z0-9\-]+\.)+(?:it|com|net|org|eu|io|info|fr|de|es|uk|ch|app))(?![\w\-@]|\.\w)(?:\/(?:[^\s<]*[^\s<.,;:!?)\]*_~])?)?/g;
+const completo=u=>/^https?:\/\//i.test(u)?u:"https://"+u;
+const primoLink=t=>{const m=String(t||"").match(INDIRIZZO); return m?completo(m[0]):"";};
+function scheda(a,u){
+  if(!a||a.vuota)return"";
+  return `<a class="lk${a.immagine?" con":""}" href="${esc(u)}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${a.immagine?`<img src="${esc(a.immagine)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="if(this.naturalWidth<200)this.parentElement.classList.add('piccola');immaginePronta()" onerror="this.parentElement.classList.remove('con');this.remove()">`:""}<span class="lkt"><b>${esc(a.titolo)}</b>${a.testo?`<span>${esc(a.testo)}</span>`:""}<small>${esc(a.sito||"")}</small></span></a>`;
+}
+// sotto un link di pagamento: pagato o no (lo dicono le email di Amenitiz)
+function pagamentoDi(m){
+  const p=m.pagamento; if(!p)return"";
+  const euro=p.importo!=null?" · "+Number(p.importo).toLocaleString("it-IT",{minimumFractionDigits:2})+" €":"", cosa=p.tipo==="camera"?"":" tassa";
+  const T=p.stato==="pagato"?["ok","✓","Pagato"+(p.il?" il "+p.il.replace(/\s.*$/,""):"")]:p.stato==="annullato"?["no","✕","Link annullato"]:["att","⏳","In attesa di pagamento"];
+  return `<span class="pag ${T[0]}" title="${esc(T[2]+cosa+euro)}"><b>${T[1]}</b>${esc(T[2]+euro)}</span>`;
+}
+function linkDi(m){
+  const u=primoLink(m.formato||m.testo); if(!u)return"";
+  if(LINK.has(u))return scheda(LINK.get(u),u);
+  if(!CERCO.has(u)){CERCO.add(u); setTimeout(()=>cercaLink(u),30);}
+  return `<span class="lk-attesa" data-u="${esc(u)}"></span>`;
+}
+async function cercaLink(u){
+  try{
+    const a=await api("action=linkAnteprima&url="+encodeURIComponent(u)); if(a.error)throw 0;
+    LINK.set(u,a); try{localStorage.setItem("chati1_link",JSON.stringify([...LINK].slice(-60)));}catch(e){}
+    const box=document.getElementById("msgs"), giu=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+    document.querySelectorAll(".lk-attesa").forEach(x=>{if(x.dataset.u===u)x.outerHTML=scheda(a,u);});
+    if(giu)box.scrollTop=box.scrollHeight;
+  }catch(e){setTimeout(()=>CERCO.delete(u),60000);}
+}
+function ricco(t){
+  const link=[];
+  let h=esc(t).replace(/\u0000/g,"").replace(INDIRIZZO,u=>{link.push(u);return "\u0000"+(link.length-1)+"\u0000";});   // gli indirizzi non si toccano
+  h=h.replace(/```([\s\S]+?)```/g,"<code>$1</code>");
+  for(const [s,tag] of [["\\*","b"],["_","i"],["~","s"]])
+    h=h.replace(new RegExp("(^|[^\\p{L}\\p{N}])"+s+"(?=\\S)([^\\n]*?\\S)"+s+"(?![\\p{L}\\p{N}])","gu"),"$1<"+tag+">$2</"+tag+">");
+  h=h.replace(/\u0000(\d+)\u0000/g,(x,i)=>`<a href="${completo(link[+i])}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${link[+i]}</a>`);
+  return `<span class="tx">${h}</span>`;
+}
+const senzaSegni=s=>String(s||"").replace(/```|(^|[^\p{L}\p{N}])[*_~](?=\S)/gu,"$1").replace(/(\S)[*_~](?![\p{L}\p{N}])/gu,"$1");
+// il messaggio citato, come in WhatsApp: barra colorata, di chi era, due righe di testo; toccandolo ci si va
+const compatto=t=>senzaSegni(t).replace(/\s+/g," ").trim().slice(0,60);
+function citazione(m){
+  if(!m.cita)return"";
+  const lista=(SEL&&MEM[chiaveConv(SEL)])||[], c=compatto(m.cita), orig=c&&lista.find(x=>x.id!==m.id&&compatto(x.testo)===c);
+  const nostro=orig&&orig.dir==="out", chi=orig?(nostro?"InternoUno":nomeConv(SEL)):"Messaggio citato";
+  const testo=senzaSegni(orig&&orig.testo_it&&orig.lingua!=="it"?orig.testo_it:m.cita);
+  return `<div class="cita ${nostro?"nostra":"sua"}"${orig?` onclick="event.stopPropagation();vaiA(${orig.id})"`:""}><b>${esc(chi)}</b><span>${esc(testo)}</span></div>`;
+}
+function vaiA(id){const e=document.querySelector(`#msgs .b[data-id="${id}"]`); if(!e)return; e.scrollIntoView({block:"center",behavior:"smooth"}); e.classList.add("lampo"); setTimeout(()=>e.classList.remove("lampo"),1400);}
+function bolla(m){
+  const p=PEND[m.id]; if(p){ if(Date.now()>p.fino||p.reazioni===m.reazioni)delete PEND[m.id]; else {m.reazioni=p.reazioni; m.mie=p.mie;} }
+  const avviso=avvisoDi(m.testo,m.testo_it);
+  if(avviso)return `<div class="sis"><span>${ico(/effimeri/.test(avviso)?"timer":"telefono")} ${esc(avviso)} · ${esc((m.ts||"").slice(11,16))}</span></div>`;
+  const trad=m.testo_it&&m.testo_it.trim()&&m.lingua&&m.lingua!=="it";
+  const lng=m.lingua||"";
+  const nome=LNG[lng]||lng;
+  const tip=m.dir==="out"?`Inviato in ${nome} · tocca per vedere il testo inviato`:`Scritto in ${nome} · tocca per vedere l'originale`;
+  const can=m.canale==="whatsapp"?"":(m.canale==="airbnb"?"Airbnb":"Booking");
+  const ota=can?` ota ${can.toLowerCase()}`:"";      // Booking e Airbnb si devono distinguere a colpo d'occhio da WhatsApp
+  const rea=(m.reazioni||"").trim();
+  if(m.az)MSG[m.id]=m;
+  const adesivo=eAdesivo(m), vis=!adesivo&&(m.media==="img"||m.media==="video"), muta=vis&&SEGNAPOSTO.test(m.testo);
+  return `<div ${m.az?`data-id="${m.id}"`:""} class="b ${m.dir==="out"?"out":"in"}${adesivo?" adesivo":""}${vis?" visiva":""}${muta?" muta":""}${m.az?" az":""}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
+    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${citazione(m)}${m.canale==="whatsapp"&&!m.media?linkDi(m):""}${pagamentoDi(m)}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":ricco(trad?m.testo_it:(m.formato||m.testo))}
+    ${trad?`<div class="orig">${FLAG[lng]||"🌐"} ${ricco(m.formato||m.testo)}</div>`:""}
+    ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
+    <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span>${m.dir==="out"?spunta(m):""}</div></div>`;
+}
+const MEM={},FIRMA={},TRAD={},SEGNO={};
+// ---------- una sola chat per cliente: i messaggi Booking/Airbnb (archiviati per numero di prenotazione) stanno con il suo numero ----------
+let CONVG=[], BTEL={};
+try{BTEL=JSON.parse(localStorage.getItem("chati1_btel")||"{}");}catch(e){}
+function unisci(grezze){
+  const l=grezze.map(c=>Object.assign({},c)), perTel=new Map(l.filter(c=>c.tel).map(c=>[c.tel,c])), fuori=[];
+  for(const c of l){
+    if(c.tel)continue;
+    const bid=String(c.booking_id||""), t=BTEL[bid]; if(!t)continue;
+    const g=perTel.get(t);
+    if(!g){c.tel=t;c.altre=[bid];c.anteprima="🔵 Booking/Airbnb · "+(c.anteprima||"");perTel.set(t,c);continue;}
+    (g.altre=g.altre||[]).push(bid);
+    if(String(c.ultimo||"")>String(g.ultimo||"")){g.ultimo=c.ultimo;g.anteprima="🔵 Booking/Airbnb · "+(c.anteprima||"");g.ultima_dir=c.ultima_dir;}
+    g.n=(g.n||0)+(c.n||0); g.da_tradurre=(g.da_tradurre||0)+(c.da_tradurre||0); if(!g.lingua)g.lingua=c.lingua;
+    fuori.push(c);
+  }
+  if(!fuori.length)return l;   // ordine del server
+  return l.filter(c=>!fuori.includes(c)).sort((a,b)=>String(b.ultimo||"").localeCompare(String(a.ultimo||"")));
+}
+function riunisci(){
+  CONV=unisci(CONVG);
+  if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL))||CONV.find(x=>(x.altre||[]).includes(String(SEL.booking_id))); if(n)SEL=n;}
+}
+const domandeDi=c=>{const altre=c.altre||[]; const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); const b=altre[0]||c.booking_id; if(b)q.set("bookingId",b);
+  return [q,...altre.slice(1).map(x=>new URLSearchParams({bookingId:x}))];};
+async function leggiChat(c){
+  const r=await Promise.all(domandeDi(c).map(q=>api("action=chat&veloce=1&"+q)));
+  if(r.length===1||r[0].error)return r[0];
+  const visti=new Map(); for(const d of r)for(const m of (d.messaggi||[]))visti.set(m.id,m);
+  return Object.assign({},r[0],{messaggi:[...visti.values()].sort((a,b)=>String(a.ts).localeCompare(String(b.ts))||a.id-b.id),
+    ancora_da_tradurre:r.reduce((s,d)=>s+(d.ancora_da_tradurre||0),0)});
+}
+// ---------- copia delle chat sul dispositivo: si apre subito, il server serve solo per le novita' ----------
+const DB=new Promise(ok=>{try{const r=indexedDB.open("chati1",1);r.onupgradeneeded=()=>r.result.createObjectStore("chat");r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null);}catch(e){ok(null);}});
+async function dbScrivi(k,v){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").put(v,k);}catch(e){}}
+async function dbSvuota(){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").clear();}catch(e){}}
+async function dbCarica(){const d=await DB;if(!d)return;await new Promise(ok=>{try{const r=d.transaction("chat").objectStore("chat").openCursor();
+  r.onsuccess=()=>{const c=r.result;if(!c)return ok();if(!MEM[c.key]){MEM[c.key]=c.value.ms;SEGNO[c.key]=c.value.segno;}c.continue();};r.onerror=()=>ok();}catch(e){ok();}});}
+const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.pagamento&&m.pagamento.stato,m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta,m.formato,m.az,m.mie,m.cita,m.voce,m.voce_it]));
+const segnoDi=c=>[c.ultimo,c.n,c.da_tradurre,c.anteprima,(c.altre||[]).join(",")].join("|");
+const domanda=c=>{const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id); return q;};
+function conserva(k,ms){const c=CONV.find(x=>chiaveConv(x)===k); if(c)SEGNO[k]=segnoDi(c); dbScrivi(k,{ms,segno:SEGNO[k]||""});}
+let SCARICO=false,ANCORA=false;
+async function scaricaInAnticipo(){          // le chat dell'elenco cambiate rispetto alla copia, tre alla volta
+  if(SCARICO){ANCORA=true;return;} SCARICO=true;
+  const coda=CONV.slice(0,80).filter(c=>{const k=chiaveConv(c);return !MEM[k]||SEGNO[k]!==segnoDi(c);});
+  const uno=async()=>{for(let c;(c=coda.shift());){const k=chiaveConv(c),segno=segnoDi(c);
+    try{const d=await leggiChat(c); if(d.error)continue; MEM[k]=d.messaggi||[]; SEGNO[k]=segno; dbScrivi(k,{ms:MEM[k],segno});}catch(e){}}};
+  await Promise.all([uno(),uno(),uno()]);
+  SCARICO=false; if(ANCORA){ANCORA=false;scaricaInAnticipo();}
+}
+function disegnaMessaggi(ms,inFondo){
+  let h="",ult="";
+  for(const m of ms){
+    const g=(m.ts||"").slice(0,10);
+    if(g&&g!==ult){ult=g;h+=`<div class="giorno"><span>${esc(new Date(g+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}))}</span></div>`;}
+    h+=bolla(m);
+  }
+  const box=document.getElementById("msgs");
+  const giu=inFondo||box.scrollHeight-box.scrollTop-box.clientHeight<80, dove=box.scrollTop;
+  VICINO_AL_FONDO=giu;
+  box.innerHTML=h||'<div class="vuoto">Nessun messaggio salvato per questa conversazione.</div>';
+  box.scrollTop=giu?box.scrollHeight:dove;
+}
+
+// ---------- scheda prenotazione (da Arrivi, solo lettura) ----------
+// le prenotazioni restano sul dispositivo: icone, nomi e camere ci sono subito; si ridisegna solo se qualcosa cambia
+let FIRMA_PREN="";
+function usaPrenotazioni(l){
+  PRENOTAZIONI=l; MAPTEL={};
+  for(const b of l){
+    const bk=b.booker||{}; const k=t9(bk.phone||bk.mobile||"");
+    if(k)BTEL[String(b.booking_id)]=k;
+    if(k)(MAPTEL[k]=MAPTEL[k]||[]).push(b);
+  }
+}
+function prenotazioniSalvate(){
+  try{const t=localStorage.getItem("chati1_pren"); if(t){FIRMA_PREN=t; usaPrenotazioni(JSON.parse(t));}}catch(e){}
+  try{Object.assign(ORN,JSON.parse(localStorage.getItem("chati1_orn")||"{}"));}catch(e){}
+}
+async function caricaPrenotazioni(){
+  try{
+    const d=await api("action=search&back=2&fwd=3");
+    if(!d.bookings)throw new Error(d.error||"nessun elenco");
+    const l=d.bookings.map(b=>{const x=Object.assign({},b); delete x.messaggi; return x;}), firma=JSON.stringify(l);
+    if(firma===FIRMA_PREN&&PRENOTAZIONI)return;
+    FIRMA_PREN=firma; usaPrenotazioni(l);
+    try{localStorage.setItem("chati1_pren",firma); localStorage.setItem("chati1_btel",JSON.stringify(BTEL));}catch(e){}
+    riunisci(); disegnaElenco(); scaricaInAnticipo(); if(SEL){disegnaDettagli(SEL);caricaMessaggi(SEL,1);}
+  }catch(e){if(!PRENOTAZIONI)PRENOTAZIONI=[];}
+}
+let PBOX_APERTO=false;
+// il canale della prenotazione, con gli stessi colori di Arrivi: una letterina (o un disegno) invece del nome
+const DISEGNO=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+function canale(fonte){
+  const s=String(fonte||"").toLowerCase();
+  if(s.includes("booking"))return{nome:"Booking.com",fondo:"#003580",testo:"#fff",segno:"B."};
+  if(s.includes("hotels.com"))return{nome:"Hotels.com",fondo:"#d32f2f",testo:"#fff",segno:"H"};
+  if(s.includes("expedia"))return{nome:"Expedia",fondo:"#fbc02d",testo:"#1d1d1f",segno:"E"};
+  if(s.includes("airbnb"))return{nome:"Airbnb",fondo:"#ff385c",testo:"#fff",segno:"A"};
+  if(s.includes("manual"))return{nome:"Prenotazione personale",fondo:"#6f747b",testo:"#fff",segno:DISEGNO('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>')};
+  if(s.includes("amenitiz"))return{nome:"Diretta dal sito (Amenitiz)",fondo:"#3b82f6",testo:"#fff",segno:DISEGNO('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/>')};
+  return{nome:fonte||"Altro canale",fondo:"#6f747b",testo:"#fff",segno:esc(String(fonte||"?").charAt(0).toUpperCase())};
+}
+function segnoCanale(fonte){const k=canale(fonte), t=esc(k.nome).replace(/'/g,"’"); return `<span class="canale" style="background:${k.fondo};color:${k.testo}" title="${t}" aria-label="${t}" onclick="event.stopPropagation();stato('stato','${t}');setTimeout(()=>stato('stato',''),4000)">${k.segno}</span>`;}
+const ORN={};      // orari e note gia' letti, per data di arrivo
+async function disegnaDettagli(c){
+  const box=document.getElementById("pbox");
+  testata(c);
+  intestazione(c);
+  const ip=infoPren(c);
+  if(!ip){box.style.display="none";box.innerHTML="";return;}   // nessuna prenotazione: niente box
+  const {b,lista}=ip, bk=b.booker||{};
+  const nome=[bk.first_name,bk.last_name].filter(Boolean).join(" ")||"Ospite";
+  const iso=(b.checkin||"").slice(0,10);
+  const disegna=()=>{
+  const v=ORN[iso]||{}; const orario=((v.o||{}).orari||{})[String(b.booking_id)]||"", nota=((v.n||{}).note||{})[String(b.booking_id)]||"";
+  const tr=b.tassa||null, te=(tr&&tr.esito)||"";
+  const tWarn=["importo_link_diverso","importi_non_letti","tassa_incoerente","link_attesa_importo_diverso"].includes(te);
+  const tCls=tr&&tr.pagata?"paid":(tr&&tr.link?"set":(tWarn?"warn":""));
+  const tTit=tr&&tr.pagata?"Tassa pagata":(tr&&tr.link?"Tassa: link pronto":(tWarn?"Tassa da controllare":(te==="tassa_in_contanti"?"Tassa: la paga in contanti":"Tassa: nessun link")));
+  const tassa=tr?`<span class="tax ${tCls}" title="${esc(tTit)}" aria-label="${esc(tTit)}" onclick="event.stopPropagation();stato('stato','${tTit.replace(/'/g,"’")}')">${ico(tWarn?"attento":"euro")}${tr.pagata?"✓":""}</span>`:"";
+  const gg=x=>(x||"").slice(0,10).split("-").reverse().join("/");
+  box.className="pbox"+(PBOX_APERTO?" apri":"");
+  box.style.display="";
+  box.innerHTML=`<div class="riga" onclick="PBOX_APERTO=!PBOX_APERTO;document.getElementById('pbox').classList.toggle('apri')">
+      ${segnoCanale(b.source)}<span class="chip camc">${(b.rooms||[]).map(r=>r.individual_room_name).filter(Boolean).map(badgeCamera).join("")}<i class="nc${ip.camera?" ha":""}">${esc(ip.camera||"camera da assegnare")}</i></span><span class="chip">${esc(ip.date||gg(b.checkin))}</span>
+      ${orario?`<span class="chip ci">${ico("ora")}${esc(orario)}</span>`:""}${tassa}<span class="fr">▾</span></div>
+    <div class="corpo">
+      <div class="sez"><div class="lab">Prenotazione</div>${esc(canale(b.source).nome)} · n. ${esc(b.booking_id)}${b.adults?` · ${esc(b.adults)} ospiti`:""}</div>
+      ${nota?`<div class="sez"><div class="lab">Nota</div>${ico("nota")} ${esc(nota)}</div>`:""}
+      <div class="sez"><div class="lab">Contatto</div>${esc(bk.phone||"")}${bk.email?" · "+esc(bk.email):""}</div>
+      ${lista.length>1?`<div class="sez"><div class="lab">Altre prenotazioni con questo numero</div>${lista.filter(x=>x!==b).map(x=>`<div>${esc(gg(x.checkin))} → ${esc(gg(x.checkout))} · ${esc(x.source||"")}</div>`).join("")}</div>`:""}
+      <div class="sez"><a class="btn sec" href="arrivi.html?cerca=${encodeURIComponent(b.booking_id)}" style="text-decoration:none;display:inline-block">Apri questa prenotazione in Arrivi</a></div>
+    </div>`;
+  };
+  disegna();
+  if(ORN[iso]&&Date.now()-ORN[iso].t<60000)return;
+  try{
+    const [o,n]=await Promise.all([api("action=getOrari&date="+iso),api("action=getNote&date="+iso)]);
+    ORN[iso]={o,n,t:Date.now()};
+    try{localStorage.setItem("chati1_orn",JSON.stringify(Object.fromEntries(Object.entries(ORN).slice(-8))));}catch(e){}
+    if(SEL&&chiaveConv(SEL)===chiaveConv(c))disegna();
+  }catch(e){}
+}
+
+// ---------- risposta: scrivo in italiano, traduce nella lingua della chat, controllo, invio ----------
+function disegnaCompo(c){
+  document.getElementById("compo").style.display="";
+  const sel=document.getElementById("lgSel");
+  sel.innerHTML='<option value="">Scegli la lingua…</option>'+Object.keys(LNG).map(k=>`<option value="${k}"${c.lingua===k?" selected":""}>${FLAG[k]||"🌐"} ${esc(LNG[k])}</option>`).join("");
+  document.getElementById("lgChip").textContent=c.lingua?(FLAG[c.lingua]||"🌐"):"🌐";
+  document.getElementById("bozza").value=""; document.getElementById("bozza").style.height="auto";
+  chiudiAnteprima(); annullaRisposta();
+  document.getElementById("bozza").disabled=!c.tel; document.getElementById("bTrad").disabled=!c.tel; document.getElementById("bAll").disabled=!c.tel;
+}
+function aggiornaWa(c){
+  const w=document.getElementById("bWa"), f=telCompleto(c); if(!f){w.style.display="none";return;}
+  w.href="whatsapp://send?phone="+f; w.style.display="";
+}
+function chiudiAnteprima(){const a=document.getElementById("ant");if(a){a.className="ant";a.innerHTML="";}}
+async function cambiaLingua(v){
+  const c=SEL; if(!c||!c.tel||!v)return;
+  c.lingua=v; document.getElementById("lgChip").textContent=(FLAG[v]||"🌐");
+  chiudiAnteprima(); disegnaElenco();
+  try{await api("action=chatLingua&tel="+encodeURIComponent(c.tel)+"&lingua="+encodeURIComponent(v));}catch(e){stato("stato","Lingua non salvata: "+e.message,"ko");}
+}
+// in bella copia e nella lingua dell'ospite (stile "letterale" = solo tradotto)
+async function prepara(c,testo,stile){
+  if(!c.lingua)throw new Error("Scegli prima la lingua della chat (a sinistra del campo).");
+  const d=await api("action=chatBozza&tel="+encodeURIComponent(c.tel)+"&lingua="+encodeURIComponent(c.lingua)+(stile?"&stile="+stile:"")+"&testo="+encodeURIComponent(testo));
+  if(d.error)throw new Error(d.error);
+  if(!d.traduzione)throw new Error("risposta vuota");
+  return d;
+}
+async function traduciTesto(c,testo){return (await prepara(c,testo)).traduzione;}
+// anteprima sopra il campo: si vede cosa parte, e si sceglie. Si risolve con "invia", "mio" o "" (modifica)
+let CHIUDI_ANT=null;
+function anteprima(c,d,testo){
+  const box=document.getElementById("ant"); if(CHIUDI_ANT)CHIUDI_ANT("");
+  const straniera=c.lingua!=="it";
+  box.innerHTML=`<button type="button" class="chiudi" data-v="x" title="Annulla, non inviare" aria-label="Annulla, non inviare">✕</button><div class="et">Pronto da inviare${straniera?" in "+esc(LNG[c.lingua]||c.lingua):""}</div><div class="tst">${ricco(d.traduzione)}</div>${straniera&&d.italiano?`<div class="sig">🇮🇹 ${esc(d.italiano)}</div>`:""}
+    <div class="az"><button type="button" class="btn sec" data-v="">Modifica</button><button type="button" class="btn sec" data-v="mio">Come l'ho scritto</button><button type="button" class="btn" data-v="invia">Invia ➤</button></div>`;
+  box.classList.add("on");
+  return new Promise(ok=>{CHIUDI_ANT=v=>{CHIUDI_ANT=null; box.classList.remove("on"); box.innerHTML=""; ok(v);}; box.onclick=e=>{const b=e.target.closest("button[data-v]"); if(b&&CHIUDI_ANT)CHIUDI_ANT(b.dataset.v);};});
+}
+function azzeraBozza(){const t=document.getElementById("bozza");t.value="";t.style.height="auto";}
+let OCCUPATO=false;
+// tasto «Invia»: traduce nella lingua della chat e manda da WhatsApp sul Mac, in un colpo solo
+async function inviaDiretto(){
+  const c=SEL; if(!c||!c.tel||OCCUPATO)return;
+  const testo=document.getElementById("bozza").value.trim(); if(!testo)return;
+  OCCUPATO=true; const b=document.getElementById("bTrad"); b.disabled=true; b.textContent="…";
+  try{
+    stato("stato","Sistemo il testo…","lavoro");
+    let d0=await prepara(c,testo);
+    let tr=d0.traduzione, ita=d0.italiano||testo;
+    // se non e' cambiato niente (gia' a posto) parte subito; altrimenti prima lo vedi
+    const uguale=x=>String(x).replace(/\s+/g," ").trim();
+    if(c.lingua!=="it"||uguale(d0.senza_saluto||tr)!==uguale(testo)){      // se l'unica aggiunta e' il saluto, parte subito
+      stato("stato","");
+      const scelta=await anteprima(c,d0,testo);
+      if(scelta==="x")azzeraBozza();      // la X butta via il messaggio; «Modifica» lo lascia nel campo
+      if(!scelta||scelta==="x"||!SEL||chiaveConv(SEL)!==chiaveConv(c)){stato("stato",""); OCCUPATO=false; b.disabled=false; b.textContent="➤"; return;}
+      if(scelta==="mio"){ita=testo; if(c.lingua==="it")tr=testo; else {stato("stato","Traduco com'è…","lavoro"); tr=(await prepara(c,testo,"letterale")).traduzione;}}
+    }
+    stato("stato","Invio a "+nomeConv(c)+" ("+telMostra(c)+")…","lavoro");
+    const d=await api("action=chatInvia"+(RISP?"&risposta="+RISP:"")+"&conferma=1&tel="+encodeURIComponent(c.tel)+"&numero="+encodeURIComponent(telCompleto(c))+"&lingua="+encodeURIComponent(c.lingua)
+      +"&it="+encodeURIComponent(ita)+"&testo="+encodeURIComponent(tr));
+    if(!["messaggio_inviato","messaggio_inviato_non_confermato"].includes(d.esito))
+      throw new Error((d.errore||d.error||d.esito||"invio non riuscito")+" — prima di riprovare guarda nella chat se è partito");
+    azzeraBozza(); annullaRisposta();
+    stato("stato",d.esito==="messaggio_inviato"?"Inviato ✓":"Inviato (non ancora confermato)","");
+    setTimeout(()=>caricaMessaggi(c,1),1500); setTimeout(()=>caricaMessaggi(c,1),4000);
+  }catch(e){stato("stato",e.message,"ko");}
+  OCCUPATO=false; b.disabled=false; b.textContent="➤";
+}
+// tasto «Scrivi su WhatsApp»: se c'è del testo lo traduce e apre WhatsApp con il testo già nella casella
+async function waConTesto(ev){
+  const c=SEL, w=document.getElementById("bWa"), testo=document.getElementById("bozza").value.trim();
+  if(!c||!c.tel||!testo||OCCUPATO)return;           // niente testo: il link normale apre la chat vuota
+  ev.preventDefault(); OCCUPATO=true; w.classList.add("occ");
+  try{
+    const tr=await traduciTesto(c,testo), f=telCompleto(c);
+    const url="whatsapp://send?phone="+f+"&text="+encodeURIComponent(tr);
+    w.href=url; w.classList.remove("occ");
+    stato("stato","Tradotto in "+(LNG[c.lingua]||c.lingua)+". Se WhatsApp non si apre da solo, tocca di nuovo l'icona in alto.","");
+    location.href=url;
+  }catch(e){stato("stato","Traduzione non riuscita: "+e.message,"ko"); w.classList.remove("occ");}
+  OCCUPATO=false;
+}
+
+// ---------- letture dal Mac ----------
+async function aggiornaChat(){
+  const c=SEL; if(!c||!c.tel)return;
+  const b=document.getElementById("bAggChat"); b.disabled=true; b.textContent="Leggo…";
+  stato("stato","Leggo la chat dal Mac… circa 20 secondi.","lavoro");
+  try{
+    const d=await api("action=chatLeggi&tel="+encodeURIComponent(c.tel)+"&giorni=7");
+    if(d.esito==="messaggi_da_sincronizzare") stato("stato","Alcuni messaggi non si leggono: apri WhatsApp sul telefono qualche secondo e riprova.","ko");
+    else if(d.error||!["messaggi_letti","nessun_messaggio_in_arrivo"].includes(d.esito)) stato("stato","Lettura non riuscita: "+(d.errore||d.error||d.esito),"ko");
+    else { await caricaMessaggi(c,0); if(!d.nuovi)stato("stato","Nessun messaggio nuovo."); }
+  }catch(e){stato("stato",e.message,"ko");}
+  b.disabled=false; b.textContent="Aggiorna questa chat";
+}
+// ---------- aggiornamento incrementale a 3 fasi, con tempi ----------
+let AGG=false, STOP=false, TICK=null, PROG={t0:0,resto:0,inizio:0};
+function prog(testo,resto){            // resto = secondi stimati da qui alla fine di TUTTO l'aggiornamento
+  const box=document.getElementById("prog"); box.style.display="";
+  document.getElementById("progT").textContent=testo;
+  PROG.inizio=Date.now(); PROG.resto=resto;
+  if(!PROG.t0)PROG.t0=Date.now();
+  if(!TICK)TICK=setInterval(tickProg,1000); tickProg();
+}
+function tickProg(){
+  const tot=Math.round((Date.now()-PROG.t0)/1000), passo=Math.round((Date.now()-PROG.inizio)/1000);
+  const resto=Math.max(0,PROG.resto-passo);
+  document.getElementById("progS").textContent=`${tot} s trascorsi · `+(resto>0?`ancora circa ${resto<60?resto+" s":Math.ceil(resto/60)+" min"}`:"ancora un attimo…");
+  document.getElementById("progB").style.width=Math.min(97,Math.round(100*tot/(tot+resto+1)))+"%";
+}
+function fineProg(){
+  if(TICK){clearInterval(TICK);TICK=null;} PROG.t0=0; document.getElementById("progN").textContent="";
+  document.getElementById("prog").style.display="none";
+}
+async function traduciElenco(conProg){
+  const dt=CONV.filter(c=>c.da_tradurre>0&&(c.tel||c.booking_id));
+  let fatte=0;
+  for(const c of dt){
+    fatte++;
+    if(conProg)prog(`Fase 3 di 3 · traduco in italiano (${fatte} di ${dt.length}): ${nomeConv(c)}`,6*(dt.length-fatte+1));
+    else stato("statoLista",`Traduco in sottofondo… ${fatte} di ${dt.length}`,"lavoro");
+    const q=c.tel?"tel="+encodeURIComponent(c.tel):"bookingId="+encodeURIComponent(c.booking_id);
+    for(let t=0;t<6;t++){
+      const d=await api("action=chatTraduci&"+q).catch(()=>null);
+      if(!d||d.error||!d.ancora)break;
+    }
+  }
+  if(dt.length){await caricaElenco(); if(SEL){const c=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)); if(c)caricaMessaggi(c,0);}}
+  if(!conProg&&dt.length)stato("statoLista","");
+}
+const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+// l'aggiornamento gira sul SERVER (anche a pagina chiusa, e da solo alle 7): la pagina lo avvia e lo guarda
+async function aggiornaElenco(){
+  if(SEGUO)return;
+  const g=Math.min(parseInt(document.getElementById("selGiorni").value,10)||3,30);
+  try{ stato("statoLista",""); await api("action=chatAvvia&giorni="+g); }
+  catch(e){ stato("statoLista","Non riesco ad avviare l'aggiornamento: "+e.message,"ko"); return; }
+  seguiAgg();
+}
+let SEGUO=false;
+async function seguiAgg(){
+  if(SEGUO)return; SEGUO=true;
+  const b=document.getElementById("bAggElenco"); b.disabled=true;
+  let ultimoCaricato=0;
+  try{
+    for(;;){
+      prog(PROG.ultimoMsg||"Aggiornamento in corso…",PROG.ultimoResto||20);
+      const s=await api("action=chatAvanza");      // fa avanzare di un passo e restituisce lo stato (se un altro esecutore e' al lavoro, solo lo stato)
+      if(!s||s.stato!=="in_corso"){ await chiudiAgg(s); break; }
+      PROG.ultimoMsg=s.msg; PROG.ultimoResto=s.restoS;
+      PROG.t0=s.t0||Date.now();
+      prog(s.msg||"Aggiornamento in corso",s.restoS||20);
+      document.getElementById("progN").textContent=(Date.now()-(s.agg||s.t0))>150000?"Il server non avanza da un po': riprova tra poco (Mac acceso?)":(s.ultimoErrore?"Ultimo errore: "+s.ultimoErrore:"");
+      if(Date.now()-ultimoCaricato>20000 && s.fase>=2){ ultimoCaricato=Date.now(); caricaElenco().catch(()=>{}); }
+      await pausa(1500);
+    }
+  }catch(err){ fineProg(); stato("statoLista","Non riesco a leggere lo stato: "+err.message,"ko"); }
+  SEGUO=false; b.disabled=false;
+}
+async function chiudiAgg(s){
+  fineProg();
+  await caricaElenco().catch(()=>{});
+  if(s&&s.riassunto){
+    const quando=s.fine?new Date(s.fine).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}):"";
+    stato("statoLista",(s.origine&&s.origine!=="manuale"?`Aggiornamento automatico delle ${quando}: `:"")+s.riassunto,(s.stato!=="finito"||s.dubbi)?"ko":"");
+    try{localStorage.setItem("chati1_agg_visto",String(s.t0));}catch(e){}
+  }
+  if(SEL){const k=chiaveConv(SEL);const c=CONV.find(x=>chiaveConv(x)===k); if(c)await caricaMessaggi(c,0);}
+}
+
+// ---------- sempre aggiornata: il Mac manda i messaggi al server, qui si guarda se c'e' qualcosa di nuovo ----------
+let VERS=null, GUARDO=false;
+async function guarda(){
+  if(GUARDO||document.hidden)return; GUARDO=true;
+  try{
+    const r=await api("action=chatVersione");
+    if(serveTutto()&&TUTTE_V!==VERS)caricaTutte();
+    if(r&&r.v!==undefined&&r.v!==VERS){ const prima=VERS; VERS=r.v;
+      if(prima!==null){ await caricaElenco(true); if(SEL){const c=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL))||SEL; await caricaMessaggi(c,1);} } }
+    if(!document.querySelector(".agg.giro"))segnaAgg(r&&r.v!==undefined?"ok":"ko");      // mentre sta aggiornando non si tocca
+  }catch(e){if(!document.querySelector(".agg.giro"))segnaAgg("ko");}
+  GUARDO=false;
+}
+// all'apertura e al ritorno sull'app
+let IN_RINFRESCO=false, GUASTO="";
+// la rotellina accanto al titolo: gira mentre aggiorna, blu se quello che vedi e' attuale, grigia se no
+function segnaAgg(come){
+  if(come==="ok"&&GUASTO)come="ko";
+  const t=come==="giro"?"Aggiorno…":come==="ok"?"Aggiornato":GUASTO||"Non aggiornato: controlla la connessione";
+  document.querySelectorAll(".agg").forEach(e=>{e.classList.toggle("giro",come==="giro"); e.classList.toggle("ok",come==="ok"); e.title=t; e.setAttribute("aria-label",t);});
+}
+async function rinfresca(){
+  if(IN_RINFRESCO||document.hidden)return; IN_RINFRESCO=true; GUARDO=true; segnaAgg("giro");
+  let ok=false;
+  try{
+    const r=await api("action=chatVersione"); if(!r||r.v===undefined)throw 0;
+    ok=true;
+    if(r.v!==VERS){ ok=await caricaElenco(true); if(ok){VERS=r.v; if(SEL){const c=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL))||SEL; await caricaMessaggi(c,1);}} }
+  }catch(e){}
+  IN_RINFRESCO=false; GUARDO=false; segnaAgg(ok?"ok":"ko");
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){rinfresca();controllaVersione();}});
+addEventListener("online",rinfresca);
+setInterval(controllaVersione,300000);
+document.getElementById("sottoLista").onclick=misure;
+colonnaRegolabile(); gesti(); document.querySelector(".cerca span").innerHTML=ico("lente");
+preparaNotifiche();
+controllaVersione();
+
+(async function avvio(){
+  giorniSalvati(); prenotazioniSalvate();      // prima di disegnare l'elenco
+  try{const m=JSON.parse(localStorage.getItem("chati1_elenco")||"null"); if(m&&m.g===document.getElementById("selGiorni").value){CONVG=m.c||[];CONV=unisci(CONVG);disegnaElenco();}}catch(e){}
+  segnaAgg("giro");
+  await dbCarica();
+  await guarda();
+  segnaAgg((await caricaElenco(true))?"ok":"ko");
+  setInterval(guarda,3000);
+  caricaPrenotazioni();   // in parallelo: non blocca l'elenco
+  setInterval(()=>{if(!document.hidden)caricaPrenotazioni();},300000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)caricaPrenotazioni();});
+  traduciElenco(false);
+  // chat salvate ma mai aperte: le traduce subito, cosi' anche le anteprime sono in italiano
+  const t=P.get("tel"), b=P.get("b");
+  if(t||b){
+    let c=CONV.find(x=>t?t9(x.tel)===t9(t):(String(x.booking_id)===b||(x.altre||[]).includes(b)));
+    if(!c&&t){   // conversazione piu' vecchia dell'elenco: provo con tutte
+      document.getElementById("selGiorni").value="0"; await caricaElenco();
+      c=CONV.find(x=>t9(x.tel)===t9(t));
+    }
+    if(c)apri(chiaveConv(c)); else stato("statoLista","Nessuna conversazione salvata per questo numero.","ko");
+  }
+})();
+</script>
+</body>
+</html>
