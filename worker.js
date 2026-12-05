@@ -1502,7 +1502,8 @@ async function linkPagStato(env, ctx, messaggi, t9) {
       if (uguale(p && p.importi)) { stato = "pagato"; il = p.ultimo || ""; await env.CHAT.prepare("UPDATE link_pag SET pagato=1, pagato_il=?2 WHERE link=?1").bind(x.link, il).run().catch(() => {}); }
       else { if (uguale(p && p.annullati)) stato = "annullato"; else daGuardare = true; }
     }
-    x.m.pagamento = { stato, importo: r.importo, tipo: r.tipo, il: String(il).slice(0, 20) };
+    const qp = quandoPagato(il);          // la data in cifre, qualunque forma abbia nell'email
+    x.m.pagamento = { stato, importo: r.importo, tipo: r.tipo, il: qp ? qp.slice(8, 10) + "/" + qp.slice(5, 7) + "/" + qp.slice(0, 4) + " " + qp.slice(11) : "" };
   }
   let serveElenco = false;
   if (senzaNome.length && t9 && await env.ARRIVI_KV.get("linkpag_indice2").catch(() => null)) {     // dopo aver riconosciuto quelli creati dal sistema
