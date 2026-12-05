@@ -1407,6 +1407,60 @@ async function tassaUna(env, b, crea, modo) {
 // a ogni apertura dell'app.
 const PAGAMENTI_CACHE_KEY = "pagamenti_mail";
 const PAGAMENTI_TTL_MS = 10 * 60 * 1000;
+// ---------- il link mandato in chat e' stato pagato? (05/12/2026) ----------
+// La pagina di Amenitiz blocca i controlli automatici: si usano le email «Nuovo pagamento AmenitizPay ricevuto», gia' lette per le tasse.
+// Ogni link si controlla finche' non risulta pagato; poi resta segnato e non si guarda piu'.
+const LINK_PAG = /https:\/\/[a-z0-9\-]+\.amenitiz\.io\/booking\/payment-link\/[A-Za-z0-9_\-]+/i;
+const linkPagTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS link_pag (link TEXT PRIMARY KEY, booking TEXT NOT NULL, importo REAL, tipo TEXT, pagato INTEGER NOT NULL DEFAULT 0, pagato_il TEXT)").run().catch(() => {});
+async function linkPagIndicizza(env) {          // quali prenotazioni stanno dietro ai link gia' creati
+  const ultimo = +(await env.ARRIVI_KV.get("linkpag_indice").catch(() => 0)) || 0;
+  if (Date.now() - ultimo < 30 * 60000) return;
+  await env.ARRIVI_KV.put("linkpag_indice", String(Date.now()));
+  const gia = new Set(((await env.CHAT.prepare("SELECT link FROM link_pag").all().catch(() => null)) || { results: [] }).results.map(x => x.link));
+  for (const prefisso of ["tassa_", "camera_"]) {
+    let cursor;
+    for (let giro = 0; giro < 5; giro++) {
+      const l = await env.ARRIVI_KV.list({ prefix: prefisso, cursor, limit: 1000 });
+      const chiavi = l.keys.map(k => k.name).filter(n => /^(tassa|camera)_\d+$/.test(n)).slice(-300);
+      for (const n of chiavi) {
+        const r = await env.ARRIVI_KV.get(n, "json").catch(() => null);
+        if (!r || !r.link || gia.has(r.link)) continue;
+        const camera = n.startsWith("camera_"), importo = camera ? r.dovuto : r.tassa;
+        await env.CHAT.prepare("INSERT OR IGNORE INTO link_pag (link,booking,importo,tipo) VALUES (?1,?2,?3,?4)").bind(r.link, n.replace(/^\D+/, ""), importo == null ? null : importo, camera ? "camera" : "tassa").run().catch(() => {});
+        gia.add(r.link);
+      }
+      if (l.list_complete) break; cursor = l.cursor;
+    }
+  }
+}
+async function linkPagStato(env, ctx, messaggi) {
+  const conLink = messaggi.map(m => ({ m, link: m.dir === "out" ? (String(m.testo || "").match(LINK_PAG) || [])[0] : "" })).filter(x => x.link);
+  if (!conLink.length || !env.ARRIVI_KV) return;
+  await linkPagTabella(env);
+  const leggi = async link => env.CHAT.prepare("SELECT * FROM link_pag WHERE link=?1").bind(link).first().catch(() => null);
+  let mail = null, daGuardare = false, sconosciuto = false;
+  for (const x of conLink) {
+    const r = await leggi(x.link);
+    if (!r) { sconosciuto = true; continue; }
+    let stato = r.pagato ? "pagato" : "attesa", il = r.pagato_il || "";
+    if (!r.pagato) {
+      mail = mail || (await env.ARRIVI_KV.get(PAGAMENTI_CACHE_KEY, "json").catch(() => null)) || { byBooking: {}, ts: 0 };
+      const p = mail.byBooking[r.booking];
+      const uguale = l => !!(p && r.importo != null && (l || []).some(v => Math.abs(v - r.importo) < 0.01));
+      if (uguale(p && p.importi)) { stato = "pagato"; il = p.ultimo || ""; await env.CHAT.prepare("UPDATE link_pag SET pagato=1, pagato_il=?2 WHERE link=?1").bind(x.link, il).run().catch(() => {}); }
+      else { if (uguale(p && p.annullati)) stato = "annullato"; else daGuardare = true; }
+    }
+    x.m.pagamento = { stato, importo: r.importo, tipo: r.tipo, il: String(il).slice(0, 20) };
+  }
+  // in sottofondo: link mai visti, o email di pagamento non rilette da piu' di dieci minuti
+  if (ctx && (sconosciuto || (daGuardare && Date.now() - ((mail && mail.ts) || 0) >= PAGAMENTI_TTL_MS))) ctx.waitUntil((async () => {
+    const prima = JSON.stringify((await env.CHAT.prepare("SELECT COUNT(*) n FROM link_pag").first().catch(() => null)) || {}) + (((mail && mail.visti) || []).length);
+    if (sconosciuto) await linkPagIndicizza(env);
+    const nuova = daGuardare ? await scansionaPagamentiMail(env, false).catch(() => null) : null;
+    const dopo = JSON.stringify((await env.CHAT.prepare("SELECT COUNT(*) n FROM link_pag").first().catch(() => null)) || {}) + (((nuova || mail || {}).visti || []).length);
+    if (prima !== dopo) await chatVersioneSegna(env);
+  })().catch(e => console.log("link pagamento:", e && e.message)));
+}
 
 function corpoTesto(payload) {
   // atob restituisce byte grezzi: senza TextDecoder gli accenti e il simbolo €
@@ -5167,6 +5221,7 @@ async function searchOneAccount(env, account, q, maxResults) {
           .bind(t9, bid).all().catch(() => null);
         const vcId = new Map(((vc && vc.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = vcId.get(m.id); if (x) { m.voce = x.testo; m.voce_lingua = x.lingua || ""; m.voce_it = x.testo_it || ""; } }
+        await linkPagStato(env, ctx, (q && q.results) || []).catch(e => console.log("link pagamento:", e && e.message));
         return jsonRes({ bookingId: bid, tel: t9, tel_completo: (cc && cc.completo) || "", nome: (cv && cv.nome) || "", tradotti, ancora_da_tradurre: (da_tradurre && da_tradurre.n) || 0,
                          messaggi: (q && q.results) || [] });
       }
