@@ -1438,15 +1438,59 @@ async function linkPagIndicizza(env) {          // quali prenotazioni stanno die
   }
   if (tutte.length > 700) await env.ARRIVI_KV.put("linkpag_indice2", "0");
 }
-async function linkPagStato(env, ctx, messaggi) {
+// ---- link creati a mano in Amenitiz: non si sa a quale prenotazione appartengono; si cerca tra quelle del numero della chat ----
+const MESI_IT = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+function quandoPagato(s) {          // «sabato 05 dicembre 2026 - 12:27» oppure «05/12/2026 10:12» -> «2026-12-05 12:27»
+  const t = String(s || "").toLowerCase(); let m = t.match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})\D+(\d{1,2}):(\d\d)/);
+  if (m && MESI_IT.includes(m[2])) return `${m[3]}-${String(MESI_IT.indexOf(m[2]) + 1).padStart(2, "0")}-${m[1].padStart(2, "0")} ${m[4].padStart(2, "0")}:${m[5]}`;
+  m = t.match(/(\d\d)\/(\d\d)\/(\d{4})\D+(\d{1,2}):(\d\d)/);
+  return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4].padStart(2, "0")}:${m[5]}` : "";
+}
+async function prenotazioniPerNumero(env) {          // numero -> prenotazioni (arrivi da 15 giorni fa a 4 mesi avanti)
+  const g = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const r = await amenitizGet(`/bookings/checkin?from=${g(-15)}&to=${g(120)}&hotel_id=${HOTEL_UUID}`, env);
+  if (!r.ok) return null;
+  const m = {};
+  for (const b of await r.json()) { if (/cancel/i.test(b.status || "")) continue; const t = chatTel((b.booker || {}).phone || ""); if (t) (m[t] = m[t] || []).push(String(b.booking_id)); }
+  const out = { ts: Date.now(), m };
+  await env.ARRIVI_KV.put("tel_pren", JSON.stringify(out));
+  return out;
+}
+async function linkPagAMano(env, t9, sconosciuti, mail) {          // vero se serve aggiornare l'elenco delle prenotazioni
+  const tp = await env.ARRIVI_KV.get("tel_pren", "json").catch(() => null);
+  const vecchio = !tp || Date.now() - tp.ts > 20 * 60000;
+  const ids = (tp && tp.m[t9]) || [];
+  if (!ids.length) return vecchio;
+  const q = await env.CHAT.prepare("SELECT booking, importo FROM link_pag").all().catch(() => null);
+  const presi = new Set(((q && q.results) || []).filter(x => ids.includes(x.booking)).map(x => x.booking + "|" + Number(x.importo).toFixed(2)));
+  const pagamenti = []; let senzaNiente = false;
+  for (const id of ids) {
+    const p = mail.byBooking[id];
+    if (!p || !(p.importi || []).length) { senzaNiente = true; continue; }
+    for (const v of p.importi) if (!presi.has(id + "|" + Number(v).toFixed(2))) pagamenti.push({ id, v, quando: quandoPagato(p.ultimo) });
+  }
+  const link = [...new Map(sconosciuti.sort((a, b) => String(a.m.ts).localeCompare(String(b.m.ts))).map(x => [x.link, x])).values()];
+  const dopo = pagamenti.filter(p => p.quando && p.quando >= String(link[0].m.ts).slice(0, 16)).sort((a, b) => a.quando.localeCompare(b.quando));
+  // si abbina solo se non c'e' ambiguita': almeno tanti pagamenti (successivi) quanti link senza nome
+  if (dopo.length >= link.length) {
+    for (const [i, x] of link.entries()) {
+      const p = dopo[i]; if (p.quando < String(x.m.ts).slice(0, 16)) continue;
+      const il = p.quando.slice(8, 10) + "/" + p.quando.slice(5, 7) + "/" + p.quando.slice(0, 4) + " " + p.quando.slice(11);
+      await env.CHAT.prepare("INSERT OR IGNORE INTO link_pag (link,booking,importo,tipo,pagato,pagato_il) VALUES (?1,?2,?3,'altro',1,?4)").bind(x.link, p.id, p.v, il).run().catch(() => {});
+      for (const y of sconosciuti.concat(link)) if (y.link === x.link) y.m.pagamento = { stato: "pagato", importo: p.v, tipo: "altro", il };
+    }
+  } else if (!dopo.length && senzaNiente && link.length === 1) link[0].m.pagamento = { stato: "attesa", importo: null, tipo: "altro", il: "" };
+  return vecchio;
+}
+async function linkPagStato(env, ctx, messaggi, t9) {
   const conLink = messaggi.map(m => ({ m, link: m.dir === "out" ? (String(m.testo || "").match(LINK_PAG) || [])[0] : "" })).filter(x => x.link);
   if (!conLink.length || !env.ARRIVI_KV) return;
   await linkPagTabella(env);
   const leggi = async link => env.CHAT.prepare("SELECT * FROM link_pag WHERE link=?1").bind(link).first().catch(() => null);
-  let mail = null, daGuardare = false, sconosciuto = false;
+  let mail = null, daGuardare = false, sconosciuto = false; const senzaNome = [];
   for (const x of conLink) {
     const r = await leggi(x.link);
-    if (!r) { sconosciuto = true; continue; }
+    if (!r) { sconosciuto = true; senzaNome.push(x); continue; }
     let stato = r.pagato ? "pagato" : "attesa", il = r.pagato_il || "";
     if (!r.pagato) {
       mail = mail || (await env.ARRIVI_KV.get(PAGAMENTI_CACHE_KEY, "json").catch(() => null)) || { byBooking: {}, ts: 0 };
@@ -1457,10 +1501,17 @@ async function linkPagStato(env, ctx, messaggi) {
     }
     x.m.pagamento = { stato, importo: r.importo, tipo: r.tipo, il: String(il).slice(0, 20) };
   }
+  let serveElenco = false;
+  if (senzaNome.length && t9 && await env.ARRIVI_KV.get("linkpag_indice2").catch(() => null)) {     // dopo aver riconosciuto quelli creati dal sistema
+    mail = mail || (await env.ARRIVI_KV.get(PAGAMENTI_CACHE_KEY, "json").catch(() => null)) || { byBooking: {}, ts: 0 };
+    serveElenco = await linkPagAMano(env, t9, senzaNome, mail).catch(e => { console.log("link a mano:", e && e.message); return false; });
+    if (senzaNome.some(x => !x.m.pagamento || x.m.pagamento.stato !== "pagato")) daGuardare = true;
+  }
   // in sottofondo: link mai visti, o email di pagamento non rilette da piu' di dieci minuti
-  if (ctx && (sconosciuto || (daGuardare && Date.now() - ((mail && mail.ts) || 0) >= PAGAMENTI_TTL_MS))) ctx.waitUntil((async () => {
+  if (ctx && (sconosciuto || serveElenco || (daGuardare && Date.now() - ((mail && mail.ts) || 0) >= PAGAMENTI_TTL_MS))) ctx.waitUntil((async () => {
     const prima = JSON.stringify((await env.CHAT.prepare("SELECT COUNT(*) n FROM link_pag").first().catch(() => null)) || {}) + (((mail && mail.visti) || []).length);
     if (sconosciuto) await linkPagIndicizza(env);
+    if (serveElenco && await prenotazioniPerNumero(env).catch(() => null)) await chatVersioneSegna(env);
     const nuova = daGuardare ? await scansionaPagamentiMail(env, false).catch(() => null) : null;
     const dopo = JSON.stringify((await env.CHAT.prepare("SELECT COUNT(*) n FROM link_pag").first().catch(() => null)) || {}) + (((nuova || mail || {}).visti || []).length);
     if (prima !== dopo) await chatVersioneSegna(env);
@@ -5226,7 +5277,7 @@ async function searchOneAccount(env, account, q, maxResults) {
           .bind(t9, bid).all().catch(() => null);
         const vcId = new Map(((vc && vc.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = vcId.get(m.id); if (x) { m.voce = x.testo; m.voce_lingua = x.lingua || ""; m.voce_it = x.testo_it || ""; } }
-        await linkPagStato(env, ctx, (q && q.results) || []).catch(e => console.log("link pagamento:", e && e.message));
+        await linkPagStato(env, ctx, (q && q.results) || [], t9).catch(e => console.log("link pagamento:", e && e.message));
         return jsonRes({ bookingId: bid, tel: t9, tel_completo: (cc && cc.completo) || "", nome: (cv && cv.nome) || "", tradotti, ancora_da_tradurre: (da_tradurre && da_tradurre.n) || 0,
                          messaggi: (q && q.results) || [] });
       }
