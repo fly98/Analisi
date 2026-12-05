@@ -485,7 +485,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "05/12 13:25";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "05/12 15:11";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -730,7 +730,7 @@ function disegnaElenco(){
 }
 
 // ---------- conversazione ----------
-async function apri(k){
+async function apri(k,daSola){          // daSola: aperta dall'app all'avvio, non da te: non va segnata come letta
   const c=trovaConv(k); if(!c)return;
   if(CHIUDI_ANT)CHIUDI_ANT("");
   SEL=c; disegnaElenco(); vista("c");
@@ -743,7 +743,7 @@ async function apri(k){
   document.getElementById("bAggChat").style.display="none";
   try{history.replaceState(null,"","chati1.html?"+(c.tel?"tel="+c.tel:"b="+c.booking_id));}catch(e){}
   disegnaDettagli(c);
-  segnaLetta(c);
+  if(!daSola)segnaLetta(c);
   await caricaMessaggi(c,0);
 }
 // un messaggio arrivato mentre la chat e' gia' aperta si segna letto quando tocchi i messaggi
@@ -1579,6 +1579,8 @@ controllaVersione();
     }
     if(c)apri(chiaveConv(c)); else stato("statoLista","Nessuna conversazione salvata per questo numero.","ko");
   }
+  // con le due colonne si parte dalla prima conversazione dell'elenco, senza segnarla letta
+  else if(!SEL&&!matchMedia("(max-width:760px)").matches){const c=visibili()[0]; if(c)apri(chiaveConv(c),true);}
 })();
 </script>
 </body>
