@@ -1413,25 +1413,30 @@ const PAGAMENTI_TTL_MS = 10 * 60 * 1000;
 const LINK_PAG = /https:\/\/[a-z0-9\-]+\.amenitiz\.io\/booking\/payment-link\/[A-Za-z0-9_\-]+/i;
 const linkPagTabella = env => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS link_pag (link TEXT PRIMARY KEY, booking TEXT NOT NULL, importo REAL, tipo TEXT, pagato INTEGER NOT NULL DEFAULT 0, pagato_il TEXT)").run().catch(() => {});
 async function linkPagIndicizza(env) {          // quali prenotazioni stanno dietro ai link gia' creati
-  const ultimo = +(await env.ARRIVI_KV.get("linkpag_indice").catch(() => 0)) || 0;
+  const ultimo = +(await env.ARRIVI_KV.get("linkpag_indice2").catch(() => 0)) || 0;
   if (Date.now() - ultimo < 30 * 60000) return;
-  await env.ARRIVI_KV.put("linkpag_indice", String(Date.now()));
-  const gia = new Set(((await env.CHAT.prepare("SELECT link FROM link_pag").all().catch(() => null)) || { results: [] }).results.map(x => x.link));
+  await env.ARRIVI_KV.put("linkpag_indice2", String(Date.now()));
+  const q = await env.CHAT.prepare("SELECT booking, tipo FROM link_pag").all().catch(() => null);
+  const gia = new Set(((q && q.results) || []).map(x => x.tipo + "_" + x.booking));
+  const tutte = [];
   for (const prefisso of ["tassa_", "camera_"]) {
     let cursor;
-    for (let giro = 0; giro < 5; giro++) {
+    for (let giro = 0; giro < 8; giro++) {
       const l = await env.ARRIVI_KV.list({ prefix: prefisso, cursor, limit: 1000 });
-      const chiavi = l.keys.map(k => k.name).filter(n => /^(tassa|camera)_\d+$/.test(n)).slice(-300);
-      for (const n of chiavi) {
-        const r = await env.ARRIVI_KV.get(n, "json").catch(() => null);
-        if (!r || !r.link || gia.has(r.link)) continue;
-        const camera = n.startsWith("camera_"), importo = camera ? r.dovuto : r.tassa;
-        await env.CHAT.prepare("INSERT OR IGNORE INTO link_pag (link,booking,importo,tipo) VALUES (?1,?2,?3,?4)").bind(r.link, n.replace(/^\D+/, ""), importo == null ? null : importo, camera ? "camera" : "tassa").run().catch(() => {});
-        gia.add(r.link);
-      }
+      for (const k of l.keys) if (/^(tassa|camera)_\d+$/.test(k.name) && !gia.has(k.name)) tutte.push(k.name);
       if (l.list_complete) break; cursor = l.cursor;
     }
   }
+  // al massimo 700 letture per volta; se ne restano si riprende subito alla prossima chat aperta
+  for (let i = 0; i < Math.min(700, tutte.length); i += 40) {
+    const gruppo = tutte.slice(i, i + 40);
+    const letti = await Promise.all(gruppo.map(n => env.ARRIVI_KV.get(n, "json").catch(() => null)));
+    const stmts = [];
+    gruppo.forEach((n, j) => { const r = letti[j]; if (!r || !r.link) return; const camera = n.startsWith("camera_"), importo = camera ? r.dovuto : r.tassa;
+      stmts.push(env.CHAT.prepare("INSERT OR IGNORE INTO link_pag (link,booking,importo,tipo) VALUES (?1,?2,?3,?4)").bind(r.link, n.replace(/^\D+/, ""), importo == null ? null : importo, camera ? "camera" : "tassa")); });
+    if (stmts.length) await env.CHAT.batch(stmts);
+  }
+  if (tutte.length > 700) await env.ARRIVI_KV.put("linkpag_indice2", "0");
 }
 async function linkPagStato(env, ctx, messaggi) {
   const conLink = messaggi.map(m => ({ m, link: m.dir === "out" ? (String(m.testo || "").match(LINK_PAG) || [])[0] : "" })).filter(x => x.link);
