@@ -741,7 +741,7 @@ async function apri(k,daSola){          // daSola: aperta dall'app all'avvio, no
   const w=document.getElementById("bWa");
   {const f=telCompleto(c); if(f){w.href="whatsapp://send?phone="+f; w.style.display="";} else w.style.display="none";}
   document.getElementById("bAggChat").style.display="none";
-  try{history.replaceState(null,"","chati1.html?"+(c.tel?"tel="+c.tel:"b="+c.booking_id));}catch(e){}
+  if(!daSola)try{history.replaceState(null,"","chati1.html?"+(c.tel?"tel="+c.tel:"b="+c.booking_id));}catch(e){}      // se no, a una ricarica sembrerebbe scelta da te
   disegnaDettagli(c);
   if(!daSola)segnaLetta(c);
   await caricaMessaggi(c,0);
