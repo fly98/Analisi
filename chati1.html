@@ -400,6 +400,8 @@
   #dispBox .griglia{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;} #dispBox .griglia span{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:2px 0;}
   #dispBox .griglia button{height:38px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:0;} #dispBox .griglia button.fs{color:#e5534b;} #dispBox .griglia button.oggi{border:2px solid var(--ink);}
   #dispBox .griglia button.on{background:var(--accent);border-color:var(--accent);color:#fff;} #dispBox .griglia button:disabled{opacity:.28;cursor:default;}
+  .b .pag{display:flex;align-items:center;gap:7px;width:max-content;max-width:100%;margin:2px 0 7px;padding:5px 11px;border-radius:13px;font-size:13px;font-weight:700;color:#fff;box-shadow:0 2px 7px #00000030;}
+  .b .pag.ok{background:linear-gradient(160deg,#37c871,#1f9a52);} .b .pag.att{background:linear-gradient(160deg,#f0b44c,#d98a1c);} .b .pag.no{background:#7b838a;}
 </style>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
@@ -483,7 +485,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "04/12 20:15";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "05/12 13:25";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -1135,6 +1137,13 @@ function scheda(a,u){
   if(!a||a.vuota)return"";
   return `<a class="lk${a.immagine?" con":""}" href="${esc(u)}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${a.immagine?`<img src="${esc(a.immagine)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="if(this.naturalWidth<200)this.parentElement.classList.add('piccola');immaginePronta()" onerror="this.parentElement.classList.remove('con');this.remove()">`:""}<span class="lkt"><b>${esc(a.titolo)}</b>${a.testo?`<span>${esc(a.testo)}</span>`:""}<small>${esc(a.sito||"")}</small></span></a>`;
 }
+// sotto un link di pagamento: pagato o no (lo dicono le email di Amenitiz)
+function pagamentoDi(m){
+  const p=m.pagamento; if(!p)return"";
+  const euro=p.importo!=null?" · "+Number(p.importo).toLocaleString("it-IT",{minimumFractionDigits:2})+" €":"", cosa=p.tipo==="camera"?"":" tassa";
+  const T=p.stato==="pagato"?["ok","✓","Pagato"+(p.il?" il "+p.il.replace(/\s.*$/,""):"")]:p.stato==="annullato"?["no","✕","Link annullato"]:["att","⏳","In attesa di pagamento"];
+  return `<span class="pag ${T[0]}" title="${esc(T[2]+cosa+euro)}"><b>${T[1]}</b>${esc(T[2]+euro)}</span>`;
+}
 function linkDi(m){
   const u=primoLink(m.formato||m.testo); if(!u)return"";
   if(LINK.has(u))return scheda(LINK.get(u),u);
@@ -1184,7 +1193,7 @@ function bolla(m){
   if(m.az)MSG[m.id]=m;
   const adesivo=eAdesivo(m), vis=!adesivo&&(m.media==="img"||m.media==="video"), muta=vis&&SEGNAPOSTO.test(m.testo);
   return `<div ${m.az?`data-id="${m.id}"`:""} class="b ${m.dir==="out"?"out":"in"}${adesivo?" adesivo":""}${vis?" visiva":""}${muta?" muta":""}${m.az?" az":""}${ota}${trad?" tr":""}${rea?" conrea":""}" ${trad?`onclick="this.classList.toggle('apri')" title="${esc(tip)}"`:""}>
-    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${citazione(m)}${m.canale==="whatsapp"&&!m.media?linkDi(m):""}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":ricco(trad?m.testo_it:(m.formato||m.testo))}
+    ${can?`<div class="cn">${can==="Booking"?"Booking.com":can}</div>`:""}${citazione(m)}${m.canale==="whatsapp"&&!m.media?linkDi(m):""}${pagamentoDi(m)}${allegato(m)}${m.media&&SEGNAPOSTO.test(m.testo)?"":ricco(trad?m.testo_it:(m.formato||m.testo))}
     ${trad?`<div class="orig">${FLAG[lng]||"🌐"} ${ricco(m.formato||m.testo)}</div>`:""}
     ${rea?`<span class="rea" title="Reazione al messaggio">${esc(rea)}</span>`:""}
     <div class="meta">${m.risposta?`<span class="rp" title="Risposta a un messaggio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span>`:""}${trad?`<span class="fl">${FLAG[lng]||"🌐"}</span>`:""}<span>${m.ts_approx?"~":""}${esc((m.ts||"").slice(11,16))}</span>${m.dir==="out"?spunta(m):""}</div></div>`;
@@ -1227,7 +1236,7 @@ async function dbScrivi(k,v){const d=await DB;if(!d)return;try{d.transaction("ch
 async function dbSvuota(){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").clear();}catch(e){}}
 async function dbCarica(){const d=await DB;if(!d)return;await new Promise(ok=>{try{const r=d.transaction("chat").objectStore("chat").openCursor();
   r.onsuccess=()=>{const c=r.result;if(!c)return ok();if(!MEM[c.key]){MEM[c.key]=c.value.ms;SEGNO[c.key]=c.value.segno;}c.continue();};r.onerror=()=>ok();}catch(e){ok();}});}
-const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta,m.formato,m.az,m.mie,m.cita,m.voce,m.voce_it]));
+const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.pagamento&&m.pagamento.stato,m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta,m.formato,m.az,m.mie,m.cita,m.voce,m.voce_it]));
 const segnoDi=c=>[c.ultimo,c.n,c.da_tradurre,c.anteprima,(c.altre||[]).join(",")].join("|");
 const domanda=c=>{const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id); return q;};
 function conserva(k,ms){const c=CONV.find(x=>chiaveConv(x)===k); if(c)SEGNO[k]=segnoDi(c); dbScrivi(k,{ms,segno:SEGNO[k]||""});}
