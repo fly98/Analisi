@@ -1448,10 +1448,13 @@ function quandoPagato(s) {          // «sabato 05 dicembre 2026 - 12:27» oppur
 }
 async function prenotazioniPerNumero(env) {          // numero -> prenotazioni (arrivi da 15 giorni fa a 4 mesi avanti)
   const g = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-  const r = await amenitizGet(`/bookings/checkin?from=${g(-15)}&to=${g(120)}&hotel_id=${HOTEL_UUID}`, env);
-  if (!r.ok) return null;
+  // Amenitiz accetta al massimo 30 giorni per richiesta
+  const blocchi = [];
+  for (let n = -15; n < 120; n += 31) blocchi.push([g(n), g(n + 30)]);
+  const risp = await Promise.all(blocchi.map(([da, a]) => amenitizGet(`/bookings/checkin?from=${da}&to=${a}&hotel_id=${HOTEL_UUID}`, env).then(r => r.ok ? r.json() : null).catch(() => null)));
+  if (risp.some(x => !Array.isArray(x))) return null;
   const m = {};
-  for (const b of await r.json()) { if (/cancel/i.test(b.status || "")) continue; const t = chatTel((b.booker || {}).phone || ""); if (t) (m[t] = m[t] || []).push(String(b.booking_id)); }
+  for (const b of risp.flat()) { if (/cancel/i.test(b.status || "")) continue; const t = chatTel((b.booker || {}).phone || ""); if (t && !(m[t] || []).includes(String(b.booking_id))) (m[t] = m[t] || []).push(String(b.booking_id)); }
   const out = { ts: Date.now(), m };
   await env.ARRIVI_KV.put("tel_pren", JSON.stringify(out));
   return out;
