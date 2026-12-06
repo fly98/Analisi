@@ -2359,6 +2359,17 @@ async function chatVersioneSegna(env) {
 
 // Nome della conversazione come lo mostra WhatsApp (rubrica o numero). Un nome fatto di sole cifre
 // non aggiunge niente rispetto al numero e non sostituisce un nome vero gia' noto.
+// Chat senza numero: finche' WhatsApp non lo da', ne ha uno provvisorio (999 + 9 cifre). Quando arriva quello vero,
+// la voce provvisoria va tolta: ma solo le righe che esistono identiche anche sotto il numero vero.
+async function chatTogliProvvisoria(env, provvisorio, vero) {
+  const p = String(provvisorio || ""), a = chatTel(p), b = chatTel(vero);
+  if (!/^999\d{9}$/.test(p) || !a || !b || a === b || /^999\d{9}$/.test(String(vero))) return false;
+  await env.CHAT.prepare("DELETE FROM messaggi WHERE tel=?1 AND booking_id='' AND EXISTS (SELECT 1 FROM messaggi n WHERE n.tel=?2 AND n.dir=messaggi.dir AND n.ts=messaggi.ts AND n.testo=messaggi.testo)").bind(a, b).run();
+  const resta = await env.CHAT.prepare("SELECT 1 FROM messaggi WHERE tel=?1 LIMIT 1").bind(a).first();
+  if (!resta) for (const t of ["conversazioni", "contatti", "chat_nonletti", "chat_foto", "chat_gestite", "chat_attesa"]) await env.CHAT.prepare(`DELETE FROM ${t} WHERE tel=?1`).bind(a).run().catch(() => {});
+  return !resta;
+}
+
 function chatStmtNome(env, tel, nome) {
   const t9 = chatTel(tel);
   if (!env.CHAT || !t9) return null;
@@ -5363,6 +5374,7 @@ async function searchOneAccount(env, account, q, maxResults) {
           if (!t9 || !Array.isArray(c.messaggi_tutti)) continue;
           const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(-300) });
           nuovi += sv.nuovi; daTradurre.push(t9);
+          if (c.era) await chatTogliProvvisoria(env, c.era, c.tel).catch(e => console.log("voce provvisoria non tolta:", e && e.message));
           if (c.foto && /^[A-Za-z0-9+\/=]{100,90000}$/.test(c.foto.dati || "") && /^[0-9a-f]{12}$/.test(c.foto.v || "")) await chatFotoSalva(env, t9, c.foto);
           if (c.non_letti !== undefined) await chatNonLettiSegna(env, t9, c.non_letti);
           if (c.arrivo) arrivi.push(Object.assign({}, c.arrivo, { tel: t9 }));
