@@ -163,7 +163,7 @@
   .pbox .tax.paid{filter:none;color:#3f6b2f;border-color:#5c8b4b;background:#e8f3e2;}
   .pbox .tax.warn{filter:none;color:#c45a3a;border-color:#c45a3a;background:#fdf0ec;}
   .spt{font-size:12px;font-weight:800;letter-spacing:-3px;padding-right:3px;margin-left:2px;color:var(--muted);cursor:pointer;}
-  .spt.letto{color:#1d9bf0;} .spt.errore{color:#c0392b;letter-spacing:0;}
+  .spt.letto{color:#1d9bf0;} .spt.errore{color:#c0392b;letter-spacing:0;} .spt.invio{letter-spacing:0;font-size:11px;opacity:.8;}
   
   .av.pr{border-radius:12px;}
   .av.pr.lm{background-color:#fff!important;color:#1d1d1f;border:2px solid #d9d9de;}
@@ -485,7 +485,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "05/12 17:04";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "06/12 01:53";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -760,7 +760,7 @@ async function caricaMessaggi(c,tentativo){
     if(d.error){stato("stato",d.error,"ko");return;}
     if(d.tel_completo&&!c.tel_completo){c.tel_completo=d.tel_completo;document.getElementById("titolo").textContent=nomeConv(c);disegnaElenco();disegnaDettagli(c);const w=document.getElementById("bWa");w.href="whatsapp://send?phone="+d.tel_completo;w.style.display="";}
     if(d.nome&&!c.nome){c.nome=d.nome;document.getElementById("titolo").textContent=nomeConv(c);disegnaElenco();}
-    const ms=d.messaggi||[], firma=firmaDi(ms);
+    const ms=conPendenti(k,d.messaggi||[]), firma=firmaDi(ms);
     // mentre ascolti un vocale la pagina non si ridisegna (lo interromperebbe): lo fa al giro dopo
     const suona=tentativo!==0&&[...document.querySelectorAll("#msgs audio,#msgs video")].some(x=>!x.paused);
     const cambiata=FIRMA[k]!==firma; MEM[k]=ms; conserva(k,ms);
@@ -941,7 +941,7 @@ async function disegnaDispositivi(d){
   });
 }
 // spunte dei messaggi nostri, come in WhatsApp. Se Beeper non sa, non si mostra niente.
-const SPUNTA={errore:["!","Non inviato"],inviato:["✓","Inviato"],consegnato:["✓✓","Consegnato"],letto:["✓✓","Letto"]};
+const SPUNTA={invio:["🕓","Invio in corso…"],errore:["!","Non inviato"],inviato:["✓","Inviato"],consegnato:["✓✓","Consegnato"],letto:["✓✓","Letto"]};
 function spunta(m){
   const s=SPUNTA[m.spunta]; if(!s)return"";
   const t=s[1]+(m.spunta==="letto"&&m.letto_il?" il "+m.letto_il.replace(" "," alle "):"");
@@ -1238,6 +1238,22 @@ async function dbScrivi(k,v){const d=await DB;if(!d)return;try{d.transaction("ch
 async function dbSvuota(){const d=await DB;if(!d)return;try{d.transaction("chat","readwrite").objectStore("chat").clear();}catch(e){}}
 async function dbCarica(){const d=await DB;if(!d)return;await new Promise(ok=>{try{const r=d.transaction("chat").objectStore("chat").openCursor();
   r.onsuccess=()=>{const c=r.result;if(!c)return ok();if(!MEM[c.key]){MEM[c.key]=c.value.ms;SEGNO[c.key]=c.value.segno;}c.continue();};r.onerror=()=>ok();}catch(e){ok();}});}
+// messaggi appena inviati da qui: si vedono subito; spariscono quando arriva la copia vera da WhatsApp (o dopo 3 minuti)
+const PENDENTI={};
+const pianoT=t=>String(t||"").replace(/[*_~]/g,"").replace(/\s+/g," ").trim();
+function conPendenti(k,ms){
+  const l=(PENDENTI[k]||[]).filter(p=>Date.now()-p.quando<180000&&!ms.some(m=>m.dir==="out"&&pianoT(m.testo)===pianoT(p.m.testo)));
+  if(l.length)PENDENTI[k]=l; else delete PENDENTI[k];
+  return l.length?ms.concat(l.map(p=>p.m)):ms;
+}
+function aggiungiPendente(c,testo,ita){
+  const k=chiaveConv(c), ts=new Date().toLocaleString("sv-SE").slice(0,16);
+  const p={quando:Date.now(),m:{id:-Date.now(),canale:"whatsapp",dir:"out",ts,testo,testo_it:ita&&pianoT(ita)!==pianoT(testo)?ita:null,lingua:c.lingua,spunta:"invio"}};
+  (PENDENTI[k]=PENDENTI[k]||[]).push(p);
+  if(SEL&&chiaveConv(SEL)===k){const ms=conPendenti(k,(MEM[k]||[]).filter(m=>m.id>0)); FIRMA[k]=firmaDi(ms); disegnaMessaggi(ms,true);}
+  return p;
+}
+function togliPendente(c,p){const k=chiaveConv(c); PENDENTI[k]=(PENDENTI[k]||[]).filter(x=>x!==p); if(SEL&&chiaveConv(SEL)===k){const ms=conPendenti(k,(MEM[k]||[]).filter(m=>m.id>0)); FIRMA[k]=firmaDi(ms); disegnaMessaggi(ms,false);}}
 const firmaDi=ms=>JSON.stringify(ms.map(m=>[m.pagamento&&m.pagamento.stato,m.id,m.testo_it,m.lingua,m.reazioni,m.media,m.spunta,m.formato,m.az,m.mie,m.cita,m.voce,m.voce_it]));
 const segnoDi=c=>[c.ultimo,c.n,c.da_tradurre,c.anteprima,(c.altre||[]).join(",")].join("|");
 const domanda=c=>{const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); if(c.booking_id)q.set("bookingId",c.booking_id); return q;};
@@ -1406,13 +1422,18 @@ async function inviaDiretto(){
       if(!scelta||scelta==="x"||!SEL||chiaveConv(SEL)!==chiaveConv(c)){stato("stato",""); OCCUPATO=false; b.disabled=false; b.textContent="➤"; return;}
       if(scelta==="mio"){ita=testo; if(c.lingua==="it")tr=testo; else {stato("stato","Traduco com'è…","lavoro"); tr=(await prepara(c,testo,"letterale")).traduzione;}}
     }
-    stato("stato","Invio a "+nomeConv(c)+" ("+telMostra(c)+")…","lavoro");
-    const d=await api("action=chatInvia"+(RISP?"&risposta="+RISP:"")+"&conferma=1&tel="+encodeURIComponent(c.tel)+"&numero="+encodeURIComponent(telCompleto(c))+"&lingua="+encodeURIComponent(c.lingua)
+    stato("stato","");
+    const testoScritto=document.getElementById("bozza").value; azzeraBozza();
+    const pend=aggiungiPendente(c,tr,ita);
+    let d; try{ d=await api("action=chatInvia"+(RISP?"&risposta="+RISP:"")+"&conferma=1&tel="+encodeURIComponent(c.tel)+"&numero="+encodeURIComponent(telCompleto(c))+"&lingua="+encodeURIComponent(c.lingua)
       +"&it="+encodeURIComponent(ita)+"&testo="+encodeURIComponent(tr));
     if(!["messaggio_inviato","messaggio_inviato_non_confermato"].includes(d.esito))
       throw new Error((d.errore||d.error||d.esito||"invio non riuscito")+" — prima di riprovare guarda nella chat se è partito");
-    azzeraBozza(); annullaRisposta();
-    stato("stato",d.esito==="messaggio_inviato"?"Inviato ✓":"Inviato (non ancora confermato)","");
+    }catch(e){ togliPendente(c,pend); const t=document.getElementById("bozza"); if(!t.value){t.value=testoScritto;} throw e; }
+    pend.m.spunta=d.esito==="messaggio_inviato"?"inviato":"invio";
+    if(SEL&&chiaveConv(SEL)===chiaveConv(c)){const k=chiaveConv(c),ms=conPendenti(k,(MEM[k]||[]).filter(m=>m.id>0)); FIRMA[k]=firmaDi(ms); disegnaMessaggi(ms,true);}
+    annullaRisposta();
+    stato("stato",d.esito==="messaggio_inviato"?"":"Inviato (non ancora confermato)","");
     setTimeout(()=>caricaMessaggi(c,1),1500); setTimeout(()=>caricaMessaggi(c,1),4000);
   }catch(e){stato("stato",e.message,"ko");}
   OCCUPATO=false; b.disabled=false; b.textContent="➤";
@@ -1528,7 +1549,7 @@ async function guarda(){
     const r=await api("action=chatVersione");
     if(serveTutto()&&TUTTE_V!==VERS)caricaTutte();
     if(r&&r.v!==undefined&&r.v!==VERS){ const prima=VERS; VERS=r.v;
-      if(prima!==null){ await caricaElenco(true); if(SEL){const c=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL))||SEL; await caricaMessaggi(c,1);} } }
+      if(prima!==null){ await Promise.all([caricaElenco(true), SEL?caricaMessaggi(SEL,1):null]); } }
     if(!document.querySelector(".agg.giro"))segnaAgg(r&&r.v!==undefined?"ok":"ko");      // mentre sta aggiornando non si tocca
   }catch(e){if(!document.querySelector(".agg.giro"))segnaAgg("ko");}
   GUARDO=false;
@@ -1547,7 +1568,7 @@ async function rinfresca(){
   try{
     const r=await api("action=chatVersione"); if(!r||r.v===undefined)throw 0;
     ok=true;
-    if(r.v!==VERS){ ok=await caricaElenco(true); if(ok){VERS=r.v; if(SEL){const c=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL))||SEL; await caricaMessaggi(c,1);}} }
+    if(r.v!==VERS){ const [e]=await Promise.all([caricaElenco(true), SEL?caricaMessaggi(SEL,1):null]); ok=e; if(ok)VERS=r.v; }
   }catch(e){}
   IN_RINFRESCO=false; GUARDO=false; segnaAgg(ok?"ok":"ko");
 }
@@ -1564,8 +1585,13 @@ controllaVersione();
   try{const m=JSON.parse(localStorage.getItem("chati1_elenco")||"null"); if(m&&m.g===document.getElementById("selGiorni").value){CONVG=m.c||[];CONV=unisci(CONVG);disegnaElenco();}}catch(e){}
   segnaAgg("giro");
   await dbCarica();
-  await guarda();
-  segnaAgg((await caricaElenco(true))?"ok":"ko");
+  const largo=!matchMedia("(max-width:760px)").matches, conLink=P.get("tel")||P.get("b");
+  if(largo&&!conLink&&!SEL){const c=visibili()[0]; if(c&&MEM[chiaveConv(c)])apri(chiaveConv(c),true);}      // dalla copia: si vede subito
+  const AUTO=SEL&&chiaveConv(SEL);
+  const [,okElenco]=await Promise.all([guarda(), caricaElenco(true)]);
+  segnaAgg(okElenco?"ok":"ko");
+  // se nel frattempo la prima e' cambiata (messaggio nuovo) e non hai toccato niente, si passa a quella
+  if(AUTO&&SEL&&chiaveConv(SEL)===AUTO){const c=visibili()[0]; if(c&&chiaveConv(c)!==AUTO)apri(chiaveConv(c),true);}
   setInterval(guarda,3000);
   caricaPrenotazioni();   // in parallelo: non blocca l'elenco
   setInterval(()=>{if(!document.hidden)caricaPrenotazioni();},300000);
