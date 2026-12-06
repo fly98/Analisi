@@ -2202,8 +2202,8 @@ const SPUNTE = { errore: 0, inviato: 1, consegnato: 2, letto: 3 };
 
 // ---- notifica sui dispositivi iscritti: solo messaggi dell'ospite mai avvisati prima, col testo in italiano ----
 async function chatAvvisa(env, a) {
-  await pushTabelle(env);
-  await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_avvisati (chiave TEXT PRIMARY KEY, quando INTEGER NOT NULL)").run();
+  await unaVolta("push", () => pushTabelle(env));
+  await unaVolta("avvisati", () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_avvisati (chiave TEXT PRIMARY KEY, quando INTEGER NOT NULL)").run());
   const isc = await env.CHAT.prepare("SELECT COUNT(*) n FROM push_iscritti").first();
   const nuovi = [];
   for (const m of a.messaggi) {
@@ -2350,8 +2350,9 @@ async function pushManda(env, avviso, soloEndpoint) {
   const vapid = await pushVapid(env);
   const q = await env.CHAT.prepare("SELECT i.endpoint,i.p256dh,i.auth,r.giorni,r.dalle,r.alle,r.pausa,r.modo,r.turni FROM push_iscritti i LEFT JOIN push_regole r ON r.endpoint=i.endpoint WHERE (?1='' OR i.endpoint=?1)").bind(soloEndpoint || "").all();
   const esiti = [];
-  for (const isc of ((q && q.results) || [])) {
-    if (!soloEndpoint && !riceveOra(isc)) { await pushRegistra(env, isc.endpoint, avviso.title, -1, "fuori dai suoi giorni od orari"); continue; }       // fuori dai suoi giorni od orari (la prova su un solo dispositivo parte sempre)
+  // a tutti i dispositivi insieme: l'ultimo non aspetta gli altri
+  await Promise.all(((q && q.results) || []).map(async isc => {
+    if (!soloEndpoint && !riceveOra(isc)) { await pushRegistra(env, isc.endpoint, avviso.title, -1, "fuori dai suoi giorni od orari"); return; }       // fuori dai suoi giorni od orari (la prova su un solo dispositivo parte sempre)
     try {
       // il numerino sull'icona va ACCANTO alla notifica, non dentro, ed e' un numero (0 lo toglie)
       const { app_badge, ...notifica } = avviso;
@@ -2364,7 +2365,7 @@ async function pushManda(env, avviso, soloEndpoint) {
       const dett = r.ok ? "" : (await r.text()).slice(0, 200);
       esiti.push({ stato: r.status, dettaglio: dett }); await pushRegistra(env, isc.endpoint, avviso.title, r.status, dett);
     } catch (e) { const dett = String(e && e.message || e).slice(0, 200); esiti.push({ stato: 0, dettaglio: dett }); await pushRegistra(env, isc.endpoint, avviso.title, 0, dett); }
-  }
+  }));
   return esiti;
 }
 
@@ -5412,11 +5413,11 @@ async function searchOneAccount(env, account, q, maxResults) {
         nomi.push(env.CHAT.prepare("INSERT INTO chat_versione (id,v) VALUES (1,?1) ON CONFLICT(id) DO UPDATE SET v=excluded.v").bind(Date.now()));
         await env.CHAT.batch(nomi).catch(async () => { for (const x of nomi) await x.run().catch(() => {}); });     // se uno fallisce, gli altri comunque
         ctx.waitUntil((async () => {
+          // la notifica parte SUBITO, con il testo com'e' (scelta di Filippo, 06/12): la traduzione si fa dopo e la vedi in InChat
+          for (const a of avvisi) await chatAvvisa(env, a).catch(e => console.log("avviso non riuscito:", e && e.message));
           let tradotti = 0;
           for (const t9 of daTradurre) tradotti += (await chatTraduciPendenti(env, t9, "").catch(() => 0)) + (await chatTraduciVocali(env, t9).catch(() => 0));
           if (tradotti) await chatVersioneSegna(env);
-          // la notifica parte dopo la traduzione, cosi' arriva gia' in italiano
-          for (const a of avvisi) await chatAvvisa(env, a).catch(e => console.log("avviso non riuscito:", e && e.message));
           for (const a of arrivi) await arrivoLeggi(env, a).catch(e => console.log("arrivo non letto:", e && e.message));
         })());
         tempi.fine = Date.now() - tq;
