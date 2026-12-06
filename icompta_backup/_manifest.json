@@ -1,7 +1,7 @@
 {
-  "generato": "2026-11-29T11:23:00.176Z",
-  "chiavi": 1844,
-  "skippati_backup": 9,
+  "generato": "2026-12-06T11:21:54.189Z",
+  "chiavi": 1912,
+  "skippati_backup": 8,
   "errori": 0,
   "manifest": [
     {
@@ -91,6 +91,22 @@
     {
       "key": "fisco:fatt:FE 25/26",
       "file": "keys/fisco_fatt_FE_25_26.json"
+    },
+    {
+      "key": "fisco:fatt:FE 26/26",
+      "file": "keys/fisco_fatt_FE_26_26.json"
+    },
+    {
+      "key": "fisco:fatt:FE 27/26",
+      "file": "keys/fisco_fatt_FE_27_26.json"
+    },
+    {
+      "key": "fisco:fatt:FE 28/26",
+      "file": "keys/fisco_fatt_FE_28_26.json"
+    },
+    {
+      "key": "fisco:fatt:FE 29/26",
+      "file": "keys/fisco_fatt_FE_29_26.json"
     },
     {
       "key": "fisco:fatt:FE 3/26",
@@ -183,6 +199,22 @@
     {
       "key": "fisco:fenum:FE 25/26",
       "file": "keys/fisco_fenum_FE_25_26.json"
+    },
+    {
+      "key": "fisco:fenum:FE 26/26",
+      "file": "keys/fisco_fenum_FE_26_26.json"
+    },
+    {
+      "key": "fisco:fenum:FE 27/26",
+      "file": "keys/fisco_fenum_FE_27_26.json"
+    },
+    {
+      "key": "fisco:fenum:FE 28/26",
+      "file": "keys/fisco_fenum_FE_28_26.json"
+    },
+    {
+      "key": "fisco:fenum:FE 29/26",
+      "file": "keys/fisco_fenum_FE_29_26.json"
     },
     {
       "key": "fisco:fenum:FE 4/26",
@@ -1613,6 +1645,70 @@
       "file": "keys/fisco_forn_18472300875.json"
     },
     {
+      "key": "fisco:forn:18476982309",
+      "file": "keys/fisco_forn_18476982309.json"
+    },
+    {
+      "key": "fisco:forn:18487531327",
+      "file": "keys/fisco_forn_18487531327.json"
+    },
+    {
+      "key": "fisco:forn:18494271790",
+      "file": "keys/fisco_forn_18494271790.json"
+    },
+    {
+      "key": "fisco:forn:18499169636",
+      "file": "keys/fisco_forn_18499169636.json"
+    },
+    {
+      "key": "fisco:forn:18503185054",
+      "file": "keys/fisco_forn_18503185054.json"
+    },
+    {
+      "key": "fisco:forn:18528821746",
+      "file": "keys/fisco_forn_18528821746.json"
+    },
+    {
+      "key": "fisco:forn:18532919027",
+      "file": "keys/fisco_forn_18532919027.json"
+    },
+    {
+      "key": "fisco:forn:18553428176",
+      "file": "keys/fisco_forn_18553428176.json"
+    },
+    {
+      "key": "fisco:forn:18554307594",
+      "file": "keys/fisco_forn_18554307594.json"
+    },
+    {
+      "key": "fisco:forn:18569167665",
+      "file": "keys/fisco_forn_18569167665.json"
+    },
+    {
+      "key": "fisco:forn:18583126507",
+      "file": "keys/fisco_forn_18583126507.json"
+    },
+    {
+      "key": "fisco:forn:18586779095",
+      "file": "keys/fisco_forn_18586779095.json"
+    },
+    {
+      "key": "fisco:forn:18589651148",
+      "file": "keys/fisco_forn_18589651148.json"
+    },
+    {
+      "key": "fisco:forn:18607877035",
+      "file": "keys/fisco_forn_18607877035.json"
+    },
+    {
+      "key": "fisco:forn:18616870704",
+      "file": "keys/fisco_forn_18616870704.json"
+    },
+    {
+      "key": "fisco:forn:18616949644",
+      "file": "keys/fisco_forn_18616949644.json"
+    },
+    {
       "key": "fisco:indice",
       "file": "keys/fisco_indice.json"
     },
@@ -1667,6 +1763,10 @@
     {
       "key": "fisco:pub:03444r6b4h4j5d4z0e",
       "file": "keys/fisco_pub_03444r6b4h4j5d4z0e.json"
+    },
+    {
+      "key": "fisco:pub:03691m6j2w3i5w7352",
+      "file": "keys/fisco_pub_03691m6j2w3i5w7352.json"
     },
     {
       "key": "fisco:pub:04054o1d6v3m3c6g2q",
@@ -1731,6 +1831,10 @@
     {
       "key": "fisco:pub:0d0r221q0d0t0o5700",
       "file": "keys/fisco_pub_0d0r221q0d0t0o5700.json"
+    },
+    {
+      "key": "fisco:pub:0d1t5v1l5z2w0g6n6f",
+      "file": "keys/fisco_pub_0d1t5v1l5z2w0g6n6f.json"
     },
     {
       "key": "fisco:pub:0d686c631s5u5q0z6p",
@@ -1823,6 +1927,10 @@
     {
       "key": "fisco:pub:0p6i2a471j4t4y0565",
       "file": "keys/fisco_pub_0p6i2a471j4t4y0565.json"
+    },
+    {
+      "key": "fisco:pub:0p6x4i302g5t6e2t59",
+      "file": "keys/fisco_pub_0p6x4i302g5t6e2t59.json"
     },
     {
       "key": "fisco:pub:0q3m6b50215h5i3z3p",
@@ -2161,6 +2269,10 @@
       "file": "keys/fisco_pub_1z0z184a1g0m2p3l3m.json"
     },
     {
+      "key": "fisco:pub:1z1l5p67160f5u1u4z",
+      "file": "keys/fisco_pub_1z1l5p67160f5u1u4z.json"
+    },
+    {
       "key": "fisco:pub:1z5t1k346b5c2z1903",
       "file": "keys/fisco_pub_1z5t1k346b5c2z1903.json"
     },
@@ -2211,6 +2323,10 @@
     {
       "key": "fisco:pub:236k5p035u3z5l071s",
       "file": "keys/fisco_pub_236k5p035u3z5l071s.json"
+    },
+    {
+      "key": "fisco:pub:242w6t2k5b3v122k0a",
+      "file": "keys/fisco_pub_242w6t2k5b3v122k0a.json"
     },
     {
       "key": "fisco:pub:243c1x6n5b3l04271w",
@@ -2375,6 +2491,10 @@
     {
       "key": "fisco:pub:2n3m564i086t1e5i5n",
       "file": "keys/fisco_pub_2n3m564i086t1e5i5n.json"
+    },
+    {
+      "key": "fisco:pub:2n3t0l5p694d5h5365",
+      "file": "keys/fisco_pub_2n3t0l5p694d5h5365.json"
     },
     {
       "key": "fisco:pub:2n4h6h0s0a02464c26",
@@ -2557,6 +2677,10 @@
       "file": "keys/fisco_pub_361p0m305q3i00384t.json"
     },
     {
+      "key": "fisco:pub:361t0c074a6j6y2t3z",
+      "file": "keys/fisco_pub_361t0c074a6j6y2t3z.json"
+    },
+    {
       "key": "fisco:pub:364s114k6f1s17246j",
       "file": "keys/fisco_pub_364s114k6f1s17246j.json"
     },
@@ -2647,6 +2771,10 @@
     {
       "key": "fisco:pub:3g0x2y4x4w51003f2o",
       "file": "keys/fisco_pub_3g0x2y4x4w51003f2o.json"
+    },
+    {
+      "key": "fisco:pub:3g3f2l0c1u3c3j1c6j",
+      "file": "keys/fisco_pub_3g3f2l0c1u3c3j1c6j.json"
     },
     {
       "key": "fisco:pub:3g556r2a2z0y4q6i4l",
@@ -3017,6 +3145,10 @@
       "file": "keys/fisco_pub_4j325c6e4f5l4l5y3f.json"
     },
     {
+      "key": "fisco:pub:4j543j40265z6y3412",
+      "file": "keys/fisco_pub_4j543j40265z6y3412.json"
+    },
+    {
       "key": "fisco:pub:4j6d5s1t4t5f3q5z3z",
       "file": "keys/fisco_pub_4j6d5s1t4t5f3q5z3z.json"
     },
@@ -3035,6 +3167,10 @@
     {
       "key": "fisco:pub:4m30376n5i724o6e3h",
       "file": "keys/fisco_pub_4m30376n5i724o6e3h.json"
+    },
+    {
+      "key": "fisco:pub:4m4c5m722i2o1f443m",
+      "file": "keys/fisco_pub_4m4c5m722i2o1f443m.json"
     },
     {
       "key": "fisco:pub:4o304i363n1a5u460y",
@@ -3239,6 +3375,10 @@
     {
       "key": "fisco:pub:5i6h4l4s3v6d4k0l4v",
       "file": "keys/fisco_pub_5i6h4l4s3v6d4k0l4v.json"
+    },
+    {
+      "key": "fisco:pub:5j3n5t240v4d011d2u",
+      "file": "keys/fisco_pub_5j3n5t240v4d011d2u.json"
     },
     {
       "key": "fisco:pub:5j5n540v6k33003365",
@@ -3457,6 +3597,10 @@
       "file": "keys/fisco_pub_68510p19083b541y6b.json"
     },
     {
+      "key": "fisco:pub:690w4j6w274x0v0w4z",
+      "file": "keys/fisco_pub_690w4j6w274x0v0w4z.json"
+    },
+    {
       "key": "fisco:pub:6a0u056i6o5c48733n",
       "file": "keys/fisco_pub_6a0u056i6o5c48733n.json"
     },
@@ -3575,6 +3719,10 @@
     {
       "key": "fisco:pub:6l4b3940242g6a5q3e",
       "file": "keys/fisco_pub_6l4b3940242g6a5q3e.json"
+    },
+    {
+      "key": "fisco:pub:6l665q1e0v3c52443s",
+      "file": "keys/fisco_pub_6l665q1e0v3c52443s.json"
     },
     {
       "key": "fisco:pub:6n0g6m3d3q5w3h414m",
@@ -3805,6 +3953,10 @@
       "file": "keys/fisco_pubf_261f3u4l1h4r0x576r.json"
     },
     {
+      "key": "fisco:pubf:296z5t6x0i4j056938",
+      "file": "keys/fisco_pubf_296z5t6x0i4j056938.json"
+    },
+    {
       "key": "fisco:pubf:2a5r153k2w1m152o2s",
       "file": "keys/fisco_pubf_2a5r153k2w1m152o2s.json"
     },
@@ -3843,6 +3995,10 @@
     {
       "key": "fisco:pubf:324u38563m1t016s1e",
       "file": "keys/fisco_pubf_324u38563m1t016s1e.json"
+    },
+    {
+      "key": "fisco:pubf:373g4a580o153u2k2c",
+      "file": "keys/fisco_pubf_373g4a580o153u2k2c.json"
     },
     {
       "key": "fisco:pubf:392a6e0j2o6x3u6q1s",
@@ -3907,6 +4063,10 @@
     {
       "key": "fisco:pubf:502h6r0l2o6x3c5e43",
       "file": "keys/fisco_pubf_502h6r0l2o6x3c5e43.json"
+    },
+    {
+      "key": "fisco:pubf:534g0a0r730j2f3j2v",
+      "file": "keys/fisco_pubf_534g0a0r730j2f3j2v.json"
     },
     {
       "key": "fisco:pubf:591h345d0o240a3k3b",
@@ -4085,8 +4245,16 @@
       "file": "keys/fisco_st_1347350761.json"
     },
     {
+      "key": "fisco:st:1374126453",
+      "file": "keys/fisco_st_1374126453.json"
+    },
+    {
       "key": "fisco:st:138841957",
       "file": "keys/fisco_st_138841957.json"
+    },
+    {
+      "key": "fisco:st:1394358564",
+      "file": "keys/fisco_st_1394358564.json"
     },
     {
       "key": "fisco:st:1404853574",
@@ -4277,6 +4445,10 @@
       "file": "keys/fisco_st_2143614667.json"
     },
     {
+      "key": "fisco:st:215390296",
+      "file": "keys/fisco_st_215390296.json"
+    },
+    {
       "key": "fisco:st:2154145535",
       "file": "keys/fisco_st_2154145535.json"
     },
@@ -4349,6 +4521,10 @@
       "file": "keys/fisco_st_2367385687.json"
     },
     {
+      "key": "fisco:st:237984954",
+      "file": "keys/fisco_st_237984954.json"
+    },
+    {
       "key": "fisco:st:2395850967",
       "file": "keys/fisco_st_2395850967.json"
     },
@@ -4395,6 +4571,10 @@
     {
       "key": "fisco:st:2548922584",
       "file": "keys/fisco_st_2548922584.json"
+    },
+    {
+      "key": "fisco:st:2555862003",
+      "file": "keys/fisco_st_2555862003.json"
     },
     {
       "key": "fisco:st:2570912880",
@@ -4613,6 +4793,10 @@
       "file": "keys/fisco_st_3211421013.json"
     },
     {
+      "key": "fisco:st:3230196310",
+      "file": "keys/fisco_st_3230196310.json"
+    },
+    {
       "key": "fisco:st:3231089305",
       "file": "keys/fisco_st_3231089305.json"
     },
@@ -4699,6 +4883,10 @@
     {
       "key": "fisco:st:3441450713",
       "file": "keys/fisco_st_3441450713.json"
+    },
+    {
+      "key": "fisco:st:3446627818",
+      "file": "keys/fisco_st_3446627818.json"
     },
     {
       "key": "fisco:st:3459626478",
@@ -4871,6 +5059,10 @@
     {
       "key": "fisco:st:3903087339",
       "file": "keys/fisco_st_3903087339.json"
+    },
+    {
+      "key": "fisco:st:3914557435",
+      "file": "keys/fisco_st_3914557435.json"
     },
     {
       "key": "fisco:st:391706196",
@@ -5057,6 +5249,10 @@
       "file": "keys/fisco_st_4569785166.json"
     },
     {
+      "key": "fisco:st:4571920533",
+      "file": "keys/fisco_st_4571920533.json"
+    },
+    {
       "key": "fisco:st:4622172004",
       "file": "keys/fisco_st_4622172004.json"
     },
@@ -5101,6 +5297,10 @@
       "file": "keys/fisco_st_4772809408.json"
     },
     {
+      "key": "fisco:st:4779642508",
+      "file": "keys/fisco_st_4779642508.json"
+    },
+    {
       "key": "fisco:st:4786845426",
       "file": "keys/fisco_st_4786845426.json"
     },
@@ -5123,6 +5323,10 @@
     {
       "key": "fisco:st:4818123016",
       "file": "keys/fisco_st_4818123016.json"
+    },
+    {
+      "key": "fisco:st:4863930335",
+      "file": "keys/fisco_st_4863930335.json"
     },
     {
       "key": "fisco:st:488023897",
@@ -5285,6 +5489,10 @@
       "file": "keys/fisco_st_5371310002.json"
     },
     {
+      "key": "fisco:st:5379786932",
+      "file": "keys/fisco_st_5379786932.json"
+    },
+    {
       "key": "fisco:st:5381511332",
       "file": "keys/fisco_st_5381511332.json"
     },
@@ -5401,8 +5609,16 @@
       "file": "keys/fisco_st_5958241143.json"
     },
     {
+      "key": "fisco:st:5963818136",
+      "file": "keys/fisco_st_5963818136.json"
+    },
+    {
       "key": "fisco:st:6006158168",
       "file": "keys/fisco_st_6006158168.json"
+    },
+    {
+      "key": "fisco:st:601150549",
+      "file": "keys/fisco_st_601150549.json"
     },
     {
       "key": "fisco:st:6014970934",
@@ -5439,6 +5655,10 @@
     {
       "key": "fisco:st:6087680169",
       "file": "keys/fisco_st_6087680169.json"
+    },
+    {
+      "key": "fisco:st:609811424",
+      "file": "keys/fisco_st_609811424.json"
     },
     {
       "key": "fisco:st:6105557590",
@@ -5809,6 +6029,10 @@
       "file": "keys/fisco_st_7280826529.json"
     },
     {
+      "key": "fisco:st:7283973153",
+      "file": "keys/fisco_st_7283973153.json"
+    },
+    {
       "key": "fisco:st:7301017400",
       "file": "keys/fisco_st_7301017400.json"
     },
@@ -5871,6 +6095,10 @@
     {
       "key": "fisco:st:7516092435",
       "file": "keys/fisco_st_7516092435.json"
+    },
+    {
+      "key": "fisco:st:7521054794",
+      "file": "keys/fisco_st_7521054794.json"
     },
     {
       "key": "fisco:st:7538960138",
@@ -5989,6 +6217,10 @@
       "file": "keys/fisco_st_7894694451.json"
     },
     {
+      "key": "fisco:st:7900404669",
+      "file": "keys/fisco_st_7900404669.json"
+    },
+    {
       "key": "fisco:st:7902351618",
       "file": "keys/fisco_st_7902351618.json"
     },
@@ -6051,6 +6283,10 @@
     {
       "key": "fisco:st:8075487869",
       "file": "keys/fisco_st_8075487869.json"
+    },
+    {
+      "key": "fisco:st:8095011074",
+      "file": "keys/fisco_st_8095011074.json"
     },
     {
       "key": "fisco:st:8121550033",
@@ -6223,6 +6459,10 @@
     {
       "key": "fisco:st:8566468791",
       "file": "keys/fisco_st_8566468791.json"
+    },
+    {
+      "key": "fisco:st:8594644111",
+      "file": "keys/fisco_st_8594644111.json"
     },
     {
       "key": "fisco:st:8606469054",
@@ -6653,6 +6893,10 @@
       "file": "keys/fisco_st_9910851372.json"
     },
     {
+      "key": "fisco:st:9929008803",
+      "file": "keys/fisco_st_9929008803.json"
+    },
+    {
       "key": "fisco:st:9954225324",
       "file": "keys/fisco_st_9954225324.json"
     },
@@ -6691,6 +6935,10 @@
     {
       "key": "icompta:eb:session:FinecoBank:personal",
       "file": "keys/icompta_eb_session_FinecoBank_personal.json"
+    },
+    {
+      "key": "icompta:eb:session:Revolut:personal",
+      "file": "keys/icompta_eb_session_Revolut_personal.json"
     },
     {
       "key": "icompta:eb:session:UniCredit:personal",
@@ -7275,6 +7523,30 @@
     {
       "key": "icompta:snapshot:2026-11-27",
       "file": "keys/icompta_snapshot_2026-11-27.json"
+    },
+    {
+      "key": "icompta:snapshot:2026-11-29",
+      "file": "keys/icompta_snapshot_2026-11-29.json"
+    },
+    {
+      "key": "icompta:snapshot:2026-11-30",
+      "file": "keys/icompta_snapshot_2026-11-30.json"
+    },
+    {
+      "key": "icompta:snapshot:2026-12-01",
+      "file": "keys/icompta_snapshot_2026-12-01.json"
+    },
+    {
+      "key": "icompta:snapshot:2026-12-02",
+      "file": "keys/icompta_snapshot_2026-12-02.json"
+    },
+    {
+      "key": "icompta:snapshot:2026-12-03",
+      "file": "keys/icompta_snapshot_2026-12-03.json"
+    },
+    {
+      "key": "icompta:snapshot:2026-12-05",
+      "file": "keys/icompta_snapshot_2026-12-05.json"
     },
     {
       "key": "icompta:tx:2001",
