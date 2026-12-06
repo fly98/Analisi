@@ -2152,6 +2152,16 @@ function salutoPer(lingua, scritto) {
   const ora = +new Date().toLocaleString("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hour12: false }) % 24;
   return (SALUTI[lingua] || SALUTI.en)[ora >= 5 && ora < 17 ? 0 : 1];
 }
+// il saluto non si ripete se il messaggio PRECEDENTE nostro (ultime 8 ore) si chiudeva gia' con un saluto, in qualsiasi lingua (06/12/2026)
+const SALUTO_FINALE = /(buona\s*(giornata|serata|notte|domenica)|buonanotte|buon\s*(pomeriggio|week\s?end|viaggio|proseguimento|fine settimana)|a presto|a dopo|a domani|arrivederci|have a (nice|great|good|lovely|safe|wonderful) (day|evening|afternoon|trip|weekend|stay|journey)|safe (trip|travels)|see you|que tenga un|buen (d[ií]a|viaje)|buena (tarde|noche)|hasta (luego|pronto|ma[ñn]ana)|bonne (journ[ée]e|soir[ée]e|nuit)|bon (voyage|week-?end)|[àa] bient[ôo]t|sch[öo]nen (tag|abend)|gute reise|sch[öo]nes wochenende|bis (bald|sp[äa]ter|morgen)|愉快|再见|一路平安)(\s+(anche\s+)?a\s+(te|voi|lei|tutti|loro))?[^\p{L}]{0,12}$/iu;
+async function salutoGiaDato(env, t9) {
+  if (!env.CHAT || !t9) return false;
+  const limite = new Date(Date.now() - 8 * 3600000).toLocaleString("sv-SE", { timeZone: "Europe/Rome" }).slice(0, 16);
+  const chiude = t => SALUTO_FINALE.test(String(t || "").replace(/\s*✨\s*AI\s*$/u, "").trim());
+  const a = await env.CHAT.prepare("SELECT testo FROM messaggi WHERE tel=?1 AND dir='out' AND ts>=?2 ORDER BY ts DESC, id DESC LIMIT 1").bind(t9, limite).first().catch(() => null);
+  const b = await env.CHAT.prepare("SELECT testo FROM inviati WHERE tel=?1 AND creato>=?2 ORDER BY id DESC LIMIT 1").bind(t9, Date.now() - 8 * 3600000).first().catch(() => null);
+  return chiude(a && a.testo) || chiude(b && b.testo);
+}
 const conSaluto = (testo, s) => { const t = String(testo).trim(); return !s ? t : (/[\p{L}\p{N}]$/u.test(t) ? t + "." : t) + " " + s; };
 // ---------- anteprima dei link in InChat: titolo, immagine e descrizione presi dalla pagina ----------
 const entita = s => String(s || "").replace(/&#x([0-9a-f]+);/gi, (x, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (x, n) => String.fromCodePoint(+n))
@@ -5935,7 +5945,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         }
         if (monco(tr)) return jsonRes({ error: "non sono riuscito a preparare il testo" + errore + ": riprova, oppure scrivilo per esteso" }, 502);
         const stile = url.searchParams.get("stile") || "";
-        const saluto = stile ? "" : salutoPer(lingua, testo);      // «come l'ho scritto» e le didascalie restano senza
+        const saluto = stile || await salutoGiaDato(env, t9) ? "" : salutoPer(lingua, testo);      // «come l'ho scritto», le didascalie e le conversazioni gia' salutate restano senza
         const senza = tr;
         tr = conSaluto(tr, saluto); if (saluto) it = conSaluto(it, salutoPer("it", testo));
         return jsonRes({ lingua, traduzione: tr, senza_saluto: senza, saluto, italiano: it, ritraduzione: lingua === "it" ? "" : it });
