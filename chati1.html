@@ -403,6 +403,16 @@
   .b .pag{display:flex;align-items:center;gap:7px;width:max-content;max-width:100%;margin:2px 0 7px;padding:5px 11px;border-radius:13px;font-size:13px;font-weight:700;color:#fff;box-shadow:0 2px 7px #00000030;}
   .b .pag.ok{background:linear-gradient(160deg,#37c871,#1f9a52);} .b .pag.att{background:linear-gradient(160deg,#f0b44c,#d98a1c);} .b .pag.no{background:#7b838a;}
 </style>
+<div id="nuovaBg" style="display:none;position:fixed;inset:0;z-index:50;background:#0007;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)chiudiNuova()">
+  <div style="background:var(--paper);color:var(--ink,inherit);border-radius:18px;padding:18px;width:min(380px,100%);box-shadow:0 12px 40px #0006">
+    <div style="font-weight:700;font-size:17px;margin-bottom:10px">Nuova conversazione</div>
+    <input id="nuovaNum" type="tel" inputmode="tel" autocomplete="off" placeholder="Numero, es. 333 1234567 o +44 7700 900123" style="width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#8884);background:transparent;color:inherit;margin-bottom:8px" onkeydown="if(event.key==='Enter')apriNuovaChat()">
+    <input id="nuovaNome" type="text" autocomplete="off" placeholder="Nome (facoltativo)" style="width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#8884);background:transparent;color:inherit" onkeydown="if(event.key==='Enter')apriNuovaChat()">
+    <div id="nuovaErr" style="color:#c0392b;font-size:13px;min-height:18px;margin:8px 0 2px"></div>
+    <div style="font-size:12px;opacity:.7;margin-bottom:12px">Un numero italiano di cellulare (3…) senza prefisso viene letto come +39. Per gli altri paesi scrivi il prefisso, con + o 00.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn sec" onclick="chiudiNuova()">Annulla</button><button type="button" class="btn" onclick="apriNuovaChat()">Apri</button></div>
+  </div>
+</div>
 <script>
 // tema: di suo segue il sistema (chiaro di giorno, scuro quando lo diventa il dispositivo); il tasto permette di fissarlo
 (function(){
@@ -439,6 +449,7 @@
       <label class="giorni" title="Quanto indietro mostrare in «Tutte»"><select id="selGiorni" onchange="cambiaGiorni()"><option value="1">1 g</option><option value="3" selected>3 g</option><option value="7">7 g</option><option value="30">30 g</option><option value="0">tutto</option></select></label>
       <button class="ib" id="bNotif" style="margin-left:auto;display:none" title="Notifiche: attiva e manda una prova" aria-label="Notifiche" onclick="notifiche()">🔔</button>
       <button class="ib" id="bTema" style="margin-left:auto" title="Tema chiaro o scuro" onclick="giraTema()">☀︎</button>
+      <button class="ib" id="bNuova" title="Nuova conversazione" aria-label="Nuova conversazione" onclick="nuovaChat()"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h8"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
     </div>
     <div class="cerca"><span aria-hidden="true"></span><input id="cerca" type="search" placeholder="Cerca nome, numero o camera" autocomplete="off" oninput="cercaOra()"></div>
     <div class="filtri" id="filtri">
@@ -485,7 +496,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "06/12 14:13";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "06/12 17:05";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -679,6 +690,28 @@ function cercaOra(){CERCA=document.getElementById("cerca").value.trim(); if(CERC
 const NUOVE={};       // conversazioni appena aperte per un numero senza chat (da Arrivi): spariscono da sole quando WhatsApp ne crea una vera
 const PREFISSI={"1":"en","7":"ru","20":"ar","27":"en","30":"el","31":"nl","33":"fr","34":"es","36":"hu","39":"it","40":"ro","43":"de","44":"en","45":"da","46":"sv","47":"no","48":"pl","49":"de","51":"es","52":"es","53":"es","54":"es","55":"pt","56":"es","57":"es","58":"es","61":"en","62":"id","63":"en","64":"en","65":"en","66":"th","81":"ja","82":"ko","84":"vi","86":"zh","90":"tr","351":"pt","353":"en","358":"fi","359":"bg","380":"uk","385":"hr","420":"cs","421":"sk","886":"zh","966":"ar","972":"he"};
 const linguaPrefisso=n=>{n=String(n||"").replace(/\D/g,"");for(const k of [3,2,1])if(PREFISSI[n.slice(0,k)])return PREFISSI[n.slice(0,k)];return n.length>=9?"en":"";};      // numero straniero ignoto: inglese
+function nuovaChat(){ const bg=document.getElementById("nuovaBg"); bg.style.display="flex"; document.getElementById("nuovaErr").textContent=""; const n=document.getElementById("nuovaNum"); n.value=""; document.getElementById("nuovaNome").value=""; setTimeout(()=>n.focus(),60); }
+function chiudiNuova(){ document.getElementById("nuovaBg").style.display="none"; }
+// numero scritto a mano -> numero internazionale; Italia se e' un cellulare senza prefisso (06/12/2026)
+function numeroDa(s){
+  let t=String(s||"").trim(), piu=/^\+/.test(t), d=t.replace(/\D/g,"");
+  if(!piu&&d.startsWith("00")){ d=d.slice(2); piu=true; }
+  if(!piu&&/^3\d{8,9}$/.test(d))d="39"+d;                  // cellulare italiano senza prefisso
+  else if(!piu&&/^0\d{5,10}$/.test(d))return "";           // fisso italiano: WhatsApp non c'e'
+  return d.length>=10&&d.length<=15?d:"";
+}
+async function apriNuovaChat(){
+  const num=numeroDa(document.getElementById("nuovaNum").value), nome=document.getElementById("nuovaNome").value.trim().slice(0,60), err=document.getElementById("nuovaErr");
+  if(!num){ err.textContent="Numero non valido: scrivilo con il prefisso del paese (per esempio +34 612 345 678)."; return; }
+  chiudiNuova();
+  // se la conversazione c'e' gia' si apre quella, senza crearne una seconda
+  let c=CONV.find(x=>t9(x.tel)===t9(num)&&x.tel)||(TUTTE||[]).find(x=>t9(x.tel)===t9(num)&&x.tel);
+  if(!c){ try{ const d=await api("action=chatElenco&giorni=0"); const l=unisci(d.conversazioni||[]); c=l.find(x=>x.tel&&t9(x.tel)===t9(num)); if(c&&!CONV.some(x=>chiaveConv(x)===chiaveConv(c)))CONV=CONV.concat([c]); }catch(e){} }
+  if(!c){ c={tel:t9(num),tel_completo:num,nome,lingua:linguaPrefisso(num),n:0,ultimo:"",anteprima:"",nuova:true,non_letti:0}; NUOVE[chiaveConv(c)]=c; }
+  await apri(chiaveConv(c));
+  if(c.nuova){ stato("stato","Conversazione nuova con +"+num+": scrivi il messaggio, partira' dal numero della struttura.",""); }
+  setTimeout(()=>{ const ta=document.getElementById("bozza"); if(ta)ta.focus(); },100);
+}
 const trovaConv=k=>CONV.find(x=>chiaveConv(x)===k)||(TUTTE||[]).find(x=>chiaveConv(x)===k)||NUOVE[k];
 const VUOTO={tutte:"Nessuna conversazione in questo periodo.",leggere:"Hai letto tutto.",rispondere:"Non c'è nessuno in attesa di risposta.",casa:"Nessuna chat con ospiti in casa oggi.",arrivo:"Nessuna chat con arrivi in programma."};
 
