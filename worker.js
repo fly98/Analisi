@@ -2201,6 +2201,22 @@ const senzaSegni = s => String(s || "").replace(/```|(?<![\w])[*_~](?=\S)|(?<=\S
 const SPUNTE = { errore: 0, inviato: 1, consegnato: 2, letto: 3 };
 
 // ---- notifica sui dispositivi iscritti: solo messaggi dell'ospite mai avvisati prima, col testo in italiano ----
+// Senza intelligenza artificiale: la lingua gia' nota della chat; se non c'e', le parole del messaggio
+const PAROLE_IT = new Set("ciao grazie buongiorno buonasera salve sono siamo arrivo arriviamo arriveremo arriverò arriverà alle verso per che non il lo la le gli una uno di del della dei delle è e ho abbiamo ci se ma come quando dove possiamo posso potete può vorrei volevo va bene ok perfetto camera chiavi stanza domani oggi stasera sera mattina ora orario prenotazione pagamento tassa grazie mille cordiali saluti scusi scusate".split(" "));
+const PAROLE_ALTRE = new Set("the and you we are is will thank thanks hello hi please our room key tomorrow arrive arrival der die das und ich wir sie ist danke hallo nicht le les et vous nous est merci bonjour je el los las y usted nosotros gracias hola de para".split(" "));
+function sembraItaliano(t) {
+  if (/^\[(immagine|video|vocale|allegato|sticker)\]$/.test(String(t || "").trim())) return true;
+  const p = String(t || "").toLowerCase().normalize("NFC").match(/[\p{L}']+/gu) || [];
+  if (!p.length) return true;                       // solo numeri, emoji, allegati: niente da tradurre
+  let it = 0, al = 0; for (const w of p) { if (PAROLE_IT.has(w)) it++; if (PAROLE_ALTRE.has(w) && !PAROLE_IT.has(w)) al++; }
+  return it > 0 && it >= al * 2;
+}
+async function avvisoInItaliano(env, a) {
+  const testi = (a.messaggi || []).map(m => String((m.vocale && m.vocale.testo) || m.testo || ""));
+  const l = await env.CHAT.prepare("SELECT lingua FROM lingue WHERE tel=?1").bind(a.t9).first().catch(() => null);
+  if (l && l.lingua) return l.lingua === "it";
+  return testi.every(sembraItaliano);
+}
 async function chatAvvisa(env, a) {
   await unaVolta("push", () => pushTabelle(env));
   await unaVolta("avvisati", () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS push_avvisati (chiave TEXT PRIMARY KEY, quando INTEGER NOT NULL)").run());
@@ -5413,11 +5429,14 @@ async function searchOneAccount(env, account, q, maxResults) {
         nomi.push(env.CHAT.prepare("INSERT INTO chat_versione (id,v) VALUES (1,?1) ON CONFLICT(id) DO UPDATE SET v=excluded.v").bind(Date.now()));
         await env.CHAT.batch(nomi).catch(async () => { for (const x of nomi) await x.run().catch(() => {}); });     // se uno fallisce, gli altri comunque
         ctx.waitUntil((async () => {
-          // la notifica parte SUBITO, con il testo com'e' (scelta di Filippo, 06/12): la traduzione si fa dopo e la vedi in InChat
-          for (const a of avvisi) await chatAvvisa(env, a).catch(e => console.log("avviso non riuscito:", e && e.message));
+          // messaggi in italiano: la notifica parte SUBITO; in altre lingue dopo la traduzione, cosi' arriva gia' in italiano (Filippo, 06/12)
+          const subito = [], dopo = [];
+          for (const a of avvisi) (await avvisoInItaliano(env, a).catch(() => false) ? subito : dopo).push(a);
+          for (const a of subito) await chatAvvisa(env, a).catch(e => console.log("avviso non riuscito:", e && e.message));
           let tradotti = 0;
           for (const t9 of daTradurre) tradotti += (await chatTraduciPendenti(env, t9, "").catch(() => 0)) + (await chatTraduciVocali(env, t9).catch(() => 0));
           if (tradotti) await chatVersioneSegna(env);
+          for (const a of dopo) await chatAvvisa(env, a).catch(e => console.log("avviso non riuscito:", e && e.message));
           for (const a of arrivi) await arrivoLeggi(env, a).catch(e => console.log("arrivo non letto:", e && e.message));
         })());
         tempi.fine = Date.now() - tq;
