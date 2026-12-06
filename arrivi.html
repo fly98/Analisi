@@ -74,10 +74,11 @@
   .meta{font-size:13px;color:var(--muted);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;}
   .meta b{color:var(--sage);font-weight:600;}
   .src-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:700;letter-spacing:0.02em;padding:3px 9px;border-radius:6px;color:#fff;text-transform:uppercase;}
-  .actions{display:flex;gap:6px;flex-wrap:nowrap;}
+  .actions{display:flex;gap:5px;flex-wrap:nowrap;}
+  .card-top{flex-wrap:wrap;} .card-top .name{flex:1 1 auto;min-width:0;} .card-top .actions{flex:0 0 auto;margin-left:auto;}
   /* pulsanti piu' bassi (06/12/2026): check-in e tassa partono in automatico, servono solo ogni tanto */
   .actions{justify-content:flex-start;}
-  .actions .wa-btn,.actions .msg-open-btn,.actions .tax-btn{flex:0 0 auto;padding:5px 11px;font-size:12px;border-radius:999px;}
+  .actions .wa-btn,.actions .msg-open-btn,.actions .tax-btn{flex:0 0 58px;width:58px;padding:5px 0;font-size:12px;border-radius:999px;gap:3px;overflow:hidden;}
   .actions .wa-btn svg{width:14px;height:14px;}
   .actions .inviato{background:var(--paper)!important;color:var(--muted)!important;border:1px solid var(--line)!important;pointer-events:none;font-weight:600;}
   .tax-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;background:#7fd4e8;color:#fff;border:none;font-weight:600;font-size:13px;padding:11px 6px;border-radius:10px;cursor:pointer;font-family:var(--sysfont);white-space:nowrap;}
@@ -864,7 +865,7 @@ function disegnaTassa(){
   let langBtns='<div class="lang-row">';
   LINGUE_SEL.forEach(([code,label])=>{ langBtns+=`<button class="lang-btn${code===lng?' active':''}" onclick="cambiaLinguaTassa('${code}')">${label}</button>`; });
   langBtns+='</div>';
-  const wa=d.phone?`<a class="wa-btn" href="whatsapp://send?phone=${d.phone.replace(/\s/g,"").replace("+","")}&text=${encodeURIComponent(testo)}" ${attrInChat(d.phone,testo)} onclick="setTimeout(chiudiTassa,300)">${waIcon}WhatsApp</a>`:"";
+  const wa=d.phone?`<a class="wa-btn" href="whatsapp://send?phone=${d.phone.replace(/\s/g,"").replace("+","")}&text=${encodeURIComponent(testo)}" ${attrInChat(d.phone,testo)} onclick="setTimeout(chiudiTassa,300)">${waIcon}WA</a>`:"";
   const haEmail=d.email && d.email.indexOf("@")>0;
   const subj=encodeURIComponent((intero?SUBJ_CAMERA:SUBJ_TASSA)[lng]||(intero?SUBJ_CAMERA:SUBJ_TASSA).en);
   const mail=haEmail?`<a class="m-email" href="mailto:${d.email}?subject=${subj}&body=${encodeURIComponent(testo)}">✉️ Email</a>`:`<button class="m-email disabled" disabled>✉️ No email</button>`;
@@ -1522,13 +1523,14 @@ function render(iso,bookings,isRicerca){
     const restoBadge=restoDaPagare?`<span class="resto-alert" title="Oltre alla tassa risulta da pagare anche il resto della prenotazione: verifica su Amenitiz">❗️ resto da pagare</span>`:"";
 
     let action="";
+    const btnTassa=/airbnb/i.test(source||"")?"":`<button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>`;      // Airbnb: la tassa non passa da qui (06/12/2026)
     const datiInvio=`data-t9="${String(telWa||"").replace(/\D/g,"").slice(-9)}" data-tlink="${(tRec&&tRec.link)||""}"`;
     const waLink=numeroValido(phone)?`whatsapp://send?phone=${phone.replace(/\s/g,"").replace("+","")}&text=${encodeURIComponent(testo)}`:"";
     if(numeroValido(phone)){
       action=`<div class="actions" ${datiInvio}>
-          <a class="wa-btn" href="${waLink}" ${attrInChat(phone,testo)}>${waIcon}WhatsApp</a>
-          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
-          <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
+          <a class="wa-btn" href="${waLink}" ${attrInChat(phone,testo)}>${waIcon}WA</a>
+          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Msg</button>
+          ${btnTassa}
         </div>`;
     }else{
       const warn=source.toLowerCase().includes("expedia")?"Numero virtuale Expedia":(source==="manual"?"Prenotazione manuale":"Numero assente");
@@ -1542,8 +1544,8 @@ function render(iso,bookings,isRicerca){
       action=`<div class="copy-note">⚠︎ ${warn} — nessun numero WhatsApp diretto</div>
         <div class="actions" ${datiInvio}>
           ${recBtn}
-          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
-          <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
+          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Msg</button>
+          ${btnTassa}
         </div>`;
     }
     // se manca il nome, sovrascrivi action con warning semplice
@@ -1558,14 +1560,14 @@ function render(iso,bookings,isRicerca){
       const avvisoAz=`<div class="copy-note">🏢 Prenotazione aziendale (${nomeDisplay}) — messaggio inviato senza nome</div>`;
       if(numeroValido(phone)){
         action=avvisoAz+`<div class="actions" ${datiInvio}>
-          <a class="wa-btn" href="${waLink}" ${attrInChat(phone,testo)}>${waIcon}WhatsApp</a>
-          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
-          <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
+          <a class="wa-btn" href="${waLink}" ${attrInChat(phone,testo)}>${waIcon}WA</a>
+          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Msg</button>
+          ${btnTassa}
         </div>`;
       } else {
         action=avvisoAz+`<div class="actions" ${datiInvio}>
-          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
-          <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
+          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Msg</button>
+          ${btnTassa}
         </div>`;
       }
     } else if(mismatch){
@@ -1573,22 +1575,22 @@ function render(iso,bookings,isRicerca){
       const avvisoMismatch=`<div class="copy-note">⚠️ Prenotante (${bookerNome}) ≠ ospite (${guestNome}) — verifica nome e tel. su Amenitiz</div>`;
       if(numeroValido(phone)){
         action=avvisoMismatch+`<div class="actions" ${datiInvio}>
-          <a class="wa-btn" href="${waLink}" ${attrInChat(phone,testo)}>${waIcon}WhatsApp</a>
-          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
-          <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
+          <a class="wa-btn" href="${waLink}" ${attrInChat(phone,testo)}>${waIcon}WA</a>
+          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Msg</button>
+          ${btnTassa}
         </div>`;
       } else {
         action=avvisoMismatch+`<div class="actions" ${datiInvio}>
-          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
-          <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
+          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Msg</button>
+          ${btnTassa}
         </div>`;
       }
     } else if(guestFallback){
       // nome preso da guests[], booker vuoto -> nessun telefono/email dal booker
       action=`<div class="copy-note">⚠️ Contatti booker assenti — nome da lista ospiti</div>
         <div class="actions" ${datiInvio}>
-          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
-          <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
+          <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Msg</button>
+          ${btnTassa}
         </div>`;
     }
     // salva dati per le modali
@@ -1607,13 +1609,15 @@ function render(iso,bookings,isRicerca){
     const orarioSalvato = orariMap[String(b.booking_id)] || "";
     const notaSalvata = noteMap[String(b.booking_id)] || "";
 
+    const mAz=action.match(/<div class="actions"[\s\S]*?<\/div>/), azioniTop=mAz?mAz[0]:"", azioniResto=mAz?action.replace(azioniTop,""):action;
     card.innerHTML=`<div class="card-top">
         <div class="name${(noNome&&!isAzienda)?' nome-ignoto':''}" onclick="apriInfo(${i})">${isAzienda?`🏢 ${nomeDisplay}`:(noNome?'⚠️ Verifica su Amenitiz':`${nome} ${cognome}`)} ${noNome&&!isAzienda?'':('<span class="flag">'+FLAGS[lng]+'</span>')} <span class="info-dot">ⓘ</span></div>
+        ${azioniTop}
         <div style="display:flex;gap:5px">${roomBadgesHtml}</div>
       </div>
       ${altriOspiti.length?`<div class="altri-ospiti">👤 ${altriOspiti.join(" · ")}</div>`:""}
       <div class="meta"><span>${dataCompatta(isoCard)} → ${dataCompatta(b.checkout||"")}</span><span>${b.adults||""}${b.children?(" +"+b.children+"🧒"):""}👤</span>${badgeCanale(source)}</div><div class="meta"><span class="orario-chip${orarioSalvato?" set":""}" onclick="apriOrarioModal(${i},${b.booking_id},'${isoCard}')">${orarioSalvato?"🕐 "+orarioSalvato:"🕐 orario"}</span><span class="nota-chip${notaSalvata?" set":""}" onclick="apriNotaModal(${i},${b.booking_id},'${isoCard}')">${notaSalvata?"📝 note":"📝 note"}</span><span class="tassa-chip${tassaCls}" title="${tassaTitle}" onclick="${tassaPronta||tassaPagata?`apriTassa(${i})`:`generaLink(${i},${b.booking_id},false)`}">${tassaTxt}</span>${contantiBadge}${msgChip}${waChip}${chatChip}${restoBadge}</div>
-      ${action}
+      ${azioniResto}
 `;
     if(notaSalvata){
       const prev=document.createElement('div');
@@ -1673,7 +1677,7 @@ function disegnaMsg(){
     ${langBtns}
     <div class="msg-box" style="margin:12px 0 14px"><button class="copy-btn" id="msgCopyBtn">Copia</button>${testoEsc}</div>
     <div class="modal-actions">
-      ${m.phone?`<a class="wa-btn" href="${waLink}" ${attrInChat(m.phone,testo)}>${waIcon}WhatsApp</a>`:""}
+      ${m.phone?`<a class="wa-btn" href="${waLink}" ${attrInChat(m.phone,testo)}>${waIcon}WA</a>`:""}
       ${haEmail?`<a class="m-email" href="${mailto}">✉️ Email</a>`:`<button class="m-email disabled" disabled>✉️ No email</button>`}
       <button class="m-cancel" onclick="chiudiMsg()">Chiudi</button>
     </div>`;
@@ -2498,7 +2502,7 @@ function renderCanc(){
         <input type="number" min="0" max="90" value="${c.sconto}" oninput="aggiornaSconto(${c.i}, this.value)">
       </div>
       <div class="canc-actions">
-        ${waOk?`<a class="wa-btn" id="canc-wa-${c.i}" href="${waLinkCanc(c)}">${waIcon}WhatsApp</a>`:`<div class="canc-nowa">Nessun numero valido</div>`}
+        ${waOk?`<a class="wa-btn" id="canc-wa-${c.i}" href="${waLinkCanc(c)}">${waIcon}WA</a>`:`<div class="canc-nowa">Nessun numero valido</div>`}
         <button class="msg-open-btn" onclick="apriMsgCanc(${c.i})">💬 Messaggio</button>
       </div>
       <label class="canc-check${c.sent?' done':''}" id="canc-check-lbl-${c.i}">
@@ -2570,7 +2574,7 @@ function disegnaMsgCanc(){
     ${langBtns}
     <div class="msg-box" style="margin:12px 0 14px"><button class="copy-btn" id="cancMsgCopyBtn">Copia</button>${testoEsc}</div>
     <div class="modal-actions">
-      ${waOk?`<a class="wa-btn" href="${waLink}">${waIcon}WhatsApp</a>`:""}
+      ${waOk?`<a class="wa-btn" href="${waLink}">${waIcon}WA</a>`:""}
       ${haEmail?`<a class="m-email" href="${mailto}">✉️ Email</a>`:`<button class="m-email disabled" disabled>✉️ No email</button>`}
       <button class="m-cancel" onclick="chiudiMsgCanc()">Chiudi</button>
     </div>`;
@@ -2997,7 +3001,7 @@ async function segnaInviati(){
     INV_ATTESA=false; }
   for(const x of box){ const s=INVIATI[x.dataset.t9]; if(!s)continue;
     const spegni=(el,testo)=>{ if(!el||el.classList.contains("inviato"))return; el.classList.add("inviato"); el.innerHTML=testo; el.title="Già inviato"; if(el.tagName==="BUTTON")el.disabled=true; };
-    if(s.checkin){ spegni(x.querySelector(".wa-btn"),"✓ Check-in"); spegni(x.querySelector(".msg-open-btn"),"✓ Messaggio"); }
+    if(s.checkin){ spegni(x.querySelector(".wa-btn"),"✓ WA"); spegni(x.querySelector(".msg-open-btn"),"✓ Msg"); }
     const tl=x.dataset.tlink; if(tl&&s.link.some(l=>l.split("?")[0]===tl.split("?")[0])) spegni(x.querySelector(".tax-btn"),"✓ Tassa");
   }
 }
