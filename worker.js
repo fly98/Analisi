@@ -5646,6 +5646,23 @@ async function searchOneAccount(env, account, q, maxResults) {
         }
         return jsonRes({ v });
       }
+      if (action === "arriviInviati") {
+        // per Arrivi: a quali numeri sono gia' partiti il messaggio di check-in e i link di pagamento (dai messaggi in archivio, ultimi 30 giorni)
+        if (!env.CHAT) return jsonRes({ inviati: {} });
+        const tels = [...new Set((url.searchParams.get("tel") || "").split(",").map(chatTel).filter(Boolean))].slice(0, 60);
+        if (!tels.length) return jsonRes({ inviati: {} });
+        await chatIndici(env);
+        const da = new Date(Date.now() - 30 * 86400000).toLocaleString("sv-SE", { timeZone: "Europe/Rome" }).slice(0, 16);
+        const q = await env.CHAT.prepare(`SELECT tel, testo FROM messaggi WHERE dir='out' AND ts >= ?1 AND tel IN (${tels.map((_, i) => "?" + (i + 2)).join(",")})
+          AND (testo LIKE '%interno1.it/%' OR testo LIKE '%payment-link%')`).bind(da, ...tels).all().catch(() => null);
+        const inviati = {};
+        for (const r of ((q && q.results) || [])) {
+          const x = inviati[r.tel] = inviati[r.tel] || { checkin: false, link: [] };
+          if (/interno1\.it\/(campaldino|lorenzo|check-in)/i.test(r.testo)) x.checkin = true;
+          for (const l of String(r.testo).match(/https?:\/\/[^\s]*payment-link\/[A-Za-z0-9_]+/g) || []) if (!x.link.includes(l)) x.link.push(l);
+        }
+        return jsonRes({ inviati });
+      }
       if (action === "chatElenco") {
         // elenco conversazioni (una per numero), piu' recenti in alto. giorni=0 = tutte.
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
