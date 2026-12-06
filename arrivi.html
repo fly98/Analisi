@@ -460,7 +460,16 @@ function dataBreve(iso){const[y,m,d]=iso.split("-").map(Number);return `${d} ${M
 
 // Amenitiz/WhatsApp incollano a volte segni invisibili di direzione del testo (U+202A..202E, U+2066..2069, U+200E/F)
 // attorno al numero: '+39...' diventa '<LRE>+39...<PDF>' e i controlli sul '+' iniziale lo scartavano (08/11/2026).
-function telPulito(t){return String(t||'').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00A0]/g,'').trim();}
+function telPulito(t){
+  let x=String(t||'').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00A0]/g,'').trim();
+  // Airbnb (e le prenotazioni a mano) danno il numero senza "+": '393465749613'. Senza il segno
+  // veniva scartato come non valido e la lingua non si riconosceva dal prefisso (06/12/2026).
+  const c=x.replace(/[\s().-]/g,'');
+  if(/^\d{11,15}$/.test(c)) return '+'+c;                 // gia' col prefisso internazionale
+  if(/^00\d{9,14}$/.test(c)) return '+'+c.slice(2);        // 0039...
+  if(/^3\d{9}$/.test(c)) return '+39'+c;                   // cellulare italiano senza prefisso
+  return x;
+}
 function lingua(language,phone){
   // PRIORITÀ 1: prefisso telefonico (più affidabile del campo language di Amenitiz)
   const p=telPulito(phone).replace(/[\s-]/g,"");
