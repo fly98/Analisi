@@ -407,7 +407,7 @@
   <div style="background:var(--paper);color:var(--ink,inherit);border-radius:18px;padding:18px;width:min(380px,100%);box-shadow:0 12px 40px #0006">
     <div style="font-weight:700;font-size:17px;margin-bottom:10px">Nuova conversazione</div>
     <div style="display:flex;gap:8px;margin-bottom:8px">
-      <input id="nuovaNum" type="tel" inputmode="tel" autocomplete="off" placeholder="Numero, es. 333 1234567 o +44 7700 900123" style="flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#8884);background:transparent;color:inherit" onkeydown="if(event.key==='Enter')apriNuovaChat()">
+      <input id="nuovaNum" type="tel" inputmode="tel" autocomplete="off" onpaste="incollatoNelCampo(event)" placeholder="Numero, es. 333 1234567 o +44 7700 900123" style="flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#8884);background:transparent;color:inherit" onkeydown="if(event.key==='Enter')apriNuovaChat()">
       <button type="button" class="btn sec" id="nuovaIncolla" onclick="incollaNumero()" title="Incolla il numero copiato" style="flex:0 0 auto;padding:0 14px">Incolla</button>
     </div>
     <input id="nuovaNome" type="text" autocomplete="off" placeholder="Nome (facoltativo)" style="width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#8884);background:transparent;color:inherit" onkeydown="if(event.key==='Enter')apriNuovaChat()">
@@ -499,7 +499,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "06/12 17:29";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "06/12 17:35";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -720,6 +720,13 @@ async function controllaApri(){
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden)setTimeout(controllaApri,400); });
 // «Incolla»: prende quello che hai copiato e ne tira fuori il numero (anche da un testo piu' lungo)
+// incollando nel modo normale (tieni premuto > Incolla) il testo copiato diventa il numero pulito, come col pulsante
+function incollatoNelCampo(ev){
+  const t=(ev.clipboardData||window.clipboardData||{getData:()=>""}).getData("text");
+  const n=numeroInTesto(t), err=document.getElementById("nuovaErr");
+  if(!n)return;                                  // niente numero riconoscibile: si lascia incollare com'e'
+  ev.preventDefault(); document.getElementById("nuovaNum").value="+"+n; err.textContent="";
+}
 async function incollaNumero(){
   const campo=document.getElementById("nuovaNum"), err=document.getElementById("nuovaErr");
   try{
