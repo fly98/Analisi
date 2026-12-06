@@ -1234,6 +1234,8 @@ async function runTassaNonPagataTg(env, dateParam, dryRun) {
     const t = b.tassa;
     if (!t || !(t.tassa > 0)) { scarti.senza_tassa++; continue; }
     if (t.pagata) { scarti.pagata++; continue; }
+    // link annullato a mano = l'ospite ha pagato in altro modo (contanti/carta): non e' da sollecitare
+    if (t.annullato) { scarti.annullata++; continue; }
     if (SALTA.includes(t.esito)) { scarti.contanti++; continue; }
     if (await env.ARRIVI_KV.get(`tassa_tg_${b.booking_id}`)) { scarti.gia_avvisata++; continue; }
     da_avvisare.push(b);
@@ -4797,7 +4799,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         const tassa = { partenze: [], permanenze: [] };
         for (const b of rilevanti) {
           const t = b.tassa;
-          if (!t || !(t.tassa > 0) || t.pagata || ["tassa_in_contanti", "gia_pagata"].includes(t.esito)) continue;
+          if (!t || !(t.tassa > 0) || t.pagata || t.annullato || ["tassa_in_contanti", "gia_pagata"].includes(t.esito)) continue;
           const bk = b.booker || {};
           const rm = (b.rooms || []).map(x => x.individual_room_name).filter(Boolean);
           tassa[b._tipoGiorno === "partenza" ? "partenze" : "permanenze"].push({
