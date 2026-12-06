@@ -406,7 +406,10 @@
 <div id="nuovaBg" style="display:none;position:fixed;inset:0;z-index:50;background:#0007;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)chiudiNuova()">
   <div style="background:var(--paper);color:var(--ink,inherit);border-radius:18px;padding:18px;width:min(380px,100%);box-shadow:0 12px 40px #0006">
     <div style="font-weight:700;font-size:17px;margin-bottom:10px">Nuova conversazione</div>
-    <input id="nuovaNum" type="tel" inputmode="tel" autocomplete="off" placeholder="Numero, es. 333 1234567 o +44 7700 900123" style="width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#8884);background:transparent;color:inherit;margin-bottom:8px" onkeydown="if(event.key==='Enter')apriNuovaChat()">
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <input id="nuovaNum" type="tel" inputmode="tel" autocomplete="off" placeholder="Numero, es. 333 1234567 o +44 7700 900123" style="flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#8884);background:transparent;color:inherit" onkeydown="if(event.key==='Enter')apriNuovaChat()">
+      <button type="button" class="btn sec" id="nuovaIncolla" onclick="incollaNumero()" title="Incolla il numero copiato" style="flex:0 0 auto;padding:0 14px">Incolla</button>
+    </div>
     <input id="nuovaNome" type="text" autocomplete="off" placeholder="Nome (facoltativo)" style="width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#8884);background:transparent;color:inherit" onkeydown="if(event.key==='Enter')apriNuovaChat()">
     <div id="nuovaErr" style="color:#c0392b;font-size:13px;min-height:18px;margin:8px 0 2px"></div>
     <div style="font-size:12px;opacity:.7;margin-bottom:12px">Un numero italiano di cellulare (3…) senza prefisso viene letto come +39. Per gli altri paesi scrivi il prefisso, con + o 00.</div>
@@ -496,7 +499,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "06/12 17:18";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "06/12 17:29";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -716,6 +719,18 @@ async function controllaApri(){
   CONTROLLO_APRI=false; return false;
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden)setTimeout(controllaApri,400); });
+// «Incolla»: prende quello che hai copiato e ne tira fuori il numero (anche da un testo piu' lungo)
+async function incollaNumero(){
+  const campo=document.getElementById("nuovaNum"), err=document.getElementById("nuovaErr");
+  try{
+    const t=await navigator.clipboard.readText();
+    if(!String(t||"").trim()){ err.textContent="Gli appunti sono vuoti: copia prima il numero."; return; }
+    const n=numeroInTesto(t);
+    campo.value=n?("+"+n):String(t).trim().slice(0,40);
+    err.textContent=n?"":"Non trovo un numero di telefono in quello che hai copiato.";
+    campo.focus();
+  }catch(e){ err.textContent="Non riesco a leggere gli appunti: tieni premuto nel campo e scegli Incolla."; }
+}
 async function apriNuovaChat(){
   const num=numeroDa(document.getElementById("nuovaNum").value), nome=document.getElementById("nuovaNome").value.trim().slice(0,60), err=document.getElementById("nuovaErr");
   if(!num){ err.textContent="Numero non valido: scrivilo con il prefisso del paese (per esempio +34 612 345 678)."; return; }
