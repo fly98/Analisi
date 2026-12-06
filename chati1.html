@@ -499,7 +499,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "06/12 17:35";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "06/12 17:40";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -705,6 +705,11 @@ function numeroDa(s){
   return d.length>=10&&d.length<=15?d:"";
 }
 // da un testo qualsiasi (una pagina web, un messaggio condiviso...) prende il primo numero di telefono plausibile
+// se nel testo c'e' solo un pezzo di numero (la selezione si e' fermata a uno spazio) lo si dice chiaramente
+function perche_NoNumero(t){
+  const s=String(t||"").trim(), cifre=(s.match(/\d/g)||[]).length;
+  return cifre>=3&&cifre<9 ? "Ho ricevuto solo «"+s.slice(0,24)+"»: sembra un numero incompleto (forse la selezione si e' fermata a uno spazio). Seleziona tutto il numero e riprova." : "Nel testo condiviso non ho trovato un numero di telefono.";
+}
 function numeroInTesto(t){
   for(const m of String(t||"").matchAll(/(?:\+|00)?\d[\d\s().\-]{7,}\d/g)){ const n=numeroDa(m[0]); if(n)return n; }
   return numeroDa(t);
@@ -714,7 +719,7 @@ let CONTROLLO_APRI=false;
 async function controllaApri(){
   if(CONTROLLO_APRI||document.hidden)return; CONTROLLO_APRI=true;
   try{ const d=await api("action=numeroDaAprire&leggi=1");
-    if(d&&d.numero){ const num=numeroInTesto(d.numero); if(num){ await apriPerNumero(num,""); CONTROLLO_APRI=false; return true; } stato("statoLista","Nel testo condiviso non ho trovato un numero di telefono.","ko"); }
+    if(d&&d.numero){ const num=numeroInTesto(d.numero); if(num){ await apriPerNumero(num,""); CONTROLLO_APRI=false; return true; } stato("statoLista",perche_NoNumero(d.numero),"ko"); setTimeout(()=>stato("statoLista",""),12000); }
   }catch(e){}
   CONTROLLO_APRI=false; return false;
 }
@@ -1687,7 +1692,7 @@ controllaVersione();
   if(grezzo){                                       // arriva da «Condividi» (comando rapido o Android): si legge il numero dal testo
     const num=numeroInTesto(grezzo);
     if(num){ await apriPerNumero(num,(P.get("nome")||"").slice(0,60)); try{history.replaceState(null,"","chati1.html");}catch(e){} return; }
-    stato("statoLista","Nel testo condiviso non ho trovato un numero di telefono.","ko");
+    stato("statoLista",perche_NoNumero(grezzo),"ko");
   }
   const t=P.get("tel"), b=P.get("b");
   if(t||b){
