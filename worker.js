@@ -5390,11 +5390,11 @@ async function searchOneAccount(env, account, q, maxResults) {
         if (!pushMac) return jsonRes({ error: "riservata al Mac" }, 403);
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
         const corpo = await request.json().catch(() => ({}));
-        let nuovi = 0; const nomi = [], daTradurre = [], avvisi = [], arrivi = [];
+        let nuovi = 0; const nomi = [], daTradurre = [], avvisi = [], arrivi = []; const tempi = { salva: 0, resto: 0, n: 0 }; let tq = Date.now();
         for (const c of (Array.isArray(corpo.chat) ? corpo.chat : []).slice(0, 6)) {
           const t9 = chatTel(c.tel);
           if (!t9 || !Array.isArray(c.messaggi_tutti)) continue;
-          const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(-300) });
+          tq = Date.now(); const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(-300) }); tempi.salva += Date.now() - tq; tempi.n += sv.totale; tq = Date.now();
           nuovi += sv.nuovi; daTradurre.push(t9);
           if (c.era) await chatTogliProvvisoria(env, c.era, c.tel).catch(e => console.log("voce provvisoria non tolta:", e && e.message));
           if (c.foto && /^[A-Za-z0-9+\/=]{100,90000}$/.test(c.foto.dati || "") && /^[0-9a-f]{12}$/.test(c.foto.v || "")) await chatFotoSalva(env, t9, c.foto);
@@ -5402,7 +5402,9 @@ async function searchOneAccount(env, account, q, maxResults) {
           if (c.arrivo) arrivi.push(Object.assign({}, c.arrivo, { tel: t9 }));
           if (Array.isArray(c.da_avvisare) && c.da_avvisare.length) avvisi.push({ t9, titolo: c.titolo || c.nome, prenotazione: c.prenotazione, messaggi: c.da_avvisare.slice(-3) });
           const sn = chatStmtNome(env, c.tel, c.nome), sc = chatStmtContatto(env, c.tel); if (sn) nomi.push(sn); if (sc) nomi.push(sc);
+          tempi.resto += Date.now() - tq;
         }
+        tq = Date.now();
         if (nomi.length) await env.CHAT.batch(nomi).catch(() => {});
         await chatVersioneSegna(env);
         ctx.waitUntil((async () => {
@@ -5413,7 +5415,8 @@ async function searchOneAccount(env, account, q, maxResults) {
           for (const a of avvisi) await chatAvvisa(env, a).catch(e => console.log("avviso non riuscito:", e && e.message));
           for (const a of arrivi) await arrivoLeggi(env, a).catch(e => console.log("arrivo non letto:", e && e.message));
         })());
-        return jsonRes({ esito: "ok", nuovi });
+        tempi.fine = Date.now() - tq;
+        return jsonRes({ esito: "ok", nuovi, tempi });
       }
       if (action === "chatFoto") {
         const t9 = chatTel(url.searchParams.get("tel") || "");
