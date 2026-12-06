@@ -1551,8 +1551,9 @@ async function scansionaPagamentiMail(env, forza) {
   const tok = await getGmailAccessToken(env);
   if (!tok.access_token) return cache;
   const h = { Authorization: `Bearer ${tok.access_token}` };
+  // includeSpamTrash: la regola di posta di Filippo cestina gli annullamenti appena arrivano (06/12/2026)
   const q = encodeURIComponent('subject:"Nuovo pagamento AmenitizPay ricevuto" OR subject:"Un pagamento è stato cancellato"');
-  const lista = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${q}&maxResults=40`, { headers: h })
+  const lista = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${q}&maxResults=40&includeSpamTrash=true`, { headers: h })
     .then(r => r.json()).catch(() => ({}));
   const visti = new Set(cache.visti || []);
   const nuovi = (lista.messages || []).filter(m => !visti.has(m.id)).slice(0, 25);
