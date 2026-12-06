@@ -485,7 +485,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "06/12 13:01";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "06/12 14:13";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -595,7 +595,8 @@ async function caricaElenco(zitto){
   try{
     const d=await api("action=chatElenco&giorni="+g);
     if(d.error){stato("statoLista",d.error,"ko");return false;}
-    CONVG=d.conversazioni||[]; ATTESA=d.in_attesa||null; GUASTO=d.guasto?d.guasto.testo:""; CONV=unisci(CONVG); stato("statoLista",d.guasto?"⚠︎ "+d.guasto.testo:"",d.guasto?"ko":"");
+    CONVG=d.conversazioni||[]; ATTESA=d.in_attesa||null; GUASTO=d.guasto?d.guasto.testo:""; CONV=unisci(CONVG);
+    for(const k of Object.keys(NUOVE)){ if(CONV.some(x=>chiaveConv(x)===k)){ const v=CONV.find(x=>chiaveConv(x)===k); if(SEL&&chiaveConv(SEL)===k)SEL=v; delete NUOVE[k]; } } stato("statoLista",d.guasto?"⚠︎ "+d.guasto.testo:"",d.guasto?"ko":"");
     try{localStorage.setItem("chati1_elenco",JSON.stringify({g,c:CONVG.slice(0,60)}));}catch(e){}
     if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL)); if(n){ if(!n.lingua&&SEL.lingua)n.lingua=SEL.lingua; SEL=n;
       const ch=document.getElementById("lgChip"); if(ch)ch.textContent=n.lingua?(FLAG[n.lingua]||"🌐"):"🌐";
@@ -675,7 +676,10 @@ function disegnaReport(el){
 function apriTel(t){const c=CONV.concat(TUTTE||[]).find(x=>x.tel===t); if(c)apri(chiaveConv(c)); else {caricaTutte().then(()=>{const y=(TUTTE||[]).find(x=>x.tel===t); if(y)apri(chiaveConv(y));});}}
 function filtra(f){FILTRO=f; if(f==="ai")REPORT_V=null,caricaReport(); document.querySelectorAll("#filtri button").forEach(b=>b.classList.toggle("on",b.dataset.f===f)); if(serveTutto())caricaTutte(); disegnaElenco(); document.getElementById("elenco").scrollTop=0;}
 function cercaOra(){CERCA=document.getElementById("cerca").value.trim(); if(CERCA)caricaTutte(); disegnaElenco(); document.getElementById("elenco").scrollTop=0;}
-const trovaConv=k=>CONV.find(x=>chiaveConv(x)===k)||(TUTTE||[]).find(x=>chiaveConv(x)===k);
+const NUOVE={};       // conversazioni appena aperte per un numero senza chat (da Arrivi): spariscono da sole quando WhatsApp ne crea una vera
+const PREFISSI={"1":"en","7":"ru","20":"ar","27":"en","30":"el","31":"nl","33":"fr","34":"es","36":"hu","39":"it","40":"ro","43":"de","44":"en","45":"da","46":"sv","47":"no","48":"pl","49":"de","51":"es","52":"es","53":"es","54":"es","55":"pt","56":"es","57":"es","58":"es","61":"en","62":"id","63":"en","64":"en","65":"en","66":"th","81":"ja","82":"ko","84":"vi","86":"zh","90":"tr","351":"pt","353":"en","358":"fi","359":"bg","380":"uk","385":"hr","420":"cs","421":"sk","886":"zh","966":"ar","972":"he"};
+const linguaPrefisso=n=>{n=String(n||"").replace(/\D/g,"");for(const k of [3,2,1])if(PREFISSI[n.slice(0,k)])return PREFISSI[n.slice(0,k)];return n.length>=9?"en":"";};      // numero straniero ignoto: inglese
+const trovaConv=k=>CONV.find(x=>chiaveConv(x)===k)||(TUTTE||[]).find(x=>chiaveConv(x)===k)||NUOVE[k];
 const VUOTO={tutte:"Nessuna conversazione in questo periodo.",leggere:"Hai letto tutto.",rispondere:"Non c'è nessuno in attesa di risposta.",casa:"Nessuna chat con ospiti in casa oggi.",arrivo:"Nessuna chat con arrivi in programma."};
 
 // ---------- icone disegnate (al posto delle faccine) ----------
@@ -1220,7 +1224,7 @@ function unisci(grezze){
   return l.filter(c=>!fuori.includes(c)).sort((a,b)=>String(b.ultimo||"").localeCompare(String(a.ultimo||"")));
 }
 function riunisci(){
-  CONV=unisci(CONVG);
+  CONV=unisci(CONVG); for(const k of Object.keys(NUOVE))if(CONV.some(x=>chiaveConv(x)===k))delete NUOVE[k];
   if(SEL){const n=CONV.find(x=>chiaveConv(x)===chiaveConv(SEL))||CONV.find(x=>(x.altre||[]).includes(String(SEL.booking_id))); if(n)SEL=n;}
 }
 const domandeDi=c=>{const altre=c.altre||[]; const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); const b=altre[0]||c.booking_id; if(b)q.set("bookingId",b);
@@ -1611,6 +1615,11 @@ controllaVersione();
     if(!c&&t){   // conversazione piu' vecchia dell'elenco: provo con tutte
       document.getElementById("selGiorni").value="0"; await caricaElenco();
       c=CONV.find(x=>t9(x.tel)===t9(t));
+    }
+    if(!c&&t&&String(t).replace(/\D/g,"").length>=10){          // nessuna chat per questo numero: se ne apre una nuova e vuota (06/12/2026)
+      const num=String(t).replace(/\D/g,"").replace(/^00/,"");
+      c={tel:t9(num),tel_completo:num,nome:(P.get("nome")||"").slice(0,60),lingua:linguaPrefisso(num),n:0,ultimo:"",anteprima:"",nuova:true,non_letti:0};
+      NUOVE[chiaveConv(c)]=c;
     }
     if(c){ await apri(chiaveConv(c));
       // da Arrivi: il messaggio di check-in o della tassa arriva gia' scritto nel campo; partira' cosi' com'e'
