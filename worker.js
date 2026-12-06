@@ -1856,6 +1856,9 @@ function chatVecchiaCopia(testo) {
 // Una sola chiamata D1 per blocco (un batch conta come una richiesta, non come cento).
 const adessoRoma = () => new Date().toLocaleString("sv-SE", { timeZone: "Europe/Rome" }).slice(0, 16);
 const chatIeri = g => new Date(Date.parse(g + "T12:00:00Z") - 86400000).toISOString().slice(0, 10);
+// tabelle gia' verificate da questa istanza del server: non si richiede ogni volta (un viaggio in meno al database per ciascuna)
+const TAB_OK = new Set();
+const unaVolta = async (k, f) => { if (TAB_OK.has(k)) return; await f(); TAB_OK.add(k); };
 async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
   if (!env.CHAT || !Array.isArray(messaggi) || !messaggi.length) return { nuovi: 0, totale: 0 };
   const t9 = chatTel(tel);
@@ -1912,28 +1915,28 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
     }
   }
   if (allegati.length) {
-    await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_media (h TEXT PRIMARY KEY, url TEXT NOT NULL, tipo TEXT, mime TEXT, nome TEXT)").run();
+    await unaVolta("media", () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_media (h TEXT PRIMARY KEY, url TEXT NOT NULL, tipo TEXT, mime TEXT, nome TEXT)").run());
     for (const x of allegati) {
       stmts.push(env.CHAT.prepare("INSERT OR REPLACE INTO chat_media (h,url,tipo,mime,nome) VALUES (?1,?2,?3,?4,?5)")
         .bind(x.h, String(x.m.url).slice(0, 600), String(x.m.tipo || "file").slice(0, 10), String(x.m.mime || "").slice(0, 80), String(x.m.nome || "").slice(0, 120))); insFlag.push(false);
     }
   }
   if (spunte.length) {
-    await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_spunte (h TEXT PRIMARY KEY, stato TEXT NOT NULL, rango INTEGER NOT NULL, letto_il TEXT)").run();
+    await unaVolta("spunte", () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_spunte (h TEXT PRIMARY KEY, stato TEXT NOT NULL, rango INTEGER NOT NULL, letto_il TEXT)").run());
     for (const x of spunte) {       // una spunta non torna mai indietro
       stmts.push(env.CHAT.prepare("INSERT INTO chat_spunte (h,stato,rango,letto_il) VALUES (?1,?2,?3,?4) ON CONFLICT(h) DO UPDATE SET stato=excluded.stato, rango=excluded.rango, letto_il=excluded.letto_il WHERE excluded.rango>chat_spunte.rango")
         .bind(x.h, x.stato, x.rango, x.letto)); insFlag.push(false);
     }
   }
   if (vocali.length) {
-    await chatVocaliTabella(env);
+    await unaVolta("vocali", () => chatVocaliTabella(env));
     for (const x of vocali) {      // in italiano non c'e' niente da tradurre
       stmts.push(env.CHAT.prepare("INSERT INTO chat_vocali (h,testo,lingua,testo_it,fatto) VALUES (?1,?2,?3,NULL,?4) ON CONFLICT(h) DO UPDATE SET testo=excluded.testo, lingua=excluded.lingua, testo_it=NULL, fatto=excluded.fatto WHERE chat_vocali.testo<>excluded.testo")
         .bind(x.h, x.t, x.l, x.l === "it" ? 1 : 0)); insFlag.push(false);
     }
   }
   if (formati.length) {
-    await chatFormatoTabella(env);
+    await unaVolta("formato", () => chatFormatoTabella(env));
     for (const x of formati) {
       // la prima volta che arriva la formattazione, una traduzione fatta senza va rifatta (non quelle scritte da Filippo in italiano)
       stmts.push(env.CHAT.prepare("UPDATE messaggi SET lingua=NULL, testo_it=NULL WHERE h=?1 AND testo_it IS NOT NULL AND NOT EXISTS (SELECT 1 FROM chat_formato WHERE h=?1) AND NOT EXISTS (SELECT 1 FROM inviati i WHERE i.tel=messaggi.tel AND i.testo=messaggi.testo)").bind(x.h)); insFlag.push(false);
@@ -1941,7 +1944,7 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
     }
   }
   if (rifs.length) {
-    await chatRifTabella(env);
+    await unaVolta("rif", () => chatRifTabella(env));
     for (const x of rifs) { stmts.push(env.CHAT.prepare("INSERT INTO chat_rif (h,chat,msg,mie,cita) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(h) DO UPDATE SET chat=excluded.chat, msg=excluded.msg, mie=excluded.mie, cita=CASE WHEN excluded.cita<>'' THEN excluded.cita ELSE chat_rif.cita END WHERE chat_rif.mie<>excluded.mie OR chat_rif.msg<>excluded.msg OR (excluded.cita<>'' AND chat_rif.cita<>excluded.cita)")
       .bind(x.h, x.c, x.m, x.mie, x.cita)); insFlag.push(false); }
   }
@@ -5398,15 +5401,16 @@ async function searchOneAccount(env, account, q, maxResults) {
           nuovi += sv.nuovi; daTradurre.push(t9);
           if (c.era) await chatTogliProvvisoria(env, c.era, c.tel).catch(e => console.log("voce provvisoria non tolta:", e && e.message));
           if (c.foto && /^[A-Za-z0-9+\/=]{100,90000}$/.test(c.foto.dati || "") && /^[0-9a-f]{12}$/.test(c.foto.v || "")) await chatFotoSalva(env, t9, c.foto);
-          if (c.non_letti !== undefined) await chatNonLettiSegna(env, t9, c.non_letti);
+          if (c.non_letti !== undefined) { await unaVolta("nonletti", () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_nonletti (tel TEXT PRIMARY KEY, n INTEGER NOT NULL)").run()); nomi.push(env.CHAT.prepare("INSERT INTO chat_nonletti (tel,n) VALUES (?1,?2) ON CONFLICT(tel) DO UPDATE SET n=excluded.n").bind(t9, Math.max(0, Math.min(999, parseInt(c.non_letti, 10) || 0)))); }
           if (c.arrivo) arrivi.push(Object.assign({}, c.arrivo, { tel: t9 }));
           if (Array.isArray(c.da_avvisare) && c.da_avvisare.length) avvisi.push({ t9, titolo: c.titolo || c.nome, prenotazione: c.prenotazione, messaggi: c.da_avvisare.slice(-3) });
           const sn = chatStmtNome(env, c.tel, c.nome), sc = chatStmtContatto(env, c.tel); if (sn) nomi.push(sn); if (sc) nomi.push(sc);
           tempi.resto += Date.now() - tq;
         }
         tq = Date.now();
-        if (nomi.length) await env.CHAT.batch(nomi).catch(() => {});
-        await chatVersioneSegna(env);
+        await unaVolta("versione", () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_versione (id INTEGER PRIMARY KEY, v INTEGER NOT NULL)").run());
+        nomi.push(env.CHAT.prepare("INSERT INTO chat_versione (id,v) VALUES (1,?1) ON CONFLICT(id) DO UPDATE SET v=excluded.v").bind(Date.now()));
+        await env.CHAT.batch(nomi).catch(async () => { for (const x of nomi) await x.run().catch(() => {}); });     // se uno fallisce, gli altri comunque
         ctx.waitUntil((async () => {
           let tradotti = 0;
           for (const t9 of daTradurre) tradotti += (await chatTraduciPendenti(env, t9, "").catch(() => 0)) + (await chatTraduciVocali(env, t9).catch(() => 0));
