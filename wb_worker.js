@@ -186,10 +186,10 @@ PRENOTARE: nel modulo di prenotazione si indica il numero totale di persone che 
 // Situazione dell'ospite dal gestionale (la manda il risponditore WhatsApp): chi arriva e chi parte fanno le stesse domande
 // (bagagli, chiavi, come entro) ma serve una risposta diversa. Dal sito non arriva: allora vale la regola della domanda.
 // Registro in italiano deciso dal risponditore WhatsApp guardando la conversazione: Lei di base, tu solo se ci si da' gia' del tu.
-// Dal sito non arriva: li' non cambia niente.
+// Dal sito non arriva (06/12/2026, voluto da Filippo): li' si da' sempre del Lei.
 function registroItaliano(r) {
   if (r === "tu") return "\n\nREGISTRO: se rispondi in italiano dai del TU, perché in questa conversazione ci si dà già del tu. Mantienilo in tutta la risposta.";
-  if (r === "lei") return "\n\nREGISTRO: se rispondi in italiano dai SEMPRE del LEI (mai del tu), in tutta la risposta, dall'inizio all'ultima frase. ATTENZIONE: le informazioni qui sopra sono scritte in parte con il tu («puoi», «lascia», «trovi», «porta con te»): NON copiarle, riformulale al Lei. Esempi: «può passare», «lasci le chiavi», «se non incontra il nostro staff», «trova», «porti con sé», «ha ricevuto», «ci scriva». Prima di rispondere controlla che non ci sia nemmeno un «puoi», «hai», «tuo», «ti». Nelle altre lingue usa la forma di cortesia dove esiste.";
+  if (r === "lei" || !r) return "\n\nREGISTRO: se rispondi in italiano dai SEMPRE del LEI (mai del tu), in tutta la risposta, dall'inizio all'ultima frase. ATTENZIONE: le informazioni qui sopra sono scritte in parte con il tu («puoi», «lascia», «trovi», «porta con te»): NON copiarle, riformulale al Lei. Esempi: «può passare», «lasci le chiavi», «se non incontra il nostro staff», «trova», «porti con sé», «ha ricevuto», «ci scriva». Prima di rispondere controlla che non ci sia nemmeno un «puoi», «hai», «tuo», «ti». Nelle altre lingue usa la forma di cortesia dove esiste.";
   return "";
 }
 function situazioneOspite(c) {
