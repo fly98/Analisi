@@ -465,8 +465,8 @@ function telPulito(t){
   // Airbnb (e le prenotazioni a mano) danno il numero senza "+": '393465749613'. Senza il segno
   // veniva scartato come non valido e la lingua non si riconosceva dal prefisso (06/12/2026).
   const c=x.replace(/[\s().-]/g,'');
-  if(/^\d{11,15}$/.test(c)) return '+'+c;                 // gia' col prefisso internazionale
   if(/^00\d{9,14}$/.test(c)) return '+'+c.slice(2);        // 0039...
+  if(/^\d{11,15}$/.test(c)) return '+'+c;                 // gia' col prefisso internazionale
   if(/^3\d{9}$/.test(c)) return '+39'+c;                   // cellulare italiano senza prefisso
   return x;
 }
