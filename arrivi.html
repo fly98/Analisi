@@ -183,6 +183,8 @@
   .wa-chip.wa-ico svg{width:17px;height:17px;display:block;}
   .msg-riga.wa.out{border-left:none;border-right:3px solid #25d366;background:#effaf3;margin-left:28px;}
   .msg-riga.wa.in{margin-right:28px;}
+  .wa-fisso{position:sticky;top:-24px;z-index:2;background:var(--card);margin:0 -24px;padding:8px 24px 4px;box-shadow:0 6px 8px -8px rgba(0,0,0,.25);}
+  .wa-fisso .msg-estratto{margin-bottom:6px;}
   .msg-giorno{text-align:center;font-size:11px;color:var(--muted);margin:10px 0 6px;}
   @media (max-width:430px){
     .orario-chip,.nota-chip,.tassa-chip{font-size:10.5px;padding:3px 5px;}
@@ -1138,8 +1140,9 @@ async function inviaRisposta(){
 // ---- WhatsApp: la conversazione completa viene dall'archivio di InChat (gia' tradotta), niente piu' lettura lenta da WhatsApp Web ----
 function riepilogoHtml(d){
   if(!(d&&(d.orario||d.note)))return "";
-  return '<div class="msg-sez io">Cosa ne ho capito io</div>'
-    + `<div class="msg-estratto">${d.orario?`🕐 <b>${d.orario}</b>${d.fonte==="stimato"?" <i>(stimato)</i>":""}${d.note?"<br>":""}`:""}${d.note?`📝 ${d.note}`:""}</div>`;
+  // resta fermo in alto mentre scorri i messaggi (chiesto il 06/12/2026)
+  return '<div class="wa-fisso"><div class="msg-sez io">Cosa ne ho capito io</div>'
+    + `<div class="msg-estratto">${d.orario?`🕐 <b>${d.orario}</b>${d.fonte==="stimato"?" <i>(stimato)</i>":""}${d.note?"<br>":""}`:""}${d.note?`📝 ${d.note}`:""}</div></div>`;
 }
 const escA=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 async function apriWhatsapp(rec){
