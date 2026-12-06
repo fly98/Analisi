@@ -2156,6 +2156,8 @@ function salutoPer(lingua, scritto) {
 const PREFISSI_LINGUA = { "1": "en", "7": "ru", "20": "ar", "27": "en", "30": "el", "31": "nl", "33": "fr", "34": "es", "36": "hu", "39": "it", "40": "ro", "43": "de", "44": "en", "45": "da", "46": "sv", "47": "no",
   "48": "pl", "49": "de", "51": "es", "52": "es", "53": "es", "54": "es", "55": "pt", "56": "es", "57": "es", "58": "es", "61": "en", "62": "id", "63": "en", "64": "en", "65": "en", "66": "th", "81": "ja", "82": "ko",
   "84": "vi", "86": "zh", "90": "tr", "351": "pt", "353": "en", "358": "fi", "359": "bg", "380": "uk", "385": "hr", "420": "cs", "421": "sk", "886": "zh", "966": "ar", "972": "he" };
+const LINGUE_GESTITE = new Set("it en es fr de pt zh ru ja ko pl nl ar tr sv da no nb fi cs ro hu el uk he hi th vi id ca hr sk bg".split(" "));
+const numeroVero = completo => { const n = String(completo || "").replace(/\D/g, "").replace(/^00/, ""); return n.length >= 9 && !/^999/.test(n); };
 function linguaDaPrefisso(completo) {
   const n = String(completo || "").replace(/\D/g, "").replace(/^00/, "");
   if (n.length < 9 || /^999/.test(n)) return "";             // 999... = numero provvisorio di una chat senza numero
@@ -5673,7 +5675,9 @@ async function searchOneAccount(env, account, q, maxResults) {
         const nl = await env.CHAT.prepare("SELECT tel,n FROM chat_nonletti WHERE n>0").all().catch(() => null);
         const daLeggere = new Map(((nl && nl.results) || []).map(x => [x.tel, x.n]));
         // lingua: 1) scelta a mano, 2) le parole vere dell'ospite, 3) il prefisso del numero (06/12/2026), 4) le sue parole brevi
-        for (const c of ((q && q.results) || [])) { c.non_letti = (c.tel && daLeggere.get(c.tel)) || 0; if (!c.lingua) c.lingua = linguaDaPrefisso(c.tel_completo) || c.lingua_corta || ""; delete c.lingua_corta; }
+        for (const c of ((q && q.results) || [])) { c.non_letti = (c.tel && daLeggere.get(c.tel)) || 0; if (!c.lingua) c.lingua = linguaDaPrefisso(c.tel_completo) || c.lingua_corta || (numeroVero(c.tel_completo) ? "en" : "");     // ultima scelta: inglese (Filippo, 06/12)
+          if (c.lingua && !LINGUE_GESTITE.has(c.lingua)) c.lingua = "en";           // una lingua che l'app non gestisce: inglese
+          delete c.lingua_corta; }
         const ft = await env.CHAT.prepare("SELECT tel,v FROM chat_foto").all().catch(() => null);
         const conFoto = new Map(((ft && ft.results) || []).map(x => [x.tel, x.v]));
         for (const c of ((q && q.results) || [])) { const v = c.tel && conFoto.get(c.tel); if (v) c.foto_v = v; }
