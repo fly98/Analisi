@@ -3424,7 +3424,7 @@ const WORKER_DEFAULT = {
       // chiamata interna del giro chat (stesso worker): porta il segreto del Mac, mai esposto fuori
       const internaGiro = !!env.TRIGGER_KEY && request.headers.get("X-Interno") === env.TRIGGER_KEY;
       // il Mac che spinge i messaggi WhatsApp: vale SOLO per chatPush e solo con il segreto del Mac
-      const pushMac = (action === "chatPush" || action === "battito") && request.method === "POST" && !!env.TRIGGER_KEY && request.headers.get("X-Trigger-Key") === env.TRIGGER_KEY;
+      const pushMac = (action === "chatPush" || action === "battito" || action === "allarme") && request.method === "POST" && !!env.TRIGGER_KEY && request.headers.get("X-Trigger-Key") === env.TRIGGER_KEY;
       if (!internaGiro && !pushMac && !isOauthCallback && !PUBLIC_ACTIONS.has(action || "__default__")) {
         const k = url.searchParams.get("k") || request.headers.get("X-App-Key") || "";
         const _buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(k));
@@ -3498,6 +3498,13 @@ const WORKER_DEFAULT = {
         return jsonRes({ ok: true, salvato: true });
       }
 
+      if (action === "allarme") {          // dal Mac: un messaggio che non compare in InChat (Telegram + notifica)
+        if (!pushMac) return jsonRes({ error: "riservata al Mac" }, 403);
+        const c = await request.json().catch(() => ({}));
+        if (!c.titolo) return jsonRes({ error: "titolo mancante" }, 400);
+        await guardiaAvvisa(env, String(c.titolo).slice(0, 80), String(c.corpo || "").slice(0, 400));
+        return jsonRes({ esito: "ok" });
+      }
       if (action === "avvisami") {
         const testo = (url.searchParams.get("testo") || "").slice(0, 900);
         if (!testo) return jsonRes({ error: "parametro testo mancante" }, 400);
