@@ -5581,8 +5581,16 @@ async function searchOneAccount(env, account, q, maxResults) {
       }
       if (action === "chatVersione") {
         // una riga sola: l'app la chiede ogni pochi secondi e ricarica solo se e' cambiata
-        const r = env.CHAT ? await env.CHAT.prepare("SELECT v FROM chat_versione WHERE id=1").first().catch(() => null) : null;
-        return jsonRes({ v: (r && r.v) || 0 });
+        const leggiV = async () => ((env.CHAT ? await env.CHAT.prepare("SELECT v FROM chat_versione WHERE id=1").first().catch(() => null) : null) || {}).v || 0;
+        // attendi=<versione che l'app ha gia'>: la risposta parte appena cambia qualcosa (al massimo dopo 20 secondi).
+        // Cosi' un messaggio nuovo si vede entro un secondo, invece di aspettare il giro successivo dell'app.
+        const ha = url.searchParams.get("attendi");
+        let v = await leggiV();
+        if (ha && /^\d+$/.test(ha)) {
+          const fine = Date.now() + 20000;
+          while (String(v) === ha && Date.now() < fine) { await new Promise(r => setTimeout(r, 700)); v = await leggiV(); }
+        }
+        return jsonRes({ v });
       }
       if (action === "chatElenco") {
         // elenco conversazioni (una per numero), piu' recenti in alto. giorni=0 = tutte.
