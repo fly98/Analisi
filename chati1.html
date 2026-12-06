@@ -499,7 +499,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "06/12 17:40";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "06/12 17:57";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -863,11 +863,33 @@ function trascrizione(m){
 }
 // gli sticker di WhatsApp sono immagini webp: si mostrano senza nuvoletta
 const eAdesivo=m=>m.media==="sticker"||(m.media==="img"&&/\.webp$/i.test(m.media_nome||""));
+// Le foto e gli sticker restano salvati sul dispositivo: la prima volta si scaricano, poi compaiono subito, anche senza rete.
+// Cache Storage non scade da sola come la memoria del browser; si tengono al massimo MAX_IMG immagini, le piu' vecchie escono per prime.
+const MEDIA_URL=new Map(), PIXEL="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==", MAX_IMG=500;
+const chiaveImg=id=>new Request("https://inchat.locale/media/"+id);
+async function immagineLocale(id){
+  if(MEDIA_URL.has(id))return MEDIA_URL.get(id);
+  try{
+    const cache=await caches.open("inchat-img"); let r=await cache.match(chiaveImg(id));
+    if(!r){
+      const rete=await fetch(urlMedia({id})); if(!rete.ok)throw new Error("rete");
+      const tipo=rete.headers.get("Content-Type")||""; if(!/^image\//.test(tipo))throw new Error("non e' un'immagine");
+      await cache.put(chiaveImg(id),rete.clone()); r=rete;
+      cache.keys().then(k=>{ if(k.length>MAX_IMG)Promise.all(k.slice(0,k.length-MAX_IMG+50).map(x=>cache.delete(x))); }).catch(()=>{});
+    }
+    const u=URL.createObjectURL(await r.blob()); MEDIA_URL.set(id,u); return u;
+  }catch(e){ return null; }
+}
+async function immaginiLocali(){
+  const lista=[...document.querySelectorAll("#msgs img[data-mid]")].filter(i=>!i.dataset.fatto).reverse();      // dalle piu' recenti: sono quelle che si vedono
+  let n=0; const lavora=async()=>{ while(n<lista.length){ const i=lista[n++]; i.dataset.fatto="1"; const u=await immagineLocale(i.dataset.mid); i.src=u||i.dataset.rete; } };
+  await Promise.all([lavora(),lavora(),lavora(),lavora()]);
+}
 function allegato(m){
   if(!m.media)return"";
   const u=esc(urlMedia(m));
-  if(eAdesivo(m))return `<img class="stk" src="${u}" alt="sticker" loading="lazy" onload="immaginePronta()">`;
-  if(m.media==="img")return `<button type="button" class="med foto" onclick="event.stopPropagation();ingrandisci(urlMedia({id:${m.id}}),'grande')" aria-label="Ingrandisci la foto"><img src="${u}" alt="foto" loading="lazy" onload="immaginePronta()"></button>`;
+  if(eAdesivo(m))return `<img class="stk" data-mid="${m.id}" data-rete="${u}" src="${MEDIA_URL.get(m.id)||PIXEL}" alt="sticker" onload="immaginePronta()">`;
+  if(m.media==="img")return `<button type="button" class="med foto" onclick="event.stopPropagation();ingrandisci(MEDIA_URL.get(${m.id})||urlMedia({id:${m.id}}),'grande')" aria-label="Ingrandisci la foto"><img data-mid="${m.id}" data-rete="${u}" src="${MEDIA_URL.get(m.id)||PIXEL}" alt="foto" onload="immaginePronta()"></button>`;
   if(m.media==="audio")return `<audio class="med" controls preload="none" src="${u}" onclick="event.stopPropagation()"></audio>${trascrizione(m)}`;
   if(m.media==="video")return `<video class="med" controls playsinline preload="none" src="${u}" onclick="event.stopPropagation()"></video>`;
   return `<a class="med file" href="${u}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${ico("file")} ${esc(m.media_nome||"allegato")}</a>`;
@@ -1361,6 +1383,7 @@ function disegnaMessaggi(ms,inFondo){
   VICINO_AL_FONDO=giu;
   box.innerHTML=h||'<div class="vuoto">Nessun messaggio salvato per questa conversazione.</div>';
   box.scrollTop=giu?box.scrollHeight:dove;
+  immaginiLocali();
 }
 
 // ---------- scheda prenotazione (da Arrivi, solo lettura) ----------
