@@ -5638,9 +5638,13 @@ async function searchOneAccount(env, account, q, maxResults) {
         // Vale 3 minuti e si legge una volta sola. Serve perche' l'indirizzo webapp:// apre l'app ma non le passa il numero (06/12/2026).
         if (!env.ARRIVI_KV) return jsonRes({ error: "archivio non disponibile" }, 503);
         const dato = (url.searchParams.get("numero") || "").slice(0, 300);
-        if (dato) { await env.ARRIVI_KV.put("inchat_apri", JSON.stringify({ numero: dato, ts: Date.now() }), { expirationTtl: 120 }); return jsonRes({ ok: true }); }
+        // piccolo registro (ultimi 8 passaggi, senza il numero) per capire dove si ferma il comando rapido
+        const reg = async (tipo, extra) => { const l = (await env.ARRIVI_KV.get("inchat_apri_log", "json").catch(() => null)) || []; l.push({ ts: Date.now(), tipo, ...extra }); await env.ARRIVI_KV.put("inchat_apri_log", JSON.stringify(l.slice(-8)), { expirationTtl: 86400 }).catch(() => {}); };
+        if (url.searchParams.get("registro") === "1") return jsonRes({ registro: ((await env.ARRIVI_KV.get("inchat_apri_log", "json").catch(() => null)) || []).map(x => ({ ...x, quando: new Date(x.ts).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome" }) })) });
+        if (dato) { await env.ARRIVI_KV.put("inchat_apri", JSON.stringify({ numero: dato, ts: Date.now() }), { expirationTtl: 120 }); await reg("lasciato dal comando", { lunghezza: dato.length }); return jsonRes({ ok: true }); }
         const p = await env.ARRIVI_KV.get("inchat_apri", "json").catch(() => null);
         if (p) await env.ARRIVI_KV.delete("inchat_apri").catch(() => {});
+        await reg(p ? "ritrovato dall'app" : "app ha controllato: niente in attesa", {});
         return jsonRes(p && Date.now() - p.ts < 180000 ? { numero: p.numero } : {});
       }
       if (action === "chatVersione") {
