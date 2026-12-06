@@ -180,6 +180,10 @@
   #aggiornaGiorno.attivo{opacity:1;filter:none;animation:gira 1.6s linear infinite;}
   @keyframes gira{to{transform:rotate(360deg);}}
   .wa-chip.set{color:#128c4a;border-color:#25d366;background:#e9f9ef;font-weight:700;}
+  .wa-chip.wa-ico svg{width:17px;height:17px;display:block;}
+  .msg-riga.wa.out{border-left:none;border-right:3px solid #25d366;background:#effaf3;margin-left:28px;}
+  .msg-riga.wa.in{margin-right:28px;}
+  .msg-giorno{text-align:center;font-size:11px;color:var(--muted);margin:10px 0 6px;}
   @media (max-width:430px){
     .orario-chip,.nota-chip,.tassa-chip{font-size:10.5px;padding:3px 5px;}
     .solo-icona{padding:3px 6px;}
@@ -778,6 +782,8 @@ const FRASE_WA={
 
 // ====== RENDER ======
 const waIcon='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51l-.57-.01c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35z"/></svg>';
+// logo WhatsApp completo (fumetto + telefono) per il pulsante piccolo delle schede
+const waLogo='<svg viewBox="0 0 24 24"><path d="M12 2.6a9.4 9.4 0 0 0-8.1 14.2L2.6 21.4l4.7-1.2A9.4 9.4 0 1 0 12 2.6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path fill="currentColor" transform="translate(12 12) scale(.82) translate(-12 -12)" d="M17.5 14.4c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51l-.57-.01c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35z"/></svg>';
 
 // ====== TASSA DI SOGGIORNO ======
 // regola: 1 notte -> solo link Stripe; 2+ notti -> aggiungi opzione contanti
@@ -917,7 +923,9 @@ function apriMessaggi(i,bookingId,source,iso,nome,lng,tel,da){
     bw.title=ok?("Rilegge la chat di "+tel):"Prenotazione senza numero di telefono";
   }
   if(br) br.hidden=inWa;
+  if(bw&&!inWa){ bw.textContent="Aggiorna WhatsApp"; bw.onclick=leggiWhatsapp; }
   const rec=msgOspite[i];
+  if(inWa){ apriWhatsapp(rec); return; }
   if(rec&&rec.esito==="fuori_perimetro"){ document.getElementById("rispZona").style.display="none"; }
   if(rec&&(rec.messaggi&&rec.messaggi.length||rec.orario||rec.note||(rec.inviati||[]).length||(rec.whatsapp||[]).length)){
     disegnaMessaggi(rec);
@@ -1126,6 +1134,42 @@ async function inviaRisposta(){
     b.disabled=false; b.textContent="Invia all'ospite";
     n.textContent="Parte sul canale della prenotazione (Booking o Airbnb).";
   }
+}
+// ---- WhatsApp: la conversazione completa viene dall'archivio di InChat (gia' tradotta), niente piu' lettura lenta da WhatsApp Web ----
+function riepilogoHtml(d){
+  if(!(d&&(d.orario||d.note)))return "";
+  return '<div class="msg-sez io">Cosa ne ho capito io</div>'
+    + `<div class="msg-estratto">${d.orario?`🕐 <b>${d.orario}</b>${d.fonte==="stimato"?" <i>(stimato)</i>":""}${d.note?"<br>":""}`:""}${d.note?`📝 ${d.note}`:""}</div>`;
+}
+const escA=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+async function apriWhatsapp(rec){
+  const c=ospiteCur, t9=String(c.tel||"").replace(/\D/g,"").slice(-9);
+  document.getElementById("rispZona").style.display="none";
+  const bw=document.getElementById("msgWa");
+  if(bw){ bw.hidden=t9.length!==9; bw.disabled=false; bw.textContent="Rispondi in InChat"; bw.title="Apre la chat in InChat per rispondere"; bw.onclick=()=>{location.href="chati1.html?tel="+t9;}; }
+  const box=document.getElementById("msgBox");
+  box.innerHTML=riepilogoHtml(rec);
+  if(t9.length!==9){ statoMsg("Questa prenotazione non ha un numero di telefono.","ko"); return; }
+  statoMsg("Carico la conversazione…","lavoro");
+  try{
+    const d=await (await fetch(`${WORKER}/?action=chat&veloce=1&tel=${t9}`)).json();
+    if(ospiteCur!==c) return;                       // nel frattempo hai aperto un altro ospite
+    if(d.error) throw new Error(d.error);
+    const ms=(d.messaggi||[]).filter(m=>m.canale==="whatsapp");
+    if(!ms.length){ statoMsg("Nessun messaggio WhatsApp con questo numero.",""); return; }
+    let h='<div class="msg-sez">Conversazione WhatsApp</div>', g="";
+    for(const m of ms){
+      const giorno=String(m.ts||"").slice(0,10);
+      if(giorno&&giorno!==g){ g=giorno; h+=`<div class="msg-giorno">${new Date(giorno+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</div>`; }
+      const voce=m.voce?("🎤 "+(m.voce_it&&m.voce_lingua!=="it"?m.voce_it:m.voce)):"";
+      let t=voce||(m.dir==="in"&&m.testo_it?m.testo_it:(m.dir==="out"&&m.testo_it&&m.lingua!=="it"?m.testo_it:m.testo));
+      t=String(t||"").replace(/^\[immagine\]$/,"📷 Foto").replace(/^\[video\]$/,"🎬 Video").replace(/^\[vocale\]$/,"🎤 Vocale").replace(/^\[allegato\]$/,"📎 Allegato");
+      h+=`<div class="msg-riga wa ${m.dir==="out"?"out":"in"}">${m.dir==="out"?"<b>Tu:</b> ":""}${escA(t).replace(/\n/g,"<br>")} <span class="msg-ora">${String(m.ts||"").slice(11,16)}</span></div>`;
+    }
+    box.innerHTML=riepilogoHtml(rec)+h;
+    statoMsg("","");
+    box.lastElementChild&&box.lastElementChild.scrollIntoView({block:"end"});
+  }catch(e){ statoMsg("Non riesco a caricare la conversazione: "+e.message,"ko"); }
 }
 async function leggiWhatsapp(){
   const c=ospiteCur; if(!c) return;
@@ -1443,11 +1487,12 @@ function render(iso,bookings,isRicerca){
     // restano solo icona, il nome per esteso e' nel suggerimento (chiesto il 04/09/2026).
     const apri=(x)=>`apriMessaggi(${i},${b.booking_id},'${source}','${isoCard}',${JSON.stringify((nome+' '+cognome).trim()).replace(/"/g,'&quot;')},'${lng}',${JSON.stringify(telWa||"").replace(/"/g,'&quot;')},'${x}')`;
     const msgChip=msgAttivo?`<span class="msg-chip solo-icona${mHa?" set":""}" title="${mHa?("Messaggi su "+(/airbnb/i.test(source||"")?"Airbnb":"Booking")+": "+mRec.messaggi.length):"Messaggi dell'ospite su "+(/airbnb/i.test(source||"")?"Airbnb":"Booking")}" onclick="${apri('ota')}">💬</span>`:"";
-    const waChip=telOk?`<span class="wa-chip solo-icona${waHa?" set":""}" title="${waHa?("Messaggi WhatsApp: "+mRec.whatsapp.length):("Leggi la chat WhatsApp di "+telWa)}" onclick="${apri('wa')}">📱</span>`
-      :`<span class="wa-chip solo-icona" style="opacity:.4;cursor:default" title="Nessun numero di telefono su questa prenotazione">📱</span>`;
-    // ChatI1: conversazione WhatsApp tradotta di questo numero. Resta spenta finche' non risulta che esiste.
+    // Un solo pulsante WhatsApp (06/12/2026): apre riepilogo + conversazione completa in italiano, presa da InChat.
+    // Verde quando la conversazione esiste (lo segna segnaChatChip qui sotto).
     const chatT9=String(telWa||"").replace(/\D/g,"").slice(-9);
-    const chatChip=`<a class="wa-chip solo-icona chat-chip" data-t9="${chatT9.length===9?chatT9:""}" style="text-decoration:none;opacity:.35;pointer-events:none" title="Nessuna conversazione salvata per questo numero" href="chati1.html?tel=${chatT9}">🗂</a>`;
+    const waChip=telOk?`<span class="wa-chip wa-ico solo-icona" data-t9="${chatT9.length===9?chatT9:""}" title="Conversazione WhatsApp di ${telWa}" onclick="${apri('wa')}">${waLogo}</span>`
+      :`<span class="wa-chip wa-ico solo-icona" style="opacity:.4;cursor:default" title="Nessun numero di telefono su questa prenotazione">${waLogo}</span>`;
+    const chatChip="";
     msgOspite[i]=mRec;
     schedeGiorno.push({ i, bookingId:b.booking_id, source, iso:isoCard, tel:telWa, ota:msgAttivo, nome:(nome+' '+cognome).trim() });
     const restoBadge=restoDaPagare?`<span class="resto-alert" title="Oltre alla tassa risulta da pagare anche il resto della prenotazione: verifica su Amenitiz">❗️ resto da pagare</span>`:"";
@@ -2919,10 +2964,10 @@ async function scansionaWhatsapp(){
 let CHAT_T9 = null;
 function segnaChatChip(){
   if(!CHAT_T9) return;
-  document.querySelectorAll(".chat-chip").forEach(a=>{
-    const ok = a.dataset.t9 && CHAT_T9.has(a.dataset.t9);
-    a.style.opacity = ok ? "" : ".35"; a.style.pointerEvents = ok ? "" : "none";
-    a.title = ok ? "Apri la conversazione in ChatI1 (tradotta in italiano)" : "Nessuna conversazione salvata per questo numero";
+  document.querySelectorAll(".wa-chip[data-t9]").forEach(a=>{
+    const ok = !!a.dataset.t9 && CHAT_T9.has(a.dataset.t9);
+    a.classList.toggle("set", ok);
+    if(ok) a.title = "Conversazione WhatsApp (in italiano)";
   });
 }
 (async function(){
