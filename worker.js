@@ -5642,6 +5642,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         const reg = async (tipo, extra) => { const l = (await env.ARRIVI_KV.get("inchat_apri_log", "json").catch(() => null)) || []; l.push({ ts: Date.now(), tipo, ...extra }); await env.ARRIVI_KV.put("inchat_apri_log", JSON.stringify(l.slice(-8)), { expirationTtl: 86400 }).catch(() => {}); };
         if (url.searchParams.get("registro") === "1") return jsonRes({ registro: ((await env.ARRIVI_KV.get("inchat_apri_log", "json").catch(() => null)) || []).map(x => ({ ...x, quando: new Date(x.ts).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome" }) })) });
         if (dato) { await env.ARRIVI_KV.put("inchat_apri", JSON.stringify({ numero: dato, ts: Date.now() }), { expirationTtl: 120 }); await reg("lasciato dal comando", { lunghezza: dato.length }); return jsonRes({ ok: true }); }
+        if (url.searchParams.has("numero")) { await reg("comando arrivato ma con il testo VUOTO", {}); return jsonRes({ ok: false, errore: "testo vuoto" }); }       // il comando ha chiamato senza numero: non e' l'app che legge
         const p = await env.ARRIVI_KV.get("inchat_apri", "json").catch(() => null);
         if (p) await env.ARRIVI_KV.delete("inchat_apri").catch(() => {});
         await reg(p ? "ritrovato dall'app" : "app ha controllato: niente in attesa", {});
