@@ -2152,6 +2152,16 @@ function salutoPer(lingua, scritto) {
   const ora = +new Date().toLocaleString("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hour12: false }) % 24;
   return (SALUTI[lingua] || SALUTI.en)[ora >= 5 && ora < 17 ? 0 : 1];
 }
+// Lingua di partenza dal prefisso internazionale (solo paesi dove la lingua e' chiara: Svizzera, Belgio, India... no)
+const PREFISSI_LINGUA = { "1": "en", "7": "ru", "20": "ar", "27": "en", "30": "el", "31": "nl", "33": "fr", "34": "es", "36": "hu", "39": "it", "40": "ro", "43": "de", "44": "en", "45": "da", "46": "sv", "47": "no",
+  "48": "pl", "49": "de", "51": "es", "52": "es", "53": "es", "54": "es", "55": "pt", "56": "es", "57": "es", "58": "es", "61": "en", "62": "id", "63": "en", "64": "en", "65": "en", "66": "th", "81": "ja", "82": "ko",
+  "84": "vi", "86": "zh", "90": "tr", "351": "pt", "353": "en", "358": "fi", "359": "bg", "380": "uk", "385": "hr", "420": "cs", "421": "sk", "886": "zh", "966": "ar", "972": "he" };
+function linguaDaPrefisso(completo) {
+  const n = String(completo || "").replace(/\D/g, "").replace(/^00/, "");
+  if (n.length < 9 || /^999/.test(n)) return "";             // 999... = numero provvisorio di una chat senza numero
+  for (const k of [3, 2, 1]) if (PREFISSI_LINGUA[n.slice(0, k)]) return PREFISSI_LINGUA[n.slice(0, k)];
+  return "";
+}
 // il saluto non si ripete se il messaggio PRECEDENTE nostro (ultime 8 ore) si chiudeva gia' con un saluto, in qualsiasi lingua (06/12/2026)
 const SALUTO_FINALE = /(buona\s*(giornata|serata|notte|domenica)|buonanotte|buon\s*(pomeriggio|week\s?end|viaggio|proseguimento|fine settimana)|a presto|a dopo|a domani|arrivederci|have a (nice|great|good|lovely|safe|wonderful) (day|evening|afternoon|trip|weekend|stay|journey)|safe (trip|travels)|see you|que tenga un|buen (d[ií]a|viaje)|buena (tarde|noche)|hasta (luego|pronto|ma[ñn]ana)|bonne (journ[ée]e|soir[ée]e|nuit)|bon (voyage|week-?end)|[àa] bient[ôo]t|sch[öo]nen (tag|abend)|gute reise|sch[öo]nes wochenende|bis (bald|sp[äa]ter|morgen)|愉快|再见|一路平安)(\s+(anche\s+)?a\s+(te|voi|lei|tutti|loro))?[^\p{L}]{0,12}$/iu;
 async function salutoGiaDato(env, t9) {
@@ -5657,12 +5667,13 @@ async function searchOneAccount(env, account, q, maxResults) {
                              MAX(CASE WHEN rl = 1 AND parola THEN lingua END) lingua_ospite,
                              MAX(CASE WHEN rs = 1 AND parola AND length(testo) >= 12 THEN lingua END) lingua_sost FROM r GROUP BY k)
            SELECT u.k, u.tel, u.booking_id, u.ultimo, u.n, COALESCE(c.nome, '') nome, COALESCE(t.completo, '') tel_completo, u.da_tradurre,
-             COALESCE(NULLIF(lg.lingua, ''), u.lingua_sost, u.lingua_ospite, '') lingua, u.anteprima, u.ultima_dir
+             COALESCE(NULLIF(lg.lingua, ''), u.lingua_sost, '') lingua, u.lingua_ospite lingua_corta, u.anteprima, u.ultima_dir
            FROM u LEFT JOIN conversazioni c ON c.tel = u.tel LEFT JOIN contatti t ON t.tel = u.tel LEFT JOIN lingue lg ON lg.tel = u.tel
            WHERE (?1 = '' OR u.ultimo >= ?1) ORDER BY u.ultimo DESC LIMIT 200`).bind(da).all();
         const nl = await env.CHAT.prepare("SELECT tel,n FROM chat_nonletti WHERE n>0").all().catch(() => null);
         const daLeggere = new Map(((nl && nl.results) || []).map(x => [x.tel, x.n]));
-        for (const c of ((q && q.results) || [])) c.non_letti = (c.tel && daLeggere.get(c.tel)) || 0;
+        // lingua: 1) scelta a mano, 2) le parole vere dell'ospite, 3) il prefisso del numero (06/12/2026), 4) le sue parole brevi
+        for (const c of ((q && q.results) || [])) { c.non_letti = (c.tel && daLeggere.get(c.tel)) || 0; if (!c.lingua) c.lingua = linguaDaPrefisso(c.tel_completo) || c.lingua_corta || ""; delete c.lingua_corta; }
         const ft = await env.CHAT.prepare("SELECT tel,v FROM chat_foto").all().catch(() => null);
         const conFoto = new Map(((ft && ft.results) || []).map(x => [x.tel, x.v]));
         for (const c of ((q && q.results) || [])) { const v = c.tel && conFoto.get(c.tel); if (v) c.foto_v = v; }
