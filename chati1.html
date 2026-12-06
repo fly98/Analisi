@@ -485,7 +485,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "06/12 01:53";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "06/12 02:10";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -512,8 +512,8 @@ function chiave(){
   if(!k){ k=(prompt("Chiave d'accesso (la stessa di Arrivi):")||"").trim(); if(k){try{localStorage.setItem("arrivi_key",k);}catch(e){}} }
   return k;
 }
-async function api(q){
-  const r=await fetch(`${WORKER}/?${q}&k=${encodeURIComponent(chiave())}`);
+async function api(q,attesa){
+  const r=await fetch(`${WORKER}/?${q}&k=${encodeURIComponent(chiave())}`,attesa&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(attesa)}:undefined);
   if(r.status===401){ try{localStorage.removeItem("arrivi_key");localStorage.removeItem("chati1_elenco");}catch(e){} dbSvuota(); throw new Error("chiave non valida: riapri la pagina e riscrivila"); }
   const t=await r.text();
   try{return JSON.parse(t);}catch(e){throw new Error("risposta non valida dal server ("+r.status+"): "+t.replace(/<[^>]*>/g," ").trim().slice(0,90));}
@@ -1543,16 +1543,22 @@ async function chiudiAgg(s){
 
 // ---------- sempre aggiornata: il Mac manda i messaggi al server, qui si guarda se c'e' qualcosa di nuovo ----------
 let VERS=null, GUARDO=false;
+// «in ascolto»: il server risponde appena c'e' una novita' (o dopo 20 s), e si richiede subito
+let SUBITO=null;
 async function guarda(){
-  if(GUARDO||document.hidden)return; GUARDO=true;
+  if(GUARDO||document.hidden)return; GUARDO=true; let dopo=0;
   try{
-    const r=await api("action=chatVersione");
+    const lungo=VERS!==null, t0=Date.now();
+    const r=await api("action=chatVersione"+(lungo?"&attendi="+encodeURIComponent(VERS):""),lungo?30000:15000);
+    // se il server ha risposto subito senza novita' (non ascolta), non si insiste: si torna al giro ogni 3 secondi
+    dopo=lungo&&r&&r.v===VERS&&Date.now()-t0<1500?0:150;
     if(serveTutto()&&TUTTE_V!==VERS)caricaTutte();
     if(r&&r.v!==undefined&&r.v!==VERS){ const prima=VERS; VERS=r.v;
       if(prima!==null){ await Promise.all([caricaElenco(true), SEL?caricaMessaggi(SEL,1):null]); } }
     if(!document.querySelector(".agg.giro"))segnaAgg(r&&r.v!==undefined?"ok":"ko");      // mentre sta aggiornando non si tocca
   }catch(e){if(!document.querySelector(".agg.giro"))segnaAgg("ko");}
   GUARDO=false;
+  if(dopo&&!document.hidden){clearTimeout(SUBITO); SUBITO=setTimeout(guarda,dopo);}
 }
 // all'apertura e al ritorno sull'app
 let IN_RINFRESCO=false, GUASTO="";
