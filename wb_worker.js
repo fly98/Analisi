@@ -185,6 +185,13 @@ PRENOTARE: nel modulo di prenotazione si indica il numero totale di persone che 
 
 // Situazione dell'ospite dal gestionale (la manda il risponditore WhatsApp): chi arriva e chi parte fanno le stesse domande
 // (bagagli, chiavi, come entro) ma serve una risposta diversa. Dal sito non arriva: allora vale la regola della domanda.
+// Registro in italiano deciso dal risponditore WhatsApp guardando la conversazione: Lei di base, tu solo se ci si da' gia' del tu.
+// Dal sito non arriva: li' non cambia niente.
+function registroItaliano(r) {
+  if (r === "tu") return "\n\nREGISTRO: se rispondi in italiano dai del TU, perché in questa conversazione ci si dà già del tu. Mantienilo in tutta la risposta.";
+  if (r === "lei") return "\n\nREGISTRO: se rispondi in italiano dai SEMPRE del LEI (mai del tu), in tutta la risposta: «può», «lasci», «scriva», «trova», «ha». Nelle altre lingue usa la forma di cortesia dove esiste.";
+  return "";
+}
 function situazioneOspite(c) {
   const t = String(c || "").replace(/[\r\n]+/g, " ").slice(0, 400).trim();
   if (!t) return "";
@@ -248,7 +255,7 @@ async function handleChat(request, env, slug) {
       },
       body: JSON.stringify({
         ...(prova || { model: "claude-haiku-5-5", max_tokens: 1500, output_config: { effort: "low" } }),
-        system: systemPrompt(slug, lang) + situazioneOspite(body.contesto),
+        system: systemPrompt(slug, lang) + situazioneOspite(body.contesto) + registroItaliano(body.registro),
         messages: apiMessages
       })
     });
