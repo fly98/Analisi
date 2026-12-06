@@ -5584,8 +5584,10 @@ async function searchOneAccount(env, account, q, maxResults) {
         const da = g ? new Date(Date.now() - g * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }) : "";
         // l'elenco si ricalcola solo se qualcosa e' cambiato (o dopo 5 minuti): le altre volte e' una riga sola da leggere.
         // Il database gratuito ha un tetto giornaliero di righe lette, e app, widget e piu' dispositivi chiedono spesso.
-        const versione = ((await env.CHAT.prepare("SELECT v FROM chat_versione WHERE id=1").first().catch(() => null)) || {}).v || 0;
-        const pronto = await env.CHAT.prepare("SELECT v, quando, json FROM elenco_pronto WHERE g=?1").bind(g).first().catch(() => null);
+        // versione e copia pronta in una lettura sola
+        const vp = await env.CHAT.prepare("SELECT (SELECT v FROM chat_versione WHERE id=1) versione, p.v, p.quando, p.json FROM (SELECT 1) LEFT JOIN elenco_pronto p ON p.g=?1").bind(g).first().catch(() => null);
+        const versione = (vp && vp.versione) || 0;
+        const pronto = vp && vp.json ? vp : null;
         if (pronto && pronto.v === versione && Date.now() - pronto.quando < 300000) return new Response(pronto.json, { headers: { ...CORS, "Content-Type": "application/json" } });
         await env.CHAT.prepare("CREATE INDEX IF NOT EXISTS msg_ts ON messaggi(ts)").run().catch(() => {});
         // orari senza data finiti nel futuro (messaggi Booking/Airbnb): sono del giorno prima
