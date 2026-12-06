@@ -5633,6 +5633,16 @@ async function searchOneAccount(env, account, q, maxResults) {
         const ok = esiti.length && esiti.every(e => e.stato >= 200 && e.stato < 300);
         return jsonRes({ dispositivi: esiti.length, riusciti: esiti.filter(e => e.stato >= 200 && e.stato < 300).length, esito: ok ? "inviata" : "errore", errore: ok ? "" : (esiti.length ? "il server di Apple ha risposto " + esiti[0].stato + " " + esiti[0].dettaglio : "dispositivo non iscritto") }, ok ? 200 : 502);
       }
+      if (action === "numeroDaAprire") {
+        // Il comando rapido dell'iPhone lascia qui il testo con un numero («numero=...»); InChat, appena si apre, lo ritrova («leggi=1») e apre quella chat.
+        // Vale 3 minuti e si legge una volta sola. Serve perche' l'indirizzo webapp:// apre l'app ma non le passa il numero (06/12/2026).
+        if (!env.ARRIVI_KV) return jsonRes({ error: "archivio non disponibile" }, 503);
+        const dato = (url.searchParams.get("numero") || "").slice(0, 300);
+        if (dato) { await env.ARRIVI_KV.put("inchat_apri", JSON.stringify({ numero: dato, ts: Date.now() }), { expirationTtl: 120 }); return jsonRes({ ok: true }); }
+        const p = await env.ARRIVI_KV.get("inchat_apri", "json").catch(() => null);
+        if (p) await env.ARRIVI_KV.delete("inchat_apri").catch(() => {});
+        return jsonRes(p && Date.now() - p.ts < 180000 ? { numero: p.numero } : {});
+      }
       if (action === "chatVersione") {
         // una riga sola: l'app la chiede ogni pochi secondi e ricarica solo se e' cambiata
         const leggiV = async () => ((env.CHAT ? await env.CHAT.prepare("SELECT v FROM chat_versione WHERE id=1").first().catch(() => null) : null) || {}).v || 0;
