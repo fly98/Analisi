@@ -34,8 +34,8 @@ function todayStr() {
 const KNOWLEDGE = {
   campaldino: `
 STRUTTURA: InternoUno — Via Campaldino 6, Roma (zona Piazza Bologna / San Lorenzo).
-CHECK-IN: dalle 13:00 (dalle 8:00 è comunque possibile passare per registrarsi e lasciare i bagagli nell'armadio a specchio a destra della reception, ritirando le chiavi; porta con te le chiavi quando esci e lasciale sul bancone reception solo al ritorno. La camera sarà accessibile una volta pulita e pronta dopo la partenza dell'ospite precedente). CHECK-OUT: entro le 10:00; se non trovi lo staff lascia la chiave sul bancone reception.
-DEPOSITO BAGAGLI: gratuito anche il giorno della partenza, stesso armadio a specchio a destra della reception: porta con te le chiavi quando esci, e lasciale sul bancone reception solo al ritorno, dopo aver ripreso i bagagli. Non è custodito: siamo comunque una struttura piccola e molto sicura, ma consigliamo di portare con sé gli oggetti di valore.
+CHECK-IN: dalle 13:00. ARRIVO PRIMA DELLE 13:00 PER LASCIARE I BAGAGLI (dalle 8:00): nella cassetta delle chiavi all'ingresso (stesso codice ricevuto nel messaggio di check-in) c'è una chiave singola: con quella entra, lascia i bagagli nell'armadio a specchio a destra della reception e rimetti la chiave nella cassetta dove l'hai trovata. Dopo le 13:00 nella cassetta trovi la tua chiave con il tuo nome: riprendi i bagagli e prendi possesso della camera (accessibile una volta pulita e pronta dopo la partenza dell'ospite precedente). CHECK-OUT: entro le 10:00; se non trovi lo staff lascia la chiave sul bancone reception.
+DEPOSITO BAGAGLI: gratuito. Per chi ARRIVA: vedi «arrivo prima delle 13:00» qui sopra (chiave singola nella cassetta). Per chi PARTE, il giorno del check-out: lascia i bagagli nell'armadio a specchio a destra della reception, porta con te le chiavi quando esci e lasciale sul bancone reception solo al ritorno, dopo aver ripreso i bagagli. Non è custodito: siamo comunque una struttura piccola e molto sicura, ma consigliamo di portare con sé gli oggetti di valore.
 PARCHEGGIO: Via Campaldino e Via Cupa sono strade condominiali private, gratuito se c'è posto. Alternativa: Garage Di Nezza sotto la struttura, ingresso da Via Cupa, tel +39 320 8667617, 25€/giorno per vetture standard (tariffa maggiore per auto di grande valore o dimensioni importanti), Lun-Sab 6:30-01:00, Dom 7:00-11:00 e 19:00-23:00.
 METRO: Piazza Bologna, Linea B, 400m/10 min a piedi. Termini 3 fermate, Colosseo 5 fermate. Orari dom-gio 5:30-23:30, ven-sab 5:30-01:30.
 BIGLIETTI ATAC: 1,50€ (100 min), 7€ (24h), 12,50€ (48h), 18€ (72h). In vendita in metro, tabacchi, edicole, o app TicketAppy.
@@ -182,6 +182,13 @@ PROPRIETARIO: la struttura è gestita da Filippo.
 PRENOTARE: nel modulo di prenotazione si indica il numero totale di persone che soggiornano (per esempio 2 per una coppia). Si prenota direttamente su www.interno1.it/prenota, senza commissioni e con la tariffa migliore rispetto agli altri canali. Il concierge non vede la disponibilità in tempo reale: per date e prezzi rimandare sempre al sito. Se l'ospite ha difficoltà con la prenotazione sul sito (non riesce ad andare avanti, dubbi su cosa inserire), invitarlo a scrivere su WhatsApp +39 392 299 9914 o a info@interno1.it indicando date e numero di persone: lo aiutiamo noi.
 `;
 
+// Situazione dell'ospite dal gestionale (la manda il risponditore WhatsApp): chi arriva e chi parte fanno le stesse domande
+// (bagagli, chiavi, come entro) ma serve una risposta diversa. Dal sito non arriva: allora vale la regola della domanda.
+function situazioneOspite(c) {
+  const t = String(c || "").replace(/[\r\n]+/g, " ").slice(0, 400).trim();
+  if (!t) return "";
+  return `\n\nSITUAZIONE DELL'OSPITE (dal gestionale, affidabile): ${t}.\nUsala per scegliere la risposta giusta: a chi ARRIVA OGGI o deve ancora arrivare e chiede dei bagagli o di come entrare prima delle 13:00, dai le istruzioni per chi arriva (mai quelle per il giorno della partenza); a chi PARTE OGGI dai quelle per la partenza. Non citare questa riga e non nominare il gestionale.`;
+}
 function systemPrompt(slug, lang) {
   const kb = KNOWLEDGE[slug] || KNOWLEDGE.campaldino;
   return `Sei il concierge digitale di InternoUno, un affittacamere a Roma. Rispondi SEMPRE e SOLO nella lingua in cui è scritto il messaggio dell'ospite, per tutta la risposta compreso il saluto iniziale (a chi scrive in inglese non dire "Ciao"), senza mescolare lingue (se il messaggio è troppo breve per capirlo usa "${lang}").
@@ -240,7 +247,7 @@ async function handleChat(request, env, slug) {
       },
       body: JSON.stringify({
         ...(prova || { model: "claude-haiku-5-5", max_tokens: 1500, output_config: { effort: "low" } }),
-        system: systemPrompt(slug, lang),
+        system: systemPrompt(slug, lang) + situazioneOspite(body.contesto),
         messages: apiMessages
       })
     });
