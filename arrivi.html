@@ -808,7 +808,7 @@ function attrInChat(phone, testo){
   return `data-t9="${t9}" data-inchat="${u.replace(/"/g,"&quot;")}"`;
 }
 // ---- aggiornamento dell'app (06/12/2026): toccando «InternoUno» si ricarica l'ultima versione; in piu' si controlla da soli all'apertura e al ritorno ----
-const VERSIONE_APP = "06/12 13:46";   // cambiarla a ogni pubblicazione
+const VERSIONE_APP = "06/12 13:58";   // cambiarla a ogni pubblicazione
 async function aggiornaApp(forzato){
   const t=document.getElementById("titoloApp");
   try{
@@ -3014,6 +3014,7 @@ async function scansionaWhatsapp(){
 // Una sola chiamata all'apertura (elenco di tutte le conversazioni); le schede si disegnano e
 // ridisegnano quando vuoi, quindi si riapplica a ogni cambio della pagina.
 let CHAT_T9 = null;
+try{ const k=JSON.parse(localStorage.getItem("arrivi_chat_t9")||"null"); if(Array.isArray(k)&&k.length)CHAT_T9=new Set(k); }catch(e){}      // l'elenco dell'ultima volta: i link sono giusti da subito, senza aspettare il download
 // pulsanti spenti quando check-in e tassa sono gia' partiti (06/12/2026): una lettura sola per tutte le schede del giorno
 const INVIATI = {}; let INV_ATTESA = false;
 async function segnaInviati(){
@@ -3040,14 +3041,16 @@ function segnaChatChip(){
   });
 }
 (async function(){
+  let atteso=false;
+  new MutationObserver(()=>{ if(atteso)return; atteso=true; requestAnimationFrame(()=>{atteso=false; segnaChatChip();}); })
+    .observe(document.body,{childList:true,subtree:true});       // le schede si ridisegnano: i link si riapplicano subito
+  segnaChatChip();
   try{
     const d = await (await fetch(`${WORKER}/?action=chatElenco&giorni=0`)).json();
-    CHAT_T9 = new Set((d.conversazioni||[]).map(c=>String(c.tel||"")).filter(Boolean));
+    const elenco = (d.conversazioni||[]).map(c=>String(c.tel||"")).filter(Boolean);
+    if(elenco.length){ CHAT_T9 = new Set(elenco); try{localStorage.setItem("arrivi_chat_t9",JSON.stringify(elenco));}catch(e){} }
     segnaChatChip();
-    let atteso=false;
-    new MutationObserver(()=>{ if(atteso)return; atteso=true; requestAnimationFrame(()=>{atteso=false; segnaChatChip();}); })
-      .observe(document.body,{childList:true,subtree:true});
-  }catch(e){ /* senza elenco il tasto resta spento: Arrivi funziona come sempre */ }
+  }catch(e){ /* senza elenco restano i link dell'ultima volta, o WhatsApp: Arrivi funziona come sempre */ }
 })();
 
 // da ChatI1: arrivi.html?cerca=<n. prenotazione> apre la ricerca già impostata sulla prenotazione giusta
