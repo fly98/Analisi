@@ -1487,11 +1487,25 @@ async function linkPagAMano(env, t9, sconosciuti, mail) {          // vero se se
   } else if (!dopo.length && senzaNiente && link.length === 1) link[0].m.pagamento = { stato: "attesa", importo: null, tipo: "altro", il: "" };
   return vecchio;
 }
+// Indici per numero e prenotazione: senza, ogni chat aperta e ogni messaggio arrivato scorrevano l'archivio intero (06/12)
+let INDICI_OK = false;
+async function chatIndici(env) {
+  if (INDICI_OK || !env.CHAT) return;
+  await env.CHAT.batch([
+    env.CHAT.prepare("CREATE INDEX IF NOT EXISTS msg_tel ON messaggi(tel, ts)"),
+    env.CHAT.prepare("CREATE INDEX IF NOT EXISTS msg_bid ON messaggi(booking_id)")
+  ]).then(() => { INDICI_OK = true; }).catch(e => console.log("indici:", e && e.message));
+}
+let LINKPAG_OK = false;
 async function linkPagStato(env, ctx, messaggi, t9) {
   const conLink = messaggi.map(m => ({ m, link: m.dir === "out" ? (String(m.testo || "").match(LINK_PAG) || [])[0] : "" })).filter(x => x.link);
   if (!conLink.length || !env.ARRIVI_KV) return;
-  await linkPagTabella(env);
-  const leggi = async link => env.CHAT.prepare("SELECT * FROM link_pag WHERE link=?1").bind(link).first().catch(() => null);
+  if (!LINKPAG_OK) { await linkPagTabella(env); LINKPAG_OK = true; }
+  // tutti i link della chat in una lettura sola
+  const tutti = [...new Set(conLink.map(x => x.link))].slice(0, 90);
+  const righe = await env.CHAT.prepare(`SELECT * FROM link_pag WHERE link IN (${tutti.map((_, i) => "?" + (i + 1)).join(",")})`).bind(...tutti).all().catch(() => null);
+  const perLink = new Map(((righe && righe.results) || []).map(r => [r.link, r]));
+  const leggi = async link => perLink.get(link) || null;
   let mail = null, daGuardare = false, sconosciuto = false; const senzaNome = [];
   for (const x of conLink) {
     const r = await leggi(x.link);
@@ -5275,32 +5289,32 @@ async function searchOneAccount(env, account, q, maxResults) {
         if (/^\d{4}-\d{2}-\d{2}$/.test(da)) { par.push(da); sql += ` AND ts>=?${par.length}`; }
         if (/^\d{4}-\d{2}-\d{2}$/.test(a)) { par.push(a + " 23:59"); sql += ` AND ts<=?${par.length}`; }
         sql += " ORDER BY ts, id LIMIT 1000";
-        const q = await env.CHAT.prepare(sql).bind(...par).all();
-        const da_tradurre = await env.CHAT.prepare(
-          "SELECT COUNT(*) n FROM messaggi WHERE lingua IS NULL AND ((?1<>'' AND tel=?1) OR (?2<>'' AND booking_id=?2))"
-        ).bind(t9, bid).first();
-        const cv = t9 ? await env.CHAT.prepare("SELECT nome FROM conversazioni WHERE tel=?1").bind(t9).first().catch(() => null) : null;
-        const cc = t9 ? await env.CHAT.prepare("SELECT completo FROM contatti WHERE tel=?1").bind(t9).first().catch(() => null) : null;
-        const md = await env.CHAT.prepare("SELECT m.id, x.tipo, x.nome FROM messaggi m JOIN chat_media x ON x.h=m.h WHERE ((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))")
-          .bind(t9, bid).all().catch(() => null);
+        await chatIndici(env);
+        const DOVE = "((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))";
+        const letture = [
+          env.CHAT.prepare(sql).bind(...par),
+          env.CHAT.prepare("SELECT COUNT(*) n FROM messaggi WHERE lingua IS NULL AND ((?1<>'' AND tel=?1) OR (?2<>'' AND booking_id=?2))").bind(t9, bid),
+          env.CHAT.prepare("SELECT (SELECT nome FROM conversazioni WHERE tel=?1) nome, (SELECT completo FROM contatti WHERE tel=?1) completo").bind(t9),
+          env.CHAT.prepare(`SELECT m.id, x.tipo, x.nome FROM messaggi m JOIN chat_media x ON x.h=m.h WHERE ${DOVE}`).bind(t9, bid),
+          env.CHAT.prepare(`SELECT m.id, s.stato, s.letto_il FROM messaggi m JOIN chat_spunte s ON s.h=m.h WHERE ${DOVE}`).bind(t9, bid),
+          env.CHAT.prepare(`SELECT m.id, f.testo FROM messaggi m JOIN chat_formato f ON f.h=m.h WHERE ${DOVE}`).bind(t9, bid),
+          env.CHAT.prepare(`SELECT m.id, r.mie, r.cita FROM messaggi m JOIN chat_rif r ON r.h=m.h WHERE ${DOVE}`).bind(t9, bid),
+          env.CHAT.prepare(`SELECT m.id, v.testo, v.lingua, v.testo_it FROM messaggi m JOIN chat_vocali v ON v.h=m.h WHERE ${DOVE}`).bind(t9, bid)
+        ];
+        // un viaggio solo; se una tabella secondaria mancasse, si ripiega sulle letture una per una
+        const ris = await env.CHAT.batch(letture).catch(async () => Promise.all(letture.map(x => x.all().catch(() => null))));
+        const [q, dt, cvc, md, sp, fm, rf, vc] = ris;
+        const da_tradurre = dt && dt.results && dt.results[0], cv = cvc && cvc.results && cvc.results[0], cc = cv;
         const perId = new Map(((md && md.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = perId.get(m.id); if (x) { m.media = x.tipo; m.media_nome = x.nome; } }
-        const sp = await env.CHAT.prepare("SELECT m.id, s.stato, s.letto_il FROM messaggi m JOIN chat_spunte s ON s.h=m.h WHERE ((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))")
-          .bind(t9, bid).all().catch(() => null);
         const spId = new Map(((sp && sp.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = spId.get(m.id); if (x) { m.spunta = x.stato; m.letto_il = x.letto_il || ""; } }
         // WhatsApp segna la lettura solo sugli ultimi: se un nostro messaggio e' stato letto, lo sono anche tutti i precedenti
         { let letto = false; for (const m of [...((q && q.results) || [])].reverse()) { if (m.dir !== "out" || m.canale !== "whatsapp") continue; if (m.spunta === "letto") letto = true; else if (letto && m.spunta !== "errore") { m.spunta = "letto"; m.letto_il = ""; } } }
-        const fm = await env.CHAT.prepare("SELECT m.id, f.testo FROM messaggi m JOIN chat_formato f ON f.h=m.h WHERE ((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))")
-          .bind(t9, bid).all().catch(() => null);
         const fmId = new Map(((fm && fm.results) || []).map(x => [x.id, x.testo]));
         for (const m of ((q && q.results) || [])) { const x = fmId.get(m.id); if (x) m.formato = x; }
-        const rf = await env.CHAT.prepare("SELECT m.id, r.mie, r.cita FROM messaggi m JOIN chat_rif r ON r.h=m.h WHERE ((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))")
-          .bind(t9, bid).all().catch(() => null);
         const rfId = new Map(((rf && rf.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = rfId.get(m.id); if (x) { m.az = 1; m.mie = x.mie || ""; if (m.risposta) m.cita = x.cita || ""; } }
-        const vc = await env.CHAT.prepare("SELECT m.id, v.testo, v.lingua, v.testo_it FROM messaggi m JOIN chat_vocali v ON v.h=m.h WHERE ((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))")
-          .bind(t9, bid).all().catch(() => null);
         const vcId = new Map(((vc && vc.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = vcId.get(m.id); if (x) { m.voce = x.testo; m.voce_lingua = x.lingua || ""; m.voce_it = x.testo_it || ""; } }
         await linkPagStato(env, ctx, (q && q.results) || [], t9).catch(e => console.log("link pagamento:", e && e.message));
@@ -5371,6 +5385,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         return jsonRes({ esito: "inviata", battito: await guardiaLeggi(env, "battito"), allarme: await guardiaLeggi(env, "allarme") });
       }
       if (action === "chatPush") {
+        await chatIndici(env);
         // Il Mac (beeper-sync.js) manda i messaggi appena arrivano: si salvano e si traducono in sottofondo.
         if (!pushMac) return jsonRes({ error: "riservata al Mac" }, 403);
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
