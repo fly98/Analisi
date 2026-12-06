@@ -485,7 +485,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "06/12 02:10";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "06/12 13:01";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -1403,19 +1403,20 @@ function anteprima(c,d,testo){
   return new Promise(ok=>{CHIUDI_ANT=v=>{CHIUDI_ANT=null; box.classList.remove("on"); box.innerHTML=""; ok(v);}; box.onclick=e=>{const b=e.target.closest("button[data-v]"); if(b&&CHIUDI_ANT)CHIUDI_ANT(b.dataset.v);};});
 }
 function azzeraBozza(){const t=document.getElementById("bozza");t.value="";t.style.height="auto";}
-let OCCUPATO=false;
+let OCCUPATO=false, PRONTO=null;      // PRONTO: testo preparato da Arrivi, gia' nella lingua giusta: non si riscrive
 // tasto «Invia»: traduce nella lingua della chat e manda da WhatsApp sul Mac, in un colpo solo
 async function inviaDiretto(){
   const c=SEL; if(!c||!c.tel||OCCUPATO)return;
   const testo=document.getElementById("bozza").value.trim(); if(!testo)return;
   OCCUPATO=true; const b=document.getElementById("bTrad"); b.disabled=true; b.textContent="…";
   try{
-    stato("stato","Sistemo il testo…","lavoro");
-    let d0=await prepara(c,testo);
+    const pronto=!!(PRONTO&&PRONTO.k===chiaveConv(c)&&PRONTO.testo===testo);
+    if(!pronto)stato("stato","Sistemo il testo…","lavoro");
+    let d0=pronto?{traduzione:testo,italiano:testo,senza_saluto:testo}:await prepara(c,testo);
     let tr=d0.traduzione, ita=d0.italiano||testo;
     // se non e' cambiato niente (gia' a posto) parte subito; altrimenti prima lo vedi
     const uguale=x=>String(x).replace(/\s+/g," ").trim();
-    if(c.lingua!=="it"||uguale(d0.senza_saluto||tr)!==uguale(testo)){      // se l'unica aggiunta e' il saluto, parte subito
+    if(!pronto&&(c.lingua!=="it"||uguale(d0.senza_saluto||tr)!==uguale(testo))){      // se l'unica aggiunta e' il saluto, parte subito
       stato("stato","");
       const scelta=await anteprima(c,d0,testo);
       if(scelta==="x")azzeraBozza();      // la X butta via il messaggio; «Modifica» lo lascia nel campo
@@ -1432,7 +1433,7 @@ async function inviaDiretto(){
     }catch(e){ togliPendente(c,pend); const t=document.getElementById("bozza"); if(!t.value){t.value=testoScritto;} throw e; }
     pend.m.spunta=d.esito==="messaggio_inviato"?"inviato":"invio";
     if(SEL&&chiaveConv(SEL)===chiaveConv(c)){const k=chiaveConv(c),ms=conPendenti(k,(MEM[k]||[]).filter(m=>m.id>0)); FIRMA[k]=firmaDi(ms); disegnaMessaggi(ms,true);}
-    annullaRisposta();
+    annullaRisposta(); PRONTO=null;
     stato("stato",d.esito==="messaggio_inviato"?"":"Inviato (non ancora confermato)","");
     setTimeout(()=>caricaMessaggi(c,1),1500); setTimeout(()=>caricaMessaggi(c,1),4000);
   }catch(e){stato("stato",e.message,"ko");}
@@ -1611,7 +1612,10 @@ controllaVersione();
       document.getElementById("selGiorni").value="0"; await caricaElenco();
       c=CONV.find(x=>t9(x.tel)===t9(t));
     }
-    if(c)apri(chiaveConv(c)); else stato("statoLista","Nessuna conversazione salvata per questo numero.","ko");
+    if(c){ await apri(chiaveConv(c));
+      // da Arrivi: il messaggio di check-in o della tassa arriva gia' scritto nel campo; partira' cosi' com'e'
+      const tx=P.get("testo"); if(tx){ const ta=document.getElementById("bozza"); ta.value=tx; PRONTO={k:chiaveConv(c),testo:tx.trim()}; ta.dispatchEvent(new Event("input",{bubbles:true})); ta.focus(); } }
+    else stato("statoLista","Nessuna conversazione salvata per questo numero.","ko");
   }
   // con le due colonne si parte dalla prima conversazione dell'elenco
   else if(!SEL&&!matchMedia("(max-width:760px)").matches){const c=visibili()[0]; if(c)apri(chiaveConv(c),true);}
