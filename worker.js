@@ -5636,7 +5636,8 @@ async function searchOneAccount(env, account, q, maxResults) {
                              -- la bandierina conta solo le PAROLE dell'ospite: non gli avvisi di WhatsApp (chiamate, messaggi che scompaiono), che sono in inglese, ne' i segnaposto
                              (dir = 'in' AND lingua IS NOT NULL AND testo NOT LIKE '[%]' AND testo NOT LIKE 'Incoming %call%' AND testo NOT LIKE 'Missed %call%'
                               AND testo NOT LIKE 'New messages%disappear%' AND testo NOT LIKE 'Disappearing messages%' AND testo NOT LIKE 'Messages are no longer%'
-                              AND testo NOT LIKE 'Automatically enabled disappearing%') parola FROM s),
+                              AND testo NOT LIKE 'Automatically enabled disappearing%'
+                              AND testo NOT LIKE 'I''d like to request %') parola FROM s),      -- frase standard che Booking scrive da solo in inglese, qualunque lingua parli l'ospite
                 r AS (SELECT x.*, ROW_NUMBER() OVER (PARTITION BY k ORDER BY ts DESC, id DESC) rn,
                              ROW_NUMBER() OVER (PARTITION BY k, parola ORDER BY ts DESC, id DESC) rl,
                              ROW_NUMBER() OVER (PARTITION BY k, (parola AND length(testo) >= 12) ORDER BY ts DESC, id DESC) rs FROM x),
