@@ -801,14 +801,14 @@ const FRASE_WA={
 
 // ====== RENDER ======
 // link che preferisce InChat: si decide quando si sa quali conversazioni esistono (segnaChatChip)
-function attrInChat(phone, testo){
+function attrInChat(phone, testo, nome){
   const d=String(phone||"").replace(/\D/g,"").replace(/^00/,""), t9=d.slice(-9);
   if(t9.length!==9) return "";
-  const u="chati1.html?tel="+d+(testo?"&testo="+encodeURIComponent(testo):"");
+  const u="chati1.html?tel="+d+(testo?"&testo="+encodeURIComponent(testo):"")+(nome?"&nome="+encodeURIComponent(nome):"");
   return `data-t9="${t9}" data-inchat="${u.replace(/"/g,"&quot;")}"`;
 }
 // ---- aggiornamento dell'app (06/12/2026): toccando «InternoUno» si ricarica l'ultima versione; in piu' si controlla da soli all'apertura e al ritorno ----
-const VERSIONE_APP = "06/12 13:58";   // cambiarla a ogni pubblicazione
+const VERSIONE_APP = "06/12 14:13";   // cambiarla a ogni pubblicazione
 async function aggiornaApp(forzato){
   const t=document.getElementById("titoloApp");
   try{
@@ -888,7 +888,7 @@ function disegnaTassa(){
   let langBtns='<div class="lang-row">';
   LINGUE_SEL.forEach(([code,label])=>{ langBtns+=`<button class="lang-btn${code===lng?' active':''}" onclick="cambiaLinguaTassa('${code}')">${label}</button>`; });
   langBtns+='</div>';
-  const wa=d.phone?`<a class="wa-btn" href="whatsapp://send?phone=${d.phone.replace(/\s/g,"").replace("+","")}&text=${encodeURIComponent(testo)}" ${attrInChat(d.phone,testo)} onclick="setTimeout(chiudiTassa,300)">${waLogo}</a>`:"";
+  const wa=d.phone?`<a class="wa-btn" href="whatsapp://send?phone=${d.phone.replace(/\s/g,"").replace("+","")}&text=${encodeURIComponent(testo)}" ${attrInChat(d.phone,testo,d.nome)} onclick="setTimeout(chiudiTassa,300)">${waLogo}</a>`:"";
   const haEmail=d.email && d.email.indexOf("@")>0;
   const subj=encodeURIComponent((intero?SUBJ_CAMERA:SUBJ_TASSA)[lng]||(intero?SUBJ_CAMERA:SUBJ_TASSA).en);
   const mail=haEmail?`<a class="m-email" href="mailto:${d.email}?subject=${subj}&body=${encodeURIComponent(testo)}">✉️ Email</a>`:`<button class="m-email disabled" disabled>✉️ No email</button>`;
@@ -1473,7 +1473,7 @@ function render(iso,bookings,isRicerca){
       const lbl=info?info.let:(LORENZO[rn]||rn);
       const col=info?info.col:"#5c6b52";
       const waNum=numeroValido(phone)?phone.replace(/[\s-]/g,"").replace("+",""):"";
-      const link=waNum?`href="whatsapp://send?phone=${waNum}" ${attrInChat(waNum,"")}`:"";
+      const link=waNum?`href="whatsapp://send?phone=${waNum}" ${attrInChat(waNum,"",(nome+" "+cognome).trim())}`:"";
       const tag=waNum?"a":"div";
       const bgStyle=isL?"":"background:"+col;
       return `<${tag} class="room-badge${isL?" lm":""}" style="min-width:36px;height:36px;font-size:16px;${bgStyle};text-decoration:none" ${link}>${lbl}</${tag}>`;
@@ -1551,7 +1551,7 @@ function render(iso,bookings,isRicerca){
     const waLink=numeroValido(phone)?`whatsapp://send?phone=${phone.replace(/\s/g,"").replace("+","")}&text=${encodeURIComponent(testo)}`:"";
     if(numeroValido(phone)){
       action=`<div class="actions" ${datiInvio}>
-          <a class="wa-btn" title="WhatsApp" href="${waLink}" ${attrInChat(phone,testo)}>${waLogo}</a>
+          <a class="wa-btn" title="WhatsApp" href="${waLink}" ${attrInChat(phone,testo,(nome+" "+cognome).trim())}>${waLogo}</a>
           <button class="msg-open-btn" title="Messaggio" onclick="apriMsg(${i})">✉️</button>
           ${btnTassa}
         </div>`;
@@ -1583,7 +1583,7 @@ function render(iso,bookings,isRicerca){
       const avvisoAz=`<div class="copy-note">🏢 Prenotazione aziendale (${nomeDisplay}) — messaggio inviato senza nome</div>`;
       if(numeroValido(phone)){
         action=avvisoAz+`<div class="actions" ${datiInvio}>
-          <a class="wa-btn" title="WhatsApp" href="${waLink}" ${attrInChat(phone,testo)}>${waLogo}</a>
+          <a class="wa-btn" title="WhatsApp" href="${waLink}" ${attrInChat(phone,testo,(nome+" "+cognome).trim())}>${waLogo}</a>
           <button class="msg-open-btn" title="Messaggio" onclick="apriMsg(${i})">✉️</button>
           ${btnTassa}
         </div>`;
@@ -1598,7 +1598,7 @@ function render(iso,bookings,isRicerca){
       const avvisoMismatch=`<div class="copy-note">⚠️ Prenotante (${bookerNome}) ≠ ospite (${guestNome}) — verifica nome e tel. su Amenitiz</div>`;
       if(numeroValido(phone)){
         action=avvisoMismatch+`<div class="actions" ${datiInvio}>
-          <a class="wa-btn" title="WhatsApp" href="${waLink}" ${attrInChat(phone,testo)}>${waLogo}</a>
+          <a class="wa-btn" title="WhatsApp" href="${waLink}" ${attrInChat(phone,testo,(nome+" "+cognome).trim())}>${waLogo}</a>
           <button class="msg-open-btn" title="Messaggio" onclick="apriMsg(${i})">✉️</button>
           ${btnTassa}
         </div>`;
@@ -1700,7 +1700,7 @@ function disegnaMsg(){
     ${langBtns}
     <div class="msg-box" style="margin:12px 0 14px"><button class="copy-btn" id="msgCopyBtn">Copia</button>${testoEsc}</div>
     <div class="modal-actions">
-      ${m.phone?`<a class="wa-btn" href="${waLink}" ${attrInChat(m.phone,testo)}>${waLogo}</a>`:""}
+      ${m.phone?`<a class="wa-btn" href="${waLink}" ${attrInChat(m.phone,testo,m.nome)}>${waLogo}</a>`:""}
       ${haEmail?`<a class="m-email" href="${mailto}">✉️ Email</a>`:`<button class="m-email disabled" disabled>✉️ No email</button>`}
       <button class="m-cancel" onclick="chiudiMsg()">Chiudi</button>
     </div>`;
@@ -3030,9 +3030,10 @@ async function segnaInviati(){
   }
 }
 function segnaChatChip(){
+  document.querySelectorAll("a[data-inchat]").forEach(a=>{ if(a.getAttribute("href")!==a.dataset.inchat){ a.setAttribute("href", a.dataset.inchat); a.title="Apri in InChat"; } });      // sempre InChat, anche per un numero senza chat
   if(!CHAT_T9) return;
   // pulsanti WhatsApp e lettera della camera: se la conversazione c'e' in InChat si apre InChat, col testo gia' nel campo (06/12/2026)
-  document.querySelectorAll("a[data-inchat]").forEach(a=>{ if(a.dataset.t9 && CHAT_T9.has(a.dataset.t9) && a.getAttribute("href")!==a.dataset.inchat){ a.setAttribute("href", a.dataset.inchat); a.title="Apri in InChat"; } });
+  document.querySelectorAll("a[data-inchat]").forEach(a=>{ if(a.getAttribute("href")!==a.dataset.inchat){ a.setAttribute("href", a.dataset.inchat); a.title="Apri in InChat"; } });
   segnaInviati();
   document.querySelectorAll(".wa-chip[data-t9]").forEach(a=>{
     const ok = !!a.dataset.t9 && CHAT_T9.has(a.dataset.t9);
