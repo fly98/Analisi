@@ -4767,7 +4767,8 @@ async function searchOneAccount(env, account, q, maxResults) {
           const st = (b.status || "").toLowerCase();
           if (st === "cancelled" || st === "canceled") continue;
           const ci = String(b.checkin || "").slice(0, 10), co = String(b.checkout || "").slice(0, 10);
-          if (co === day || (ci < day && co > day)) { b._tipoGiorno = co === day ? "partenza" : "permanenza"; rilevanti.push(b); }
+          // anche chi arriva oggi e resta oltre: la tassa si puo' gia' sollecitare (06/12/2026)
+          if (co === day || (ci <= day && co > day)) { b._tipoGiorno = co === day ? "partenza" : "permanenza"; rilevanti.push(b); }
           for (const rm of (b.rooms || [])) {
             const nome = rm.individual_room_name || "";
             if (!nome) continue;
