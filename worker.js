@@ -5632,15 +5632,21 @@ async function searchOneAccount(env, account, q, maxResults) {
           `WITH s AS (SELECT * FROM messaggi WHERE ?1 = ''
                       UNION ALL SELECT * FROM messaggi WHERE ?1 <> '' AND tel IN (SELECT tel FROM messaggi WHERE ts >= ?1 AND tel <> '')
                       UNION ALL SELECT * FROM messaggi WHERE ?1 <> '' AND tel = '' AND booking_id IN (SELECT booking_id FROM messaggi WHERE ts >= ?1 AND tel = '')),
-                x AS (SELECT COALESCE(NULLIF(tel,''), 'b' || booking_id) k, tel, booking_id, ts, id, dir, lingua, testo, testo_it FROM s),
+                x AS (SELECT COALESCE(NULLIF(tel,''), 'b' || booking_id) k, tel, booking_id, ts, id, dir, lingua, testo, testo_it,
+                             -- la bandierina conta solo le PAROLE dell'ospite: non gli avvisi di WhatsApp (chiamate, messaggi che scompaiono), che sono in inglese, ne' i segnaposto
+                             (dir = 'in' AND lingua IS NOT NULL AND testo NOT LIKE '[%]' AND testo NOT LIKE 'Incoming %call%' AND testo NOT LIKE 'Missed %call%'
+                              AND testo NOT LIKE 'New messages%disappear%' AND testo NOT LIKE 'Disappearing messages%' AND testo NOT LIKE 'Messages are no longer%'
+                              AND testo NOT LIKE 'Automatically enabled disappearing%') parola FROM s),
                 r AS (SELECT x.*, ROW_NUMBER() OVER (PARTITION BY k ORDER BY ts DESC, id DESC) rn,
-                             ROW_NUMBER() OVER (PARTITION BY k, (dir = 'in' AND lingua IS NOT NULL) ORDER BY ts DESC, id DESC) rl FROM x),
+                             ROW_NUMBER() OVER (PARTITION BY k, parola ORDER BY ts DESC, id DESC) rl,
+                             ROW_NUMBER() OVER (PARTITION BY k, (parola AND length(testo) >= 12) ORDER BY ts DESC, id DESC) rs FROM x),
                 u AS (SELECT k, MAX(tel) tel, MAX(booking_id) booking_id, MAX(ts) ultimo, COUNT(*) n, SUM(lingua IS NULL) da_tradurre,
                              MAX(CASE WHEN rn = 1 THEN COALESCE(testo_it, testo) END) anteprima,
                              MAX(CASE WHEN rn = 1 THEN dir END) ultima_dir,
-                             MAX(CASE WHEN rl = 1 AND dir = 'in' AND lingua IS NOT NULL THEN lingua END) lingua_ospite FROM r GROUP BY k)
+                             MAX(CASE WHEN rl = 1 AND parola THEN lingua END) lingua_ospite,
+                             MAX(CASE WHEN rs = 1 AND parola AND length(testo) >= 12 THEN lingua END) lingua_sost FROM r GROUP BY k)
            SELECT u.k, u.tel, u.booking_id, u.ultimo, u.n, COALESCE(c.nome, '') nome, COALESCE(t.completo, '') tel_completo, u.da_tradurre,
-             COALESCE(NULLIF(lg.lingua, ''), u.lingua_ospite, '') lingua, u.anteprima, u.ultima_dir
+             COALESCE(NULLIF(lg.lingua, ''), u.lingua_sost, u.lingua_ospite, '') lingua, u.anteprima, u.ultima_dir
            FROM u LEFT JOIN conversazioni c ON c.tel = u.tel LEFT JOIN contatti t ON t.tel = u.tel LEFT JOIN lingue lg ON lg.tel = u.tel
            WHERE (?1 = '' OR u.ultimo >= ?1) ORDER BY u.ultimo DESC LIMIT 200`).bind(da).all();
         const nl = await env.CHAT.prepare("SELECT tel,n FROM chat_nonletti WHERE n>0").all().catch(() => null);
