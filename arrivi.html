@@ -74,7 +74,12 @@
   .meta{font-size:13px;color:var(--muted);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;}
   .meta b{color:var(--sage);font-weight:600;}
   .src-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:700;letter-spacing:0.02em;padding:3px 9px;border-radius:6px;color:#fff;text-transform:uppercase;}
-  .actions{display:flex;gap:7px;flex-wrap:nowrap;}
+  .actions{display:flex;gap:6px;flex-wrap:nowrap;}
+  /* pulsanti piu' bassi (06/12/2026): check-in e tassa partono in automatico, servono solo ogni tanto */
+  .actions{justify-content:flex-start;}
+  .actions .wa-btn,.actions .msg-open-btn,.actions .tax-btn{flex:0 0 auto;padding:5px 11px;font-size:12px;border-radius:999px;}
+  .actions .wa-btn svg{width:14px;height:14px;}
+  .actions .inviato{background:var(--paper)!important;color:var(--muted)!important;border:1px solid var(--line)!important;pointer-events:none;font-weight:600;}
   .tax-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;background:#7fd4e8;color:#fff;border:none;font-weight:600;font-size:13px;padding:11px 6px;border-radius:10px;cursor:pointer;font-family:var(--sysfont);white-space:nowrap;}
   .tax-btn:active{filter:brightness(0.93);}
   /* modale tassa */
@@ -1517,9 +1522,10 @@ function render(iso,bookings,isRicerca){
     const restoBadge=restoDaPagare?`<span class="resto-alert" title="Oltre alla tassa risulta da pagare anche il resto della prenotazione: verifica su Amenitiz">❗️ resto da pagare</span>`:"";
 
     let action="";
+    const datiInvio=`data-t9="${String(telWa||"").replace(/\D/g,"").slice(-9)}" data-tlink="${(tRec&&tRec.link)||""}"`;
     const waLink=numeroValido(phone)?`whatsapp://send?phone=${phone.replace(/\s/g,"").replace("+","")}&text=${encodeURIComponent(testo)}`:"";
     if(numeroValido(phone)){
-      action=`<div class="actions">
+      action=`<div class="actions" ${datiInvio}>
           <a class="wa-btn" href="${waLink}" ${attrInChat(phone,testo)}>${waIcon}WhatsApp</a>
           <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
           <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
@@ -1534,7 +1540,7 @@ function render(iso,bookings,isRicerca){
         ? `<button class="tax-btn" id="recbtn${i}" onclick="recuperaNumero(${i},'${(b.checkin||"").slice(0,10)}')">📞 Recupera numero</button>`
         : "";
       action=`<div class="copy-note">⚠︎ ${warn} — nessun numero WhatsApp diretto</div>
-        <div class="actions">
+        <div class="actions" ${datiInvio}>
           ${recBtn}
           <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
           <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
@@ -1544,20 +1550,20 @@ function render(iso,bookings,isRicerca){
     // ECCEZIONE: se è un'azienda identificata dall'email, mantieni i pulsanti normali
     if(noNome && !isAzienda){
       action=`<div class="copy-note">⚠️ Prenotazione senza nome — verifica su Amenitiz</div>
-        <div class="actions">
+        <div class="actions" ${datiInvio}>
           <button class="msg-open-btn" onclick="apriInfo(${i})">ⓘ Dettagli</button>
         </div>`;
     } else if(isAzienda){
       // azienda: avviso informativo + pulsanti attivi (messaggio senza nome)
       const avvisoAz=`<div class="copy-note">🏢 Prenotazione aziendale (${nomeDisplay}) — messaggio inviato senza nome</div>`;
       if(numeroValido(phone)){
-        action=avvisoAz+`<div class="actions">
+        action=avvisoAz+`<div class="actions" ${datiInvio}>
           <a class="wa-btn" href="${waLink}" ${attrInChat(phone,testo)}>${waIcon}WhatsApp</a>
           <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
           <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
         </div>`;
       } else {
-        action=avvisoAz+`<div class="actions">
+        action=avvisoAz+`<div class="actions" ${datiInvio}>
           <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
           <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
         </div>`;
@@ -1566,13 +1572,13 @@ function render(iso,bookings,isRicerca){
       // prenotante diverso dall'ospite - mostra avviso ma mantieni pulsanti
       const avvisoMismatch=`<div class="copy-note">⚠️ Prenotante (${bookerNome}) ≠ ospite (${guestNome}) — verifica nome e tel. su Amenitiz</div>`;
       if(numeroValido(phone)){
-        action=avvisoMismatch+`<div class="actions">
+        action=avvisoMismatch+`<div class="actions" ${datiInvio}>
           <a class="wa-btn" href="${waLink}" ${attrInChat(phone,testo)}>${waIcon}WhatsApp</a>
           <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
           <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
         </div>`;
       } else {
-        action=avvisoMismatch+`<div class="actions">
+        action=avvisoMismatch+`<div class="actions" ${datiInvio}>
           <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
           <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
         </div>`;
@@ -1580,7 +1586,7 @@ function render(iso,bookings,isRicerca){
     } else if(guestFallback){
       // nome preso da guests[], booker vuoto -> nessun telefono/email dal booker
       action=`<div class="copy-note">⚠️ Contatti booker assenti — nome da lista ospiti</div>
-        <div class="actions">
+        <div class="actions" ${datiInvio}>
           <button class="msg-open-btn" onclick="apriMsg(${i})">✉️ Messaggio</button>
           <button class="tax-btn" onclick="apriTassa(${i})">💶 Tassa</button>
         </div>`;
@@ -2981,10 +2987,25 @@ async function scansionaWhatsapp(){
 // Una sola chiamata all'apertura (elenco di tutte le conversazioni); le schede si disegnano e
 // ridisegnano quando vuoi, quindi si riapplica a ogni cambio della pagina.
 let CHAT_T9 = null;
+// pulsanti spenti quando check-in e tassa sono gia' partiti (06/12/2026): una lettura sola per tutte le schede del giorno
+const INVIATI = {}; let INV_ATTESA = false;
+async function segnaInviati(){
+  const box=[...document.querySelectorAll(".actions[data-t9]")].filter(x=>x.dataset.t9.length===9);
+  const mancano=[...new Set(box.map(x=>x.dataset.t9).filter(t=>!(t in INVIATI)))];
+  if(mancano.length&&!INV_ATTESA){ INV_ATTESA=true;
+    try{ const d=await (await fetch(`${WORKER}/?action=arriviInviati&tel=${mancano.join(",")}`)).json(); for(const t of mancano)INVIATI[t]=(d.inviati||{})[t]||{checkin:false,link:[]}; }catch(e){}
+    INV_ATTESA=false; }
+  for(const x of box){ const s=INVIATI[x.dataset.t9]; if(!s)continue;
+    const spegni=(el,testo)=>{ if(!el||el.classList.contains("inviato"))return; el.classList.add("inviato"); el.innerHTML=testo; el.title="Già inviato"; if(el.tagName==="BUTTON")el.disabled=true; };
+    if(s.checkin){ spegni(x.querySelector(".wa-btn"),"✓ Check-in"); spegni(x.querySelector(".msg-open-btn"),"✓ Messaggio"); }
+    const tl=x.dataset.tlink; if(tl&&s.link.some(l=>l.split("?")[0]===tl.split("?")[0])) spegni(x.querySelector(".tax-btn"),"✓ Tassa");
+  }
+}
 function segnaChatChip(){
   if(!CHAT_T9) return;
   // pulsanti WhatsApp e lettera della camera: se la conversazione c'e' in InChat si apre InChat, col testo gia' nel campo (06/12/2026)
   document.querySelectorAll("a[data-inchat]").forEach(a=>{ if(a.dataset.t9 && CHAT_T9.has(a.dataset.t9) && a.getAttribute("href")!==a.dataset.inchat){ a.setAttribute("href", a.dataset.inchat); a.title="Apri in InChat"; } });
+  segnaInviati();
   document.querySelectorAll(".wa-chip[data-t9]").forEach(a=>{
     const ok = !!a.dataset.t9 && CHAT_T9.has(a.dataset.t9);
     a.classList.toggle("set", ok);
