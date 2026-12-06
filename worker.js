@@ -1409,6 +1409,7 @@ async function tassaUna(env, b, crea, modo) {
 // a ogni apertura dell'app.
 const PAGAMENTI_CACHE_KEY = "pagamenti_mail";
 const PAGAMENTI_TTL_MS = 10 * 60 * 1000;
+const PAGAMENTI_TTL_CHAT_MS = 45 * 1000;      // dalla chat aperta con un link in attesa: la lettura delle email puo' essere piu' recente (06/12/2026)
 // ---------- il link mandato in chat e' stato pagato? (05/12/2026) ----------
 // La pagina di Amenitiz blocca i controlli automatici: si usano le email «Nuovo pagamento AmenitizPay ricevuto», gia' lette per le tasse.
 // Ogni link si controlla finche' non risulta pagato; poi resta segnato e non si guarda piu'.
@@ -1497,6 +1498,17 @@ async function chatIndici(env) {
   ]).then(() => { INDICI_OK = true; }).catch(e => console.log("indici:", e && e.message));
 }
 let LINKPAG_OK = false;
+// ogni 10 minuti, di giorno: se ci sono link di pagamento ancora in attesa si leggono le email, cosi' il badge diventa verde anche senza aprire la chat
+async function pagamentiInAttesa(env) {
+  if (!env.CHAT || !env.ARRIVI_KV) return;
+  const oraRoma = parseInt(new Date().toLocaleString("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hour12: false }), 10);
+  if (oraRoma < 7 || oraRoma >= 23) return;
+  const attesa = await env.CHAT.prepare("SELECT 1 x FROM link_pag WHERE pagato=0 LIMIT 1").first().catch(() => null);
+  if (!attesa) return;
+  const prima = await env.ARRIVI_KV.get(PAGAMENTI_CACHE_KEY, "json").catch(() => null);
+  const nuova = await scansionaPagamentiMail(env, false, 5 * 60 * 1000);
+  if (((nuova && nuova.visti) || []).length !== (((prima && prima.visti) || []).length)) await chatVersioneSegna(env);
+}
 async function linkPagStato(env, ctx, messaggi, t9) {
   const conLink = messaggi.map(m => ({ m, link: m.dir === "out" ? (String(m.testo || "").match(LINK_PAG) || [])[0] : "" })).filter(x => x.link);
   if (!conLink.length || !env.ARRIVI_KV) return;
@@ -1528,11 +1540,11 @@ async function linkPagStato(env, ctx, messaggi, t9) {
     if (senzaNome.some(x => !x.m.pagamento || x.m.pagamento.stato !== "pagato")) daGuardare = true;
   }
   // in sottofondo: link mai visti, o email di pagamento non rilette da piu' di dieci minuti
-  if (ctx && (sconosciuto || serveElenco || (daGuardare && Date.now() - ((mail && mail.ts) || 0) >= PAGAMENTI_TTL_MS))) ctx.waitUntil((async () => {
+  if (ctx && (sconosciuto || serveElenco || (daGuardare && Date.now() - ((mail && mail.ts) || 0) >= PAGAMENTI_TTL_CHAT_MS))) ctx.waitUntil((async () => {
     const prima = JSON.stringify((await env.CHAT.prepare("SELECT COUNT(*) n FROM link_pag").first().catch(() => null)) || {}) + (((mail && mail.visti) || []).length);
     if (sconosciuto) await linkPagIndicizza(env);
     if (serveElenco && await prenotazioniPerNumero(env).catch(() => null)) await chatVersioneSegna(env);
-    const nuova = daGuardare ? await scansionaPagamentiMail(env, false).catch(() => null) : null;
+    const nuova = daGuardare ? await scansionaPagamentiMail(env, false, PAGAMENTI_TTL_CHAT_MS).catch(() => null) : null;
     const dopo = JSON.stringify((await env.CHAT.prepare("SELECT COUNT(*) n FROM link_pag").first().catch(() => null)) || {}) + (((nuova || mail || {}).visti || []).length);
     if (prima !== dopo) await chatVersioneSegna(env);
   })().catch(e => console.log("link pagamento:", e && e.message)));
@@ -1556,12 +1568,12 @@ function corpoTesto(payload) {
   return cerca(payload, "text/html").replace(/<[^>]+>/g, " ");
 }
 
-async function scansionaPagamentiMail(env, forza) {
+async function scansionaPagamentiMail(env, forza, ttl = PAGAMENTI_TTL_MS) {
   // forza=true: riscansione COMPLETA (svuota anche l'elenco dei messaggi gia' letti),
   // altrimenti un cambio di parsing non verrebbe mai applicato alle email vecchie.
   const salvata = (await env.ARRIVI_KV.get(PAGAMENTI_CACHE_KEY, "json")) || { byBooking: {}, visti: [], ts: 0 };
   const cache = forza ? { byBooking: {}, visti: [], ts: 0 } : salvata;
-  if (!forza && Date.now() - (cache.ts || 0) < PAGAMENTI_TTL_MS) return cache;
+  if (!forza && Date.now() - (cache.ts || 0) < ttl) return cache;
   const tok = await getGmailAccessToken(env);
   if (!tok.access_token) return cache;
   const h = { Authorization: `Bearer ${tok.access_token}` };
@@ -6150,6 +6162,7 @@ async function searchOneAccount(env, account, q, maxResults) {
     const hourUTC = new Date(event.scheduledTime).getUTCHours();
     // il cron gira ogni 10 minuti per la guardia; gli altri lavori restano solo all'ora esatta delle ore di sempre
     ctx.waitUntil(guardia(env, Date.now()).catch(e => console.log("guardia:", e && e.message)));
+    ctx.waitUntil(pagamentiInAttesa(env).catch(e => console.log("pagamenti in attesa:", e && e.message)));
     if (new Date(event.scheduledTime).getUTCMinutes() !== 0 || ![1, 2, 3, 4, 5, 6, 10, 15, 16].includes(hourUTC)) return;
     ctx.waitUntil(sondaMac(env));
     // alle 7 italiane: aggiornamento chat automatico (5 e 6 UTC coprono ora legale e solare)
