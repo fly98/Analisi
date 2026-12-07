@@ -708,9 +708,31 @@ async function loadPerfData() {
 // grandi per essere movimenti di prezzo (= acquisti/vendite). _strCarico[data][nome]
 // e' il carico dello strumento a quella data; _bondCarico resta il sottoinsieme dei
 // soli bond, usato dalla 2a linea del grafico.
+// Il nome di uno strumento negli snapshot puo' cambiare nel tempo (es. 'CDP-26MZ32'
+// -> 'CDP-26MZ32 TM'): senza questo allineamento il filtro Azionario/Obbligaz. lo
+// scambiava per uno strumento nuovo/sparito e il grafico faceva salti fasulli.
+function _canonStr(nome) {
+  if (_strMap[nome]) return nome;
+  if (!nome || nome.length < 6) return nome;
+  var keys = Object.keys(_strMap);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (k.indexOf(nome) === 0 || nome.indexOf(k) === 0) return k;
+  }
+  return nome;
+}
+function _normalizzaBreakdown() {
+  (snapshots || []).forEach(function(sn){
+    var bd = sn.breakdown; if (!bd) return;
+    var out = {};
+    Object.keys(bd).forEach(function(n){ var c = _canonStr(n); out[c] = (out[c] || 0) + bd[n]; });
+    sn.breakdown = out;
+  });
+}
 function buildBondCaricoHistory() {
   _strCarico = {}; _bondCarico = {};
   if (!snapshots || !snapshots.length) return;
+  _normalizzaBreakdown();
   var allNames = Object.keys(_strMap);
   if (!allNames.length) return;
   var run = {};
