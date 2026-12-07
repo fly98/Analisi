@@ -349,7 +349,9 @@
   /* dati della prenotazione al centro, freccetta di apertura in fondo a destra; il tasto per WhatsApp sempre in alto a destra */
   .pbox .riga{justify-content:center;position:relative;padding-left:20px!important;padding-right:20px!important;}
   .pbox .riga .fr{position:absolute;right:7px;margin:0!important;}
-  .testa #bWa{margin-left:auto;}
+  .testa #bChiama{margin-left:auto;margin-right:6px;cursor:pointer;} .testa #bWa{margin-left:0;}
+  #menuChiama{position:fixed;z-index:60;min-width:250px;background:var(--pannello);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0006;padding:6px;}
+  #menuChiama a{display:block;padding:11px 12px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:15px;} #menuChiama a small{display:block;opacity:.65;font-size:12px;margin-top:2px;} #menuChiama a:active{background:var(--line);}
   @media (max-width:430px){ .pbox .riga{gap:4px!important;padding-left:6px!important;padding-right:16px!important;} .pbox .riga .chip{padding-left:6px!important;padding-right:6px!important;font-size:13px;} .pbox .riga .fr{right:4px;} }
   @media (max-width:350px){ .pbox .riga{gap:3px!important;padding-left:4px!important;padding-right:4px!important;} .pbox .riga .fr{display:none;} .pbox .riga .chip{font-size:12.5px!important;letter-spacing:-.15px;padding-left:5px!important;padding-right:5px!important;} }
   /* anteprima dei link */
@@ -470,6 +472,7 @@
       <button class="ib solo-telefono" onclick="vista('l')">‹</button>
       <div class="av" id="avTesta" style="width:38px;height:38px;font-size:14px;display:none"></div>
       <div class="tit"><h2 id="titolo">Seleziona una conversazione</h2><small id="sottoStato"></small></div><button type="button" class="agg inchat" onclick="rinfresca()" title="Aggiorna" aria-label="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8 8 0 0 0 14 4.5l2-2.5"/><path d="M20 19.5V15h-4.5"/></svg></button><span id="sottoTitolo" style="font-size:11.5px;color:var(--muted);flex:none;margin-left:auto"></span>
+      <button type="button" class="apriwa" id="bChiama" onclick="menuChiama(event)" style="display:none" title="Chiama" aria-label="Chiama"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg></button>
       <a class="apriwa" id="bWa" onclick="waConTesto(event)" style="display:none" title="Apri questa chat nell'app WhatsApp (se hai scritto qualcosa, lo porta tradotto)" aria-label="Apri nell'app WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>
     </div>
     <div class="pbox" id="pbox" style="display:none"></div>
@@ -499,7 +502,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "06/12 17:57";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "07/12 01:43";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -821,7 +824,7 @@ async function apri(k,daSola){          // daSola: aperta dall'app all'avvio
   document.getElementById("piede").style.display="flex";
   disegnaCompo(c);
   const w=document.getElementById("bWa");
-  {const f=telCompleto(c); if(f){w.href="whatsapp://send?phone="+f; w.style.display="";} else w.style.display="none";}
+  {const f=telCompleto(c); if(f){w.href="whatsapp://send?phone="+f; w.style.display="";} else w.style.display="none"; const ch=document.getElementById("bChiama"); if(ch)ch.style.display=f?"":"none";}
   document.getElementById("bAggChat").style.display="none";
   if(!daSola)try{history.replaceState(null,"","chati1.html?"+(c.tel?"tel="+c.tel:"b="+c.booking_id));}catch(e){}      // se no, a una ricarica sembrerebbe scelta da te
   disegnaDettagli(c);
@@ -1477,8 +1480,21 @@ function disegnaCompo(c){
   chiudiAnteprima(); annullaRisposta();
   document.getElementById("bozza").disabled=!c.tel; document.getElementById("bTrad").disabled=!c.tel; document.getElementById("bAll").disabled=!c.tel;
 }
+// Chiamata dalla testata (06/12/2026). WhatsApp NON ha un collegamento ufficiale per far partire una chiamata verso un cliente:
+// la chiamata normale e' sicura; quella WhatsApp usa un indirizzo non ufficiale, quindi e' una prova.
+function menuChiama(ev){
+  ev.stopPropagation(); const c=SEL, f=c&&telCompleto(c); if(!f)return;
+  document.getElementById("menuChiama")?.remove();
+  const m=document.createElement("div"); m.id="menuChiama";
+  m.innerHTML=`<a href="tel:+${f}">📞 Chiamata normale<small>dal telefono, come una telefonata</small></a>
+    <a href="whatsapp://call?phone=${f}">💬 Chiamata WhatsApp (prova)<small>indirizzo non ufficiale: potrebbe aprire solo la chat</small></a>
+    <a href="whatsapp://send?phone=${f}">↗︎ Apri la chat in WhatsApp<small>poi tocchi l'icona della chiamata</small></a>`;
+  document.body.appendChild(m);
+  const r=document.getElementById("bChiama").getBoundingClientRect(); m.style.top=(r.bottom+8)+"px"; m.style.right=Math.max(8,innerWidth-r.right)+"px";
+  setTimeout(()=>{ const chiudi=e=>{ if(!m.contains(e.target)||e.target.closest("a")){ m.remove(); document.removeEventListener("click",chiudi,true); } }; document.addEventListener("click",chiudi,true); },0);
+}
 function aggiornaWa(c){
-  const w=document.getElementById("bWa"), f=telCompleto(c); if(!f){w.style.display="none";return;}
+  const w=document.getElementById("bWa"), f=telCompleto(c), ch=document.getElementById("bChiama"); if(ch)ch.style.display=f?"":"none"; if(!f){w.style.display="none";return;}
   w.href="whatsapp://send?phone="+f; w.style.display="";
 }
 function chiudiAnteprima(){const a=document.getElementById("ant");if(a){a.className="ant";a.innerHTML="";}}
