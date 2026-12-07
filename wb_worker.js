@@ -195,7 +195,7 @@ function registroItaliano(r) {
 function situazioneOspite(c) {
   const t = String(c || "").replace(/[\r\n]+/g, " ").slice(0, 400).trim();
   if (!t) return "";
-  return `\n\nSITUAZIONE DELL'OSPITE (dal gestionale, affidabile): ${t}.\nUsala per scegliere la risposta giusta: a chi ARRIVA OGGI o deve ancora arrivare e chiede dei bagagli o di come entrare prima delle 13:00, dai le istruzioni per chi arriva (mai quelle per il giorno della partenza); a chi PARTE OGGI dai quelle per la partenza. Non citare questa riga e non nominare il gestionale.`;
+  return `\n\nSITUAZIONE DELL'OSPITE (dal gestionale, affidabile): ${t}.\nUsala per scegliere la risposta giusta: a chi ARRIVA OGGI o deve ancora arrivare e chiede dei bagagli o di come entrare prima delle 13:00, dai le istruzioni per chi arriva (mai quelle per il giorno della partenza); a chi PARTE OGGI dai quelle per la partenza. Se la situazione dice «ADESSO È PRIMA DELLE 13:00»: NON dire mai che può entrare in camera, che la camera è pronta o disponibile, né che può arrivare «con tranquillità». Dì solo che il check-in è dalle 13:00 e che la conferma che la camera è pronta la dà il personale; se chiede dei bagagli, spiega la procedura per chi arriva presto. Non citare questa riga e non nominare il gestionale.`;
 }
 function systemPrompt(slug, lang) {
   const kb = KNOWLEDGE[slug] || KNOWLEDGE.campaldino;
