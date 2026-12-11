@@ -2017,10 +2017,11 @@ function soloChiusura(t) {
 const CHIAMATA_ARRIVO = /^(incoming (voice |video )?call\. use the whatsapp app|chiamata (vocale |video )?in arrivo\. usa l.app)/i;
 async function chatDaRispondere(env) {
   const da = new Date(Date.now() - 8 * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
-  await chatRifTabella(env);
+  await unaVolta("rif", () => chatRifTabella(env));
+  await unaVolta("gestite", () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_gestite (tel TEXT PRIMARY KEY, ts TEXT NOT NULL)").run().catch(() => {}));
+  const P_g = env.CHAT.prepare("SELECT tel, ts FROM chat_gestite").all().catch(() => null);      // in parallelo con la lettura principale
   const q = await env.CHAT.prepare("SELECT m.tel, m.dir, m.ts, m.testo, m.testo_it, COALESCE(r.mie,'') mie FROM messaggi m LEFT JOIN chat_rif r ON r.h=m.h WHERE m.tel<>'' AND m.ts>=?1 ORDER BY m.ts DESC, m.id DESC LIMIT 4000").bind(da).all().catch(() => null);
-  await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_gestite (tel TEXT PRIMARY KEY, ts TEXT NOT NULL)").run().catch(() => {});
-  const g = await env.CHAT.prepare("SELECT tel, ts FROM chat_gestite").all().catch(() => null);
+  const g = await P_g;
   const gestite = new Map(((g && g.results) || []).map(x => [x.tel, x.ts]));
   const chiuse = new Set(), aperte = new Map();
   for (const m of ((q && q.results) || [])) {
@@ -5686,7 +5687,6 @@ async function searchOneAccount(env, account, q, maxResults) {
         // l'elenco si ricalcola solo se qualcosa e' cambiato (o dopo 5 minuti): le altre volte e' una riga sola da leggere.
         // Il database gratuito ha un tetto giornaliero di righe lette, e app, widget e piu' dispositivi chiedono spesso.
         // versione e copia pronta in una lettura sola
-        const T0 = Date.now(), TT = [];
         const vp = await env.CHAT.prepare("SELECT (SELECT v FROM chat_versione WHERE id=1) versione, p.v, p.quando, p.json FROM (SELECT 1) LEFT JOIN elenco_pronto p ON p.g=?1").bind(g).first().catch(() => null);
         const versione = (vp && vp.versione) || 0;
         const pronto = vp && vp.json ? vp : null;
@@ -5717,43 +5717,41 @@ async function searchOneAccount(env, account, q, maxResults) {
              COALESCE(NULLIF(lg.lingua, ''), u.lingua_sost, '') lingua, u.lingua_ospite lingua_corta, u.anteprima, u.ultima_dir
            FROM u LEFT JOIN conversazioni c ON c.tel = u.tel LEFT JOIN contatti t ON t.tel = u.tel LEFT JOIN lingue lg ON lg.tel = u.tel
            WHERE (?1 = '' OR u.ultimo >= ?1) ORDER BY u.ultimo DESC LIMIT 200`).bind(da).all();
-        TT.push(["principale", Date.now() - T0]);
-        const nl = await env.CHAT.prepare("SELECT tel,n FROM chat_nonletti WHERE n>0").all().catch(() => null);
+        // le letture che non dipendono l'una dall'altra partono insieme (06-11/12/2026): prima erano ~30 viaggi al database in fila, 5-13 secondi
+        const da8 = new Date(Date.now() - 8 * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+        const P_nl = env.CHAT.prepare("SELECT tel,n FROM chat_nonletti WHERE n>0").all().catch(() => null);
+        const P_ft = env.CHAT.prepare("SELECT tel,v FROM chat_foto").all().catch(() => null);
+        const P_us = env.CHAT.prepare("SELECT m.tel, m.ts, s.stato FROM messaggi m JOIN chat_spunte s ON s.h=m.h WHERE m.ts>=?1 ORDER BY m.ts, m.id").bind(da8).all().catch(() => null);
+        const P_uv = env.CHAT.prepare("SELECT m.tel, m.ts, COALESCE(v.testo_it, v.testo) t FROM messaggi m JOIN chat_vocali v ON v.h=m.h WHERE m.ts>=?1").bind(da8).all().catch(() => null);
+        const P_dr = chatDaRispondere(env).catch(() => new Map());
+        const P_va = (async () => { await unaVolta("attesa", () => chatAttesaTabella(env)); return env.CHAT.prepare("SELECT tel,ts,serve FROM chat_attesa").all().catch(() => null); })();
+        const P_al = (async () => { await unaVolta("guardia", () => guardiaTabella(env)); return guardiaLeggi(env, "allarme"); })();
+        const nl = await P_nl;
         const daLeggere = new Map(((nl && nl.results) || []).map(x => [x.tel, x.n]));
         // lingua: 1) scelta a mano, 2) le parole vere dell'ospite, 3) il prefisso del numero (06/12/2026), 4) le sue parole brevi
         for (const c of ((q && q.results) || [])) { c.non_letti = (c.tel && daLeggere.get(c.tel)) || 0; if (!c.lingua) c.lingua = linguaDaPrefisso(c.tel_completo) || c.lingua_corta || (numeroVero(c.tel_completo) ? "en" : "");     // ultima scelta: inglese (Filippo, 06/12)
           if (c.lingua && !LINGUE_GESTITE.has(c.lingua)) c.lingua = "en";           // una lingua che l'app non gestisce: inglese
           delete c.lingua_corta; }
-        TT.push(["nonletti", Date.now() - T0]);
-        const ft = await env.CHAT.prepare("SELECT tel,v FROM chat_foto").all().catch(() => null);
+        const ft = await P_ft;
         const conFoto = new Map(((ft && ft.results) || []).map(x => [x.tel, x.v]));
         for (const c of ((q && q.results) || [])) { const v = c.tel && conFoto.get(c.tel); if (v) c.foto_v = v; }
-        TT.push(["foto", Date.now() - T0]);
-        const us = await env.CHAT.prepare("SELECT m.tel, m.ts, s.stato FROM messaggi m JOIN chat_spunte s ON s.h=m.h WHERE m.ts>=?1 ORDER BY m.ts, m.id")
-          .bind(new Date(Date.now() - 8 * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })).all().catch(() => null);
+        const us = await P_us;
         const ultime = new Map(((us && us.results) || []).map(x => [x.tel, x]));
         for (const c of ((q && q.results) || [])) { const x = ultime.get(c.tel); if (x && c.ultima_dir === "out" && x.ts === c.ultimo) c.spunta = x.stato; }
-        TT.push(["spunte", Date.now() - T0]);
-        const uv = await env.CHAT.prepare("SELECT m.tel, m.ts, COALESCE(v.testo_it, v.testo) t FROM messaggi m JOIN chat_vocali v ON v.h=m.h WHERE m.ts>=?1")
-          .bind(new Date(Date.now() - 8 * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })).all().catch(() => null);
+        const uv = await P_uv;
         const voci = new Map(((uv && uv.results) || []).map(x => [x.tel + "|" + x.ts, x.t]));
         for (const c of ((q && q.results) || [])) if (c.anteprima === "[vocale]") { const t = voci.get(c.tel + "|" + c.ultimo); if (t) c.anteprima = "🎤 " + t.slice(0, 160); }
-        TT.push(["vocali", Date.now() - T0]);
-        const dr = await chatDaRispondere(env).catch(() => new Map());
-        await chatAttesaTabella(env);
-        const va = await env.CHAT.prepare("SELECT tel,ts,serve FROM chat_attesa").all().catch(() => null);
+        const dr = await P_dr;
+        const va = await P_va;
         const vagliate = new Map(((va && va.results) || []).map(x => [x.tel, x]));
         const nuove = [];
         const REGOLA = "#2";        // cambiando le istruzioni del modello, i giudizi di prima non valgono piu'
         for (const [tel, ts] of dr) { const x = vagliate.get(tel); if (x && x.ts === ts + REGOLA) { if (!x.serve) dr.delete(tel); } else nuove.push({ tel, ts, segno: ts + REGOLA }); }
         if (nuove.length) ctx.waitUntil(chatVagliaAttese(env, nuove.slice(0, 15)).catch(() => {}));
         for (const c of ((q && q.results) || [])) { const t = c.tel && dr.get(c.tel); if (t) c.da_rispondere = t; }
-        TT.push(["dr_attesa", Date.now() - T0]);
-        await guardiaTabella(env);
-        const al = await guardiaLeggi(env, "allarme");
+        const al = await P_al;
         const guasto = al && al.tipo && GUASTI[al.tipo] ? { breve: GUASTI[al.tipo].breve, testo: GUASTI[al.tipo].titolo + " dalle " + oraRomaDi(al.da) + ". " + GUASTI[al.tipo].fare } : null;
-        TT.push(["guardia", Date.now() - T0]);
-        const tutto = JSON.stringify({ tempi_ms: TT, righe_lette: (q && q.meta && q.meta.rows_read) || 0, guasto, giorni: g, in_attesa: [...dr].map(([tel, ts]) => ({ tel, ts })), conversazioni: (q && q.results) || [] });
+        const tutto = JSON.stringify({ righe_lette: (q && q.meta && q.meta.rows_read) || 0, guasto, giorni: g, in_attesa: [...dr].map(([tel, ts]) => ({ tel, ts })), conversazioni: (q && q.results) || [] });
         const metti = () => env.CHAT.prepare("INSERT INTO elenco_pronto (g,v,quando,json) VALUES (?1,?2,?3,?4) ON CONFLICT(g) DO UPDATE SET v=excluded.v, quando=excluded.quando, json=excluded.json").bind(g, versione, Date.now(), tutto).run();
         if (tutto.length < 900000) await metti().catch(async () => { await env.CHAT.prepare("CREATE TABLE IF NOT EXISTS elenco_pronto (g INTEGER PRIMARY KEY, v INTEGER, quando INTEGER, json TEXT)").run().catch(() => {}); await metti().catch(() => {}); });
         return new Response(tutto, { headers: { ...CORS, "Content-Type": "application/json" } });
