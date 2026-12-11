@@ -499,7 +499,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "07/12 01:48";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "11/12 15:03";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -742,6 +742,11 @@ async function incollaNumero(){
     err.textContent=n?"":"Non trovo un numero di telefono in quello che hai copiato.";
     campo.focus();
   }catch(e){ err.textContent="Non riesco a leggere gli appunti: tieni premuto nel campo e scegli Incolla."; }
+}
+function testoDaLink(c){
+  const tx=P.get("testo"); if(!tx)return;
+  const ta=document.getElementById("bozza"); if(!ta)return;
+  ta.value=tx; PRONTO={k:chiaveConv(c),testo:tx.trim()}; ta.dispatchEvent(new Event("input",{bubbles:true}));
 }
 async function apriNuovaChat(){
   const num=numeroDa(document.getElementById("nuovaNum").value), nome=document.getElementById("nuovaNome").value.trim().slice(0,60), err=document.getElementById("nuovaErr");
@@ -1697,9 +1702,18 @@ controllaVersione();
   try{const m=JSON.parse(localStorage.getItem("chati1_elenco")||"null"); if(m&&m.g===document.getElementById("selGiorni").value){CONVG=m.c||[];CONV=unisci(CONVG);disegnaElenco();}}catch(e){}
   segnaAgg("giro");
   await dbCarica();
+  // Collegamento da Arrivi con il numero intero: la conversazione si apre SUBITO, senza aspettare l'elenco dal server (che a volte ci mette parecchi secondi).
+  // Se l'elenco ce l'ha gia' in copia si usa quella, altrimenti una conversazione provvisoria che il server sostituisce appena risponde (11/12/2026).
+  let APERTA_DA_LINK=false;
+  {const tl=P.get("tel"), num=String(tl||"").replace(/\D/g,"").replace(/^00/,"");
+   if(num.length>=10&&!P.get("numero")&&!P.get("text")){
+    let c=CONV.find(x=>x.tel&&t9(x.tel)===t9(num));
+    if(!c){ c={tel:t9(num),tel_completo:num,nome:(P.get("nome")||"").slice(0,60),lingua:linguaPrefisso(num),n:0,ultimo:"",anteprima:"",nuova:true,non_letti:0}; NUOVE[chiaveConv(c)]=c; }
+    APERTA_DA_LINK=true; apri(chiaveConv(c)); testoDaLink(c);
+  }}
   const largo=!matchMedia("(max-width:760px)").matches, conLink=P.get("tel")||P.get("b");
   if(largo&&!conLink&&!SEL){const c=visibili()[0]; if(c&&MEM[chiaveConv(c)])apri(chiaveConv(c),true);}      // dalla copia: si vede subito
-  const AUTO=SEL&&chiaveConv(SEL);
+  const AUTO=APERTA_DA_LINK?null:(SEL&&chiaveConv(SEL));      // la chat del collegamento non va sostituita dalla prima dell'elenco
   const [,okElenco]=await Promise.all([guarda(), caricaElenco(true)]);
   segnaAgg(okElenco?"ok":"ko");
   // se nel frattempo la prima e' cambiata (messaggio nuovo) e non hai toccato niente, si passa a quella
@@ -1718,7 +1732,8 @@ controllaVersione();
     stato("statoLista",perche_NoNumero(grezzo),"ko");
   }
   const t=P.get("tel"), b=P.get("b");
-  if(t||b){
+  if(APERTA_DA_LINK){ /* gia' aperta all'inizio */ }
+  else if(t||b){
     let c=CONV.find(x=>t?t9(x.tel)===t9(t):(String(x.booking_id)===b||(x.altre||[]).includes(b)));
     if(!c&&t){   // conversazione piu' vecchia dell'elenco: provo con tutte
       document.getElementById("selGiorni").value="0"; await caricaElenco();
