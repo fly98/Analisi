@@ -236,8 +236,7 @@
   html.ipad-app .testa{padding-top:calc(26px + env(safe-area-inset-top));}
   /* iPhone Duo, schermo esterno: la striscia del sistema (ora, camera, segnale) copre l'angolo in alto a destra (~16% della larghezza, ~35% dell'altezza).
      Solo con la modalita' «Duo» accesa (si accende dal riquadro delle misure): testata, ricerca e filtri si fermano prima, e la prima chat dell'elenco pure. */
-  html.duo .alto{padding-right:18vw;box-sizing:border-box;}
-  html.duo #elenco>:first-child{margin-right:calc(18vw + 8px);}
+  html.duo .alto{padding-right:max(env(safe-area-inset-right,0px),18vw);box-sizing:border-box;}
   /* nel menu dei messaggi non si seleziona niente: ne' faccine ne' testo sotto */
   body.conmenu,body.conmenu *,#menuMsg,#menuMsg *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
   #menuMsg .box.attesa{pointer-events:none;}
@@ -436,7 +435,12 @@
   // iPad (si presenta anche come Mac con lo schermo tattile) aperto dall'icona in Home
   const ipad=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   if(ipad&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad-app");
-  try{if(localStorage.getItem("duo")==="1")document.documentElement.classList.add("duo");}catch(e){}
+  // iPhone Duo, schermo esterno: il sistema riserva ~84px a destra (e niente a sinistra) per ora/camera/segnale. Si riconosce da solo; il riquadro delle misure puo' forzarlo (1) o escluderlo (0)
+  const duoSiNo=()=>{let m=""; try{m=localStorage.getItem("duo")||"";}catch(e){}
+    const p=document.createElement("div"); p.style.cssText="position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)"; document.body.appendChild(p);
+    const c=getComputedStyle(p), dx=parseFloat(c.paddingRight)||0, sx=parseFloat(c.paddingLeft)||0; p.remove();
+    const auto=dx>=60&&sx===0&&innerWidth<=600; document.documentElement.classList.toggle("duo",m==="1"||(auto&&m!=="0"));};
+  window.duoSiNo=duoSiNo; document.addEventListener("DOMContentLoaded",duoSiNo); addEventListener("resize",duoSiNo); addEventListener("orientationchange",duoSiNo);
   window.giraTema=function(){tema={auto:"chiaro",chiaro:"scuro",scuro:"auto"}[tema]; try{localStorage.setItem(CHIAVE,tema);}catch(e){} applica();};
   applica();
   document.addEventListener("DOMContentLoaded",applica);
@@ -504,7 +508,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "14/12 22:20";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "14/12 22:50";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -933,7 +937,7 @@ function misure(){
     "schermo: "+screen.width+" × "+screen.height,"margini riservati  alto "+i[0]+" · destra "+i[1]+" · basso "+i[2]+" · sinistra "+i[3],(app?"aperta come app":"aperta nel browser")+" · sistema "+sistema.replace("_",".")].join("\n");
   const b=document.createElement("button"); b.type="button"; b.style.cssText="display:block;margin-top:10px;padding:10px 14px;border:0;border-radius:10px;background:#2a8f6a;color:#fff;font:700 15px -apple-system,sans-serif";
   const acceso=()=>document.documentElement.classList.contains("duo"); const testo=()=>b.textContent="Modalità Duo (schermo esterno): "+(acceso()?"ACCESA — tocca per spegnere":"spenta — tocca per accendere");
-  b.onclick=e=>{e.stopPropagation(); const v=!acceso(); document.documentElement.classList.toggle("duo",v); try{localStorage.setItem("duo",v?"1":"0");}catch(x){} testo();}; testo(); d.appendChild(b);
+  b.onclick=e=>{e.stopPropagation(); const v=!acceso(); try{localStorage.setItem("duo",v?"1":"0");}catch(x){} duoSiNo(); testo();}; testo(); d.appendChild(b);
   document.body.appendChild(d);
 }
 // ---------- notifiche (prova): iPad e iPhone da iOS 18.4, app aggiunta alla schermata Home ----------
