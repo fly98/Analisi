@@ -14,9 +14,9 @@
 // Endpoint:
 //   POST /punteggio   -> rilegge solo il voto mostrato da Booking
 //   POST /aggiorna?property=deluxe|classica|tutte   (richiede X-Auth: TOKEN)
-//     -> inoltra a http://fly98.duckdns.org:3456/recensioni-aggiorna
+//     -> inoltra a https://mac.xast.it/recensioni-aggiorna
 //   POST /approva  { property, approvazioni:[{id, rispostaFinale}] }  (X-Auth: TOKEN)
-//     -> inoltra a http://fly98.duckdns.org:3456/recensioni-approva
+//     -> inoltra a https://mac.xast.it/recensioni-approva
 //     Salva solo in locale + ripubblica: NON invia nulla a Booking.
 //
 // Secret richiesto (Cloudflare dashboard -> Settings -> Variables and Secrets):
@@ -45,7 +45,7 @@ export default {
       }
       const property = url.searchParams.get('property') || 'tutte';
       try {
-        const r = await fetch(`http://fly98.duckdns.org:3456/recensioni-aggiorna?property=${encodeURIComponent(property)}`, {
+        const r = await fetch(`https://mac.xast.it/recensioni-aggiorna?property=${encodeURIComponent(property)}`, {
           headers: { 'X-Trigger-Key': env.RECENSIONI_TOKEN },
           signal: AbortSignal.timeout(170000), // lo scraping completo puo' metterci qualche minuto
         });
@@ -65,7 +65,7 @@ export default {
         return json({ error: 'non autorizzato' }, 401);
       }
       try {
-        const r = await fetch('http://fly98.duckdns.org:3456/recensioni-punteggio', {
+        const r = await fetch('https://mac.xast.it/recensioni-punteggio', {
           method: 'POST',
           headers: { 'X-Trigger-Key': env.RECENSIONI_TOKEN },
           signal: AbortSignal.timeout(170000),
@@ -83,7 +83,7 @@ export default {
       }
       try {
         const corpo = await request.text();
-        const r = await fetch('http://fly98.duckdns.org:3456/recensioni-approva', {
+        const r = await fetch('https://mac.xast.it/recensioni-approva', {
           method: 'POST',
           headers: { 'X-Trigger-Key': env.RECENSIONI_TOKEN, 'Content-Type': 'application/json' },
           body: corpo,
@@ -106,7 +106,7 @@ export default {
       }
       const property = url.searchParams.get('property') || '';
       try {
-        const r = await fetch(`http://fly98.duckdns.org:3456/recensioni-invia?property=${encodeURIComponent(property)}`, {
+        const r = await fetch(`https://mac.xast.it/recensioni-invia?property=${encodeURIComponent(property)}`, {
           method: 'POST',
           headers: { 'X-Trigger-Key': env.RECENSIONI_TOKEN },
           signal: AbortSignal.timeout(170000),
@@ -125,7 +125,7 @@ export default {
         return json({ error: 'non autorizzato' }, 401);
       }
       try {
-        const r = await fetch('http://fly98.duckdns.org:3456/recensioni-stato', {
+        const r = await fetch('https://mac.xast.it/recensioni-stato', {
           headers: { 'X-Trigger-Key': env.RECENSIONI_TOKEN },
           signal: AbortSignal.timeout(20000),
         });
@@ -143,7 +143,7 @@ export default {
         return json({ error: 'non autorizzato' }, 401);
       }
       try {
-        const r = await fetch('http://fly98.duckdns.org:3456/recensioni-schermo', {
+        const r = await fetch('https://mac.xast.it/recensioni-schermo', {
           headers: { 'X-Trigger-Key': env.RECENSIONI_TOKEN },
           signal: AbortSignal.timeout(20000),
         });
@@ -163,7 +163,7 @@ export default {
       }
       try {
         const corpo = await request.text();
-        const r = await fetch('http://fly98.duckdns.org:3456/recensioni-click', {
+        const r = await fetch('https://mac.xast.it/recensioni-click', {
           method: 'POST',
           headers: { 'X-Trigger-Key': env.RECENSIONI_TOKEN, 'Content-Type': 'application/json' },
           body: corpo,
