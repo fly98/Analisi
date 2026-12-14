@@ -234,6 +234,10 @@
      Dove non c'e' un margine in alto (computer, iPhone a barra laterale) non cambia niente. */
   /* qui il margine di sistema risulta zero ma la sfumatura c'e' lo stesso: spazio fisso, solo sull'iPad aperto come app */
   html.ipad-app .testa{padding-top:calc(26px + env(safe-area-inset-top));}
+  /* iPhone Duo, schermo esterno: la striscia del sistema (ora, camera, segnale) copre l'angolo in alto a destra (~16% della larghezza, ~35% dell'altezza).
+     Solo con la modalita' «Duo» accesa (si accende dal riquadro delle misure): testata, ricerca e filtri si fermano prima, e la prima chat dell'elenco pure. */
+  html.duo .alto{padding-right:18vw;box-sizing:border-box;}
+  html.duo #elenco>:first-child{margin-right:calc(18vw + 8px);}
   /* nel menu dei messaggi non si seleziona niente: ne' faccine ne' testo sotto */
   body.conmenu,body.conmenu *,#menuMsg,#menuMsg *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
   #menuMsg .box.attesa{pointer-events:none;}
@@ -432,6 +436,7 @@
   // iPad (si presenta anche come Mac con lo schermo tattile) aperto dall'icona in Home
   const ipad=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   if(ipad&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad-app");
+  try{if(localStorage.getItem("duo")==="1")document.documentElement.classList.add("duo");}catch(e){}
   window.giraTema=function(){tema={auto:"chiaro",chiaro:"scuro",scuro:"auto"}[tema]; try{localStorage.setItem(CHIAVE,tema);}catch(e){} applica();};
   applica();
   document.addEventListener("DOMContentLoaded",applica);
@@ -499,7 +504,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "11/12 15:03";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "14/12 22:20";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -926,6 +931,9 @@ function misure(){
   const sistema=(navigator.userAgent.match(/OS (\d+[_.]\d+)/)||[])[1]||"?", app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   d.textContent=["MISURE (tocca per chiudere)","versione: agg. "+VERSIONE,"pagina: "+innerWidth+" × "+innerHeight,"larghezza app: "+Math.round(document.querySelector(".app").getBoundingClientRect().width),
     "schermo: "+screen.width+" × "+screen.height,"margini riservati  alto "+i[0]+" · destra "+i[1]+" · basso "+i[2]+" · sinistra "+i[3],(app?"aperta come app":"aperta nel browser")+" · sistema "+sistema.replace("_",".")].join("\n");
+  const b=document.createElement("button"); b.type="button"; b.style.cssText="display:block;margin-top:10px;padding:10px 14px;border:0;border-radius:10px;background:#2a8f6a;color:#fff;font:700 15px -apple-system,sans-serif";
+  const acceso=()=>document.documentElement.classList.contains("duo"); const testo=()=>b.textContent="Modalità Duo (schermo esterno): "+(acceso()?"ACCESA — tocca per spegnere":"spenta — tocca per accendere");
+  b.onclick=e=>{e.stopPropagation(); const v=!acceso(); document.documentElement.classList.toggle("duo",v); try{localStorage.setItem("duo",v?"1":"0");}catch(x){} testo();}; testo(); d.appendChild(b);
   document.body.appendChild(d);
 }
 // ---------- notifiche (prova): iPad e iPhone da iOS 18.4, app aggiunta alla schermata Home ----------
