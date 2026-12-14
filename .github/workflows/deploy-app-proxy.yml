@@ -1,0 +1,23 @@
+name: Deploy App Proxy
+
+on:
+  push:
+    paths:
+      - 'app_proxy.js'
+      - 'wrangler_app_proxy.toml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Usa il token «Gestione domini e worker» (secret CF_DOMINI_TOKEN): quello vecchio non puo' collegare domini.
+      - name: Deploy Worker via Wrangler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CF_DOMINI_TOKEN }}
+          accountId: ${{ secrets.CF_ACCOUNT_ID }}
+          wranglerVersion: '3'
+          command: deploy --config wrangler_app_proxy.toml
