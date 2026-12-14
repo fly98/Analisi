@@ -6,4 +6,10 @@ compatibility_date = "2024-09-23"
 # Cloudflare crea da solo il record DNS e il certificato.
 routes = [
   { pattern = "quadra.interno1.it", custom_domain = true },
+  { pattern = "arrivi.interno1.it", custom_domain = true },
+  { pattern = "chat.interno1.it", custom_domain = true },
+  { pattern = "recensioni.interno1.it", custom_domain = true },
+  { pattern = "utilizzo.interno1.it", custom_domain = true },
+  { pattern = "clip.interno1.it", custom_domain = true },
+  { pattern = "buste.interno1.it", custom_domain = true },
 ]
