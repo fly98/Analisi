@@ -181,10 +181,12 @@ input[type=checkbox]{accent-color:var(--text);cursor:pointer}
 
 <script>
   window.LEO_EMBED=new URLSearchParams(location.search).get('embed')==='1';
+  /* a chi rispondere: Quadra e' ospitata sia su fly98.github.io sia su quadra.interno1.it; si usa l'origine di chi ci incorpora, solo se e' una delle due */
+  window.LEO_PO=function(){try{var og=new URL(document.referrer).origin;if(og==='https://fly98.github.io'||og==='https://quadra.interno1.it')return og;}catch(e){}return 'https://fly98.github.io';};
   if(window.LEO_EMBED){
     document.documentElement.classList.add('leo-embed');
     window.addEventListener('DOMContentLoaded',function(){
-      try{parent.postMessage({type:'leo:ready'},'https://fly98.github.io');}catch(e){}
+      try{parent.postMessage({type:'leo:ready'}, window.LEO_PO());}catch(e){}
     });
   }
 </script>
@@ -914,7 +916,7 @@ async function _salvaStoricoCore(txIds){
   const d=await r.json();
   if(d.error) throw new Error(d.error);
   _cache={sessioni};
-  if(window.LEO_EMBED){try{parent.postMessage({type:'leo:saved'},'https://fly98.github.io');}catch(e){}}
+  if(window.LEO_EMBED){try{parent.postMessage({type:'leo:saved'}, window.LEO_PO());}catch(e){}}
 }
 
 async function salva(){
@@ -1073,7 +1075,7 @@ async function delSto(idx){
   await fetch(WORKER+'?action=saveStorico',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(hist)});
   _cache=hist; renderSto(hist);
   // avviso Quadra di ricaricare saldi e movimenti
-  if(window.LEO_EMBED){try{parent.postMessage({type:'leo:imported',count:-del},'https://fly98.github.io');}catch(e){}}
+  if(window.LEO_EMBED){try{parent.postMessage({type:'leo:imported',count:-del}, window.LEO_PO());}catch(e){}}
   if(err) alert('\u26a0\ufe0f Sessione eliminata, ma '+err+' voce/i non sono state rimosse dai conti: controlla in Quadra.');
 }
 
@@ -1378,7 +1380,7 @@ async function _doExportICompta(s, saveStorico) {
     }
 
     // Notifica iCompta: aggiorna conti e movimenti senza ricaricare la pagina
-    if (window.LEO_EMBED) { try { parent.postMessage({type:'leo:imported', count: ok}, 'https://fly98.github.io'); } catch(e){} }
+    if (window.LEO_EMBED) { try { parent.postMessage({type:'leo:imported', count: ok}, window.LEO_PO()); } catch(e){} }
 
     // Successo: il pulsante RESTA disabilitato per impedire un doppio import
     if (btn) { btn.textContent = '✅ Importato ('+ok+')'; }
