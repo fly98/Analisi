@@ -3,6 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+// iPhone Duo, schermo esterno: il sistema toglie ~84px a destra a tutta la pagina (ora, camera, segnale). Senza «viewport-fit=cover» la pagina resta
+// stretta anche sotto la striscia, dove non serve. Qui lo si riconosce (pagina piu' stretta dello schermo, a schermo piccolo, aperta come app),
+// lo si ricorda e si ricarica una volta: dal giro dopo la pagina usa tutta la larghezza e si scosta solo in alto, dove sta la striscia.
+(function(){ try{
+  var m=localStorage.getItem("duo"), ricordato=localStorage.getItem("duoA")==="1";
+  var app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(screen.width>600){ localStorage.removeItem("duoA"); ricordato=false; }
+  else if(!ricordato && m!=="0" && app && innerWidth<=600 && screen.width-innerWidth>=60 && !sessionStorage.getItem("duoProvato")){
+    sessionStorage.setItem("duoProvato","1"); localStorage.setItem("duoA","1"); location.reload(); return; }
+  if(m==="1"||(ricordato&&m!=="0")){ document.querySelector('meta[name=viewport]').content+=", viewport-fit=cover"; document.documentElement.classList.add("duo"); }
+}catch(e){} })();
+</script>
 <title>Arrivi · InternoUno</title>
 <link rel="manifest" href="manifest-arrivi.json">
 <!-- iOS -->
@@ -25,6 +38,9 @@
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   body{background:var(--paper);color:var(--ink);font-family:var(--sysfont);line-height:1.47;padding:0 0 60px;-webkit-font-smoothing:antialiased;}
+  /* Duo (schermo esterno): tutta la larghezza, ma testata, date e ricerca si fermano prima della striscia di sistema in alto a destra */
+  html.duo body{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px));}
+  html.duo header,html.duo .controls,html.duo .quick,html.duo .search-box{padding-right:max(env(safe-area-inset-right,0px),18vw);}
   header{padding:44px 20px 22px;text-align:center;}
   .eyebrow{font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px;}
   h1{font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-0.02em;}
@@ -808,7 +824,7 @@ function attrInChat(phone, testo, nome){
   return `data-t9="${t9}" data-inchat="${u.replace(/"/g,"&quot;")}"`;
 }
 // ---- aggiornamento dell'app (06/12/2026): toccando «InternoUno» si ricarica l'ultima versione; in piu' si controlla da soli all'apertura e al ritorno ----
-const VERSIONE_APP = "06/12 14:13";   // cambiarla a ogni pubblicazione
+const VERSIONE_APP = "15/12 00:10";   // cambiarla a ogni pubblicazione
 async function aggiornaApp(forzato){
   const t=document.getElementById("titoloApp");
   try{
