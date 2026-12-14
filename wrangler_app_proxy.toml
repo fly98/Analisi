@@ -1,0 +1,9 @@
+name = "app-proxy"
+main = "app_proxy.js"
+compatibility_date = "2024-09-23"
+
+# Un dominio per ogni app (si aggiunge una riga per volta, dopo averla messa in APPS dentro app_proxy.js).
+# Cloudflare crea da solo il record DNS e il certificato.
+routes = [
+  { pattern = "quadra.interno1.it", custom_domain = true },
+]
