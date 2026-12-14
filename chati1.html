@@ -237,6 +237,10 @@
   /* iPhone Duo, schermo esterno: la striscia del sistema (ora, camera, segnale) copre l'angolo in alto a destra (~16% della larghezza, ~35% dell'altezza).
      Solo con la modalita' «Duo» accesa (si accende dal riquadro delle misure): testata, ricerca e filtri si fermano prima, e la prima chat dell'elenco pure. */
   html.duo .alto{padding-right:max(env(safe-area-inset-right,0px),18vw);box-sizing:border-box;}
+  /* dentro la conversazione la striscia occupa meno di quanto il sistema riserva (e la testata ha gia' 12px suoi): si recupera, e il numero va sotto il nome */
+  html.duo #altoC{padding-right:calc(max(env(safe-area-inset-right,0px),18vw) - 16px);}
+  html.duo #altoC .tit{min-width:0;}
+  html.duo #altoC .tit #sottoTitolo{display:block;margin:1px 0 0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   /* nel menu dei messaggi non si seleziona niente: ne' faccine ne' testo sotto */
   body.conmenu,body.conmenu *,#menuMsg,#menuMsg *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
   #menuMsg .box.attesa{pointer-events:none;}
@@ -439,7 +443,10 @@
   const duoSiNo=()=>{let m=""; try{m=localStorage.getItem("duo")||"";}catch(e){}
     const p=document.createElement("div"); p.style.cssText="position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)"; document.body.appendChild(p);
     const c=getComputedStyle(p), dx=parseFloat(c.paddingRight)||0, sx=parseFloat(c.paddingLeft)||0; p.remove();
-    const auto=dx>=60&&sx===0&&innerWidth<=600; document.documentElement.classList.toggle("duo",m==="1"||(auto&&m!=="0"));};
+    const auto=dx>=60&&sx===0&&innerWidth<=600; const duo=m==="1"||(auto&&m!=="0"); document.documentElement.classList.toggle("duo",duo);
+    // il numero di telefono sta sotto il nome nella testata della conversazione (solo in Duo); altrove torna dov'era
+    const st=document.getElementById("sottoTitolo"), tit=document.querySelector("#altoC .tit"), ancora=document.querySelector("#altoC .agg.inchat");
+    if(st&&tit&&ancora){ if(duo&&st.parentNode!==tit)tit.appendChild(st); else if(!duo&&st.parentNode===tit)ancora.after(st); }};
   window.duoSiNo=duoSiNo; document.addEventListener("DOMContentLoaded",duoSiNo); addEventListener("resize",duoSiNo); addEventListener("orientationchange",duoSiNo);
   window.giraTema=function(){tema={auto:"chiaro",chiaro:"scuro",scuro:"auto"}[tema]; try{localStorage.setItem(CHIAVE,tema);}catch(e){} applica();};
   applica();
@@ -508,7 +515,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "14/12 22:50";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "14/12 23:20";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
