@@ -989,7 +989,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.3</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.4</span>
     </div>
   </div>
 </div>
@@ -4210,7 +4210,10 @@ function _autoLog(logId, msg, type) {
       '/api/enable-banking/transactions?session_key=' + encodeURIComponent(cfg.sessionKey) +
       '&account_id=' + encodeURIComponent(uid) +
       '&date_from=' + dateFrom);
-    if (!data.ok) throw new Error(JSON.stringify(data));
+    if (!data.ok) {
+      if (JSON.stringify(data).indexOf('ASPSP_TIMEOUT') >= 0) throw new Error('La banca non ha risposto in tempo (ho gia\' riprovato 3 volte). Non è un problema di Quadra: riprova tra qualche minuto, oppure scarica meno giorni.');
+      throw new Error(JSON.stringify(data));
+    }
     _ebLog(tipo, '✅ ' + (data.transactions||[]).length + ' transazioni ricevute');
     var txs = data.transactions || [];
     // Converti in formato sellaMovimenti per riusare la stessa tabella di revisione

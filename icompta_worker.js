@@ -1136,8 +1136,15 @@ var icompta_worker_default = {
         if (!raw) return err('Sessione non trovata', 404);
         const jwt = await makeEBJwt(env);
         const txUrl = 'https://api.enablebanking.com/accounts/' + accountId + '/transactions?date_from=' + dateFrom;
-        const resp = await fetch(txUrl, { headers: { 'Authorization': 'Bearer ' + jwt } });
-        const data = await resp.json();
+        // Le banche ogni tanto vanno in timeout (ASPSP_TIMEOUT 408) o rispondono 5xx/429:
+        // si riprova fino a 3 volte con una breve pausa prima di dare errore.
+        let resp, data;
+        for (let tentativo = 1; tentativo <= 3; tentativo++) {
+          resp = await fetch(txUrl, { headers: { 'Authorization': 'Bearer ' + jwt } });
+          data = await resp.json().catch(() => ({}));
+          if (resp.ok || !(resp.status === 408 || resp.status === 429 || resp.status >= 500)) break;
+          if (tentativo < 3) await new Promise(r => setTimeout(r, 2500 * tentativo));
+        }
         if (!resp.ok) return err('EB transactions error: ' + JSON.stringify(data), resp.status);
         return json({ ok: true, transactions: data.transactions || [], continuation_key: data.continuation_key });
       } catch(e) {
