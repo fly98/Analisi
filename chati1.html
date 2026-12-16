@@ -246,6 +246,13 @@
     html.duo #altoL{padding-right:0;}
     html.duo #altoC{padding-right:max(env(safe-area-inset-right,0px),13vw);}
   }
+  /* Duo: giorni, tema e nuova conversazione stanno in un solo pulsante a tre barrette, cosi' il titolo non viene tagliato */
+  #bMenu{display:none;}
+  html.duo #bMenu{display:inline-flex;margin-left:auto;}
+  #menuTre{display:none;position:fixed;z-index:99999;min-width:240px;padding:8px;border-radius:16px;background:var(--paper);border:1px solid var(--line);box-shadow:0 10px 30px #0007;flex-direction:column;gap:4px;}
+  #menuTre.on{display:flex;}
+  #menuTre .rigaM{display:flex;align-items:center;gap:12px;padding:4px 6px;font-size:15px;}
+  #menuTre .ib,#menuTre label.giorni{margin-left:0!important;flex:none;}
   /* nel menu dei messaggi non si seleziona niente: ne' faccine ne' testo sotto */
   body.conmenu,body.conmenu *,#menuMsg,#menuMsg *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
   #menuMsg .box.attesa{pointer-events:none;}
@@ -445,13 +452,30 @@
   const ipad=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   if(ipad&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad-app");
   // iPhone Duo, schermo esterno: il sistema riserva ~84px a destra (e niente a sinistra) per ora/camera/segnale. Si riconosce da solo; il riquadro delle misure puo' forzarlo (1) o escluderlo (0)
+  // Duo: i tre comandi (giorni, tema, nuova conversazione; e notifiche se compaiono) si spostano in un menu a tre barrette; fuori dal Duo tornano al loro posto
+  const menuTre=duo=>{const testa=document.querySelector("#altoL .testa"); if(!testa)return;
+    const el={g:testa.querySelector("label.giorni")||document.querySelector("#menuTre label.giorni"),n:document.getElementById("bNotif"),t:document.getElementById("bTema"),u:document.getElementById("bNuova")};
+    let b=document.getElementById("bMenu"), m=document.getElementById("menuTre");
+    if(!b){ b=document.createElement("button"); b.type="button"; b.id="bMenu"; b.className="ib"; b.title="Menu"; b.setAttribute("aria-label","Menu");
+      b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'; testa.appendChild(b);
+      m=document.createElement("div"); m.id="menuTre"; document.body.appendChild(m);
+      const riga=(k,t)=>{const r=document.createElement("div"); r.className="rigaM"; r.dataset.k=k; const sp=document.createElement("span"); sp.textContent=t; r.appendChild(sp); m.appendChild(r);};
+      riga("g","Giorni mostrati"); riga("n","Notifiche"); riga("t","Chiaro / scuro"); riga("u","Nuova conversazione");
+      const chiudi=()=>m.classList.remove("on");
+      b.onclick=e=>{e.stopPropagation(); if(m.classList.toggle("on")){const q=b.getBoundingClientRect(); m.style.top=(q.bottom+6)+"px"; m.style.right=Math.max(8,innerWidth-q.right)+"px";
+        m.querySelectorAll(".rigaM").forEach(r=>{const x=r.firstChild&&el[r.dataset.k]; r.style.display=(x&&getComputedStyle(x).display==="none")?"none":"flex";});}};
+      m.addEventListener("click",e=>{e.stopPropagation(); if(e.target.closest("#bNuova"))chiudi();});
+      document.addEventListener("click",chiudi); addEventListener("resize",chiudi);
+    }
+    if(duo){ m.querySelectorAll(".rigaM").forEach(r=>{const x=el[r.dataset.k]; if(x&&x.parentNode!==r)r.insertBefore(x,r.firstChild);}); }
+    else{ m.classList.remove("on"); [el.g,el.n,el.t,el.u].forEach(x=>{if(x&&x.parentNode!==testa)testa.appendChild(x);}); }};
   const duoSiNo=()=>{let m=""; try{m=localStorage.getItem("duo")||"";}catch(e){}
     const p=document.createElement("div"); p.style.cssText="position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)"; document.body.appendChild(p);
     const c=getComputedStyle(p), dx=parseFloat(c.paddingRight)||0, sx=parseFloat(c.paddingLeft)||0; p.remove();
     const auto=dx>=40&&sx===0&&Math.min(innerWidth,innerHeight)<=520; const duo=m==="1"||(auto&&m!=="0"); document.documentElement.classList.toggle("duo",duo);
     // il numero di telefono sta sotto il nome nella testata della conversazione (solo in Duo); altrove torna dov'era
     const st=document.getElementById("sottoTitolo"), tit=document.querySelector("#altoC .tit"), ancora=document.querySelector("#altoC .agg.inchat");
-    if(st&&tit&&ancora){ if(duo&&st.parentNode!==tit)tit.appendChild(st); else if(!duo&&st.parentNode===tit)ancora.after(st); }};
+    menuTre(duo); if(st&&tit&&ancora){ if(duo&&st.parentNode!==tit)tit.appendChild(st); else if(!duo&&st.parentNode===tit)ancora.after(st); }};
   window.duoSiNo=duoSiNo; document.addEventListener("DOMContentLoaded",duoSiNo); addEventListener("resize",duoSiNo); addEventListener("orientationchange",duoSiNo);
   window.giraTema=function(){tema={auto:"chiaro",chiaro:"scuro",scuro:"auto"}[tema]; try{localStorage.setItem(CHIAVE,tema);}catch(e){} applica();};
   applica();
@@ -520,7 +544,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "16/12 00:30";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "16/12 01:00";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
