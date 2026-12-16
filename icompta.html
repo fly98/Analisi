@@ -989,7 +989,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.5</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.6</span>
     </div>
   </div>
 </div>
@@ -5383,9 +5383,8 @@ function _ebIsLimitError(msg) {
 
 
 // Rinnovo manuale dell'autorizzazione della banca (link nel modal import).
-function import2Reauth(ev) {
-  if (ev) ev.preventDefault();
-  var cfg = IMPORT2_CONFIGS[IMPORT2_STATE.accName];
+function import2Reauth(name) {
+  var cfg = IMPORT2_CONFIGS[name || IMPORT2_STATE.accName];
   if (!cfg || !cfg.ebTipo) return;
   if (!confirm('Rinnovare l\'autorizzazione di ' + (cfg.chip || cfg.accountName) + '?\n\n'
       + 'Si apre la pagina della banca per l\'autenticazione. Al termine torna qui e riprova lo scarico.')) return;
@@ -5657,7 +5656,18 @@ async function openImport2(accountName) {
       ? 'border:1.5px solid var(--anthracite);background:var(--anthracite);color:#fff;font-weight:700;'
       : 'border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-weight:600;');
     chip.textContent = c.chip || c.title;
-    if (!active) chip.addEventListener('click', function(){ openImport2(name); });
+    chip.style.webkitTouchCallout = 'none'; chip.style.webkitUserSelect = 'none'; chip.style.userSelect = 'none';
+    // Tocco = apri il conto; tenendo premuto (0,7 s) su una banca collegata = rinnova l'autorizzazione
+    (function(chipName, chipCfg, isActive){
+      var timer = null, fired = false;
+      function start(){ fired = false; if (!chipCfg.ebTipo) return; timer = setTimeout(function(){ fired = true; timer = null; try{ if (navigator.vibrate) navigator.vibrate(30); }catch(e){} import2Reauth(chipName); }, 700); }
+      function stop(){ if (timer) { clearTimeout(timer); timer = null; } }
+      chip.addEventListener('touchstart', start, {passive:true});
+      chip.addEventListener('mousedown', start);
+      ['touchend','touchmove','touchcancel','mouseup','mouseleave'].forEach(function(e){ chip.addEventListener(e, stop); });
+      chip.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+      chip.addEventListener('click', function(e){ if (fired) { fired = false; e.preventDefault(); return; } if (!isActive) openImport2(chipName); });
+    })(name, c, active);
     sel.appendChild(chip);
   });
 
@@ -5669,8 +5679,6 @@ async function openImport2(accountName) {
     autoBtn.querySelector('span:last-child').textContent = cfg.autoLabel;
     autoBtn.querySelector('span:first-child').textContent = isEB ? '🏦' : '📥';
   } else { autoBtn.style.display = 'none'; }
-  var reauth = document.getElementById('imp2-reauth');
-  if (reauth) reauth.style.display = isEB ? 'block' : 'none';
 
   // area file: mostrata SEMPRE (anche per conti EB) come fallback manuale
   var dropWrap = document.getElementById('imp2-drop');
@@ -6362,9 +6370,6 @@ async function import2SessionDelete(s) {
       <button id="imp2-auto-btn" onclick="import2AutoDownload()" style="width:100%;padding:12px;border-radius:10px;border:none;background:var(--anthracite);color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px">
         <span>📥</span> <span>Scarica automaticamente</span>
       </button>
-      <div id="imp2-reauth" style="display:none;margin:0 0 12px">
-        <button onclick="import2Reauth(event)" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:var(--gray1);color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer">🔑 Rinnova autorizzazione banca</button>
-      </div>
       <div id="imp2-or-sep" style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
         <div style="flex:1;height:1px;background:var(--border)"></div>
         <span style="font-size:12px;color:var(--faint)">oppure</span>
