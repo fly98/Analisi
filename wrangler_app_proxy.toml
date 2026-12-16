@@ -12,4 +12,5 @@ routes = [
   { pattern = "utilizzo.interno1.it", custom_domain = true },
   { pattern = "clip.interno1.it", custom_domain = true },
   { pattern = "buste.interno1.it", custom_domain = true },
+  { pattern = "cassa.interno1.it", custom_domain = true },
 ]

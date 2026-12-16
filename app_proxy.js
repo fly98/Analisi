@@ -21,6 +21,8 @@ const APPS = {
     icone: ic('/Analisi/icons-app/utilizzo-'), colore: '#176a80' },
   'clip.interno1.it': { nome: 'FlyClip', titolo: 'Clip', base: '/FlyClip/', home: 'index.html',
     icone: { i180: '/FlyClip/apple-touch-icon.png', i192: '/FlyClip/icon-192.png', i512: '/FlyClip/icon-512.png' }, colore: '#0e1116' },
+  'cassa.interno1.it': { nome: 'InternoUno Cassa', titolo: 'Cassa', base: '/Analisi/', home: 'fisco.html',
+    icone: ic('/Analisi/fisco-icon-'), colore: '#f2f2f7' },
   'buste.interno1.it': { nome: 'Buste paga', titolo: 'Buste', base: '/Badante/', home: 'index.html',
     icone: ic('/Analisi/icons-app/buste-'), colore: '#2a7a52' },
 };
