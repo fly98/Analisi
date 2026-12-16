@@ -472,7 +472,7 @@
   const duoSiNo=()=>{let m=""; try{m=localStorage.getItem("duo")||"";}catch(e){}
     const p=document.createElement("div"); p.style.cssText="position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)"; document.body.appendChild(p);
     const c=getComputedStyle(p), dx=parseFloat(c.paddingRight)||0, sx=parseFloat(c.paddingLeft)||0; p.remove();
-    const auto=dx>=40&&sx===0&&Math.min(innerWidth,innerHeight)<=520; const duo=m==="1"||(auto&&m!=="0"); document.documentElement.classList.toggle("duo",duo);
+    const piccolo=Math.min(innerWidth,innerHeight)<=520; /* solo lo schermo esterno (lato corto ~466): sullo schermo grande aperto la modalita' Duo non vale mai, nemmeno se forzata */ const auto=dx>=40&&sx===0&&piccolo; const duo=piccolo&&(m==="1"||(auto&&m!=="0")); document.documentElement.classList.toggle("duo",duo);
     // il numero di telefono sta sotto il nome nella testata della conversazione (solo in Duo); altrove torna dov'era
     const st=document.getElementById("sottoTitolo"), tit=document.querySelector("#altoC .tit"), ancora=document.querySelector("#altoC .agg.inchat");
     menuTre(duo); if(st&&tit&&ancora){ if(duo&&st.parentNode!==tit)tit.appendChild(st); else if(!duo&&st.parentNode===tit)ancora.after(st); }};
@@ -544,7 +544,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "16/12 01:20";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "16/12 01:40";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
