@@ -989,7 +989,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.4</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.5</span>
     </div>
   </div>
 </div>
@@ -6146,9 +6146,6 @@ async function import2SessionDelete(s) {
         </select>
       </div>
       <div id="eb-log-azienda" style="display:none;background:#1a1a1a;border-radius:8px;padding:8px 10px;max-height:100px;overflow-y:auto;font-family:monospace;font-size:11px;margin-bottom:8px"></div>
-      <div id="imp2-reauth" style="display:none;text-align:center;margin:-4px 0 10px">
-        <a href="#" onclick="import2Reauth(event)" style="font-size:12.5px;color:var(--muted);text-decoration:underline">Rinnova autorizzazione banca</a>
-      </div>
       <div id="imp2-or-sep" style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
         <div style="flex:1;height:1px;background:var(--border)"></div>
         <span style="font-size:12px;color:var(--faint)">oppure</span>
@@ -6365,6 +6362,9 @@ async function import2SessionDelete(s) {
       <button id="imp2-auto-btn" onclick="import2AutoDownload()" style="width:100%;padding:12px;border-radius:10px;border:none;background:var(--anthracite);color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px">
         <span>📥</span> <span>Scarica automaticamente</span>
       </button>
+      <div id="imp2-reauth" style="display:none;margin:0 0 12px">
+        <button onclick="import2Reauth(event)" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:var(--gray1);color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer">🔑 Rinnova autorizzazione banca</button>
+      </div>
       <div id="imp2-or-sep" style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
         <div style="flex:1;height:1px;background:var(--border)"></div>
         <span style="font-size:12px;color:var(--faint)">oppure</span>
