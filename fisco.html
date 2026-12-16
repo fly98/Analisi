@@ -432,6 +432,11 @@ button:active{transform:scale(.97)}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){header,.tabs{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 .kpis:empty{display:none}
+.tabs{background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(2.5px) saturate(200%);backdrop-filter:blur(2.5px) saturate(200%);border:.5px solid rgba(120,120,128,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.35),0 8px 28px rgba(0,0,0,.18)}
+.tab{color:var(--ink);text-shadow:0 0 6px var(--surface),0 0 3px var(--surface)}
+.tab.on{background:rgba(118,118,128,.18)}
+html.scuro .tabs{background:rgba(44,44,48,.20);border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 28px rgba(0,0,0,.5)}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.tabs,html.scuro .tabs{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 #tipo-doc{justify-content:flex-start;scrollbar-width:none}
 #tipo-doc button{flex:1 0 auto;white-space:nowrap;padding:6px 12px}
 /* bande colorate di stato */
@@ -804,7 +809,7 @@ function ricaricaVista(){
 /* ---------- caricamento ---------- */
 async function carica(){
   const dal = $('#dal').value, al = $('#al').value;
-  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v101';
+  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v102';
   $('#lista').innerHTML = '<div class="loading">Caricamento…</div>';
   try{
     DATI = await api(`/elenco?dal=${dal}&al=${al}`);
