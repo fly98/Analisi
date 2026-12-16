@@ -1117,7 +1117,22 @@ var icompta_worker_default = {
         const accs = (data.accounts_data && data.accounts_data.length) ? data.accounts_data
                    : (data.accounts || []);
         if (accs.length) {
-          sd.accounts = accs;
+          // Non perdere IBAN/valuta già salvati: accounts_data di EB non li contiene,
+          // e senza IBAN l'import sceglierebbe il conto sbagliato.
+          const vecchi = Array.isArray(sd.accounts) ? sd.accounts : [];
+          let merged = accs.map(a => {
+            const o = vecchi.find(x => x && typeof x === 'object' && x.uid === (a && a.uid));
+            return o ? Object.assign({}, a, o) : a;
+          });
+          // Ripristino manuale: set_iban=uid:ultime4cifre,uid:ultime4cifre
+          const setIban = url.searchParams.get('set_iban');
+          if (setIban) {
+            setIban.split(',').forEach(pair => {
+              const [uid, suf] = pair.split(':');
+              merged = merged.map(a => a.uid === uid ? Object.assign({}, a, { account_id: { iban: 'IT00X' + suf } }) : a);
+            });
+          }
+          sd.accounts = merged;
           await env.ICOMPTA_KV.put(sessionKey, JSON.stringify(sd));
         }
         return json({ ok: true, updated: accs.length > 0, status: data.status, accounts: accs, raw: data });
