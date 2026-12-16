@@ -375,10 +375,11 @@ dialog::backdrop{background:rgba(10,25,45,.45)}
   .card{padding:14px 16px}
 }
 </style>
-<style id="apple" media="not all">
+<style id="apple">
 :root{--bg:#f2f2f7;--surface:#fff;--ink:#1c1c1e;--muted:#6c6c70;--line:rgba(60,60,67,.14);--fill:rgba(118,118,128,.12);--accent:#007aff;--ok:#1f7a3d;--ok-bg:#e3f4e8;--warn:#a85a00;--warn-bg:#fff0dc;--info:#0062cc;--info-bg:#e5f1ff;--off:#6c6c70;--off-bg:#eeeef0;--danger:#d70015;--radius:18px;--glass:rgba(249,249,251,.72);--seg-on:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--surface:#1c1c1e;--ink:#f2f2f7;--muted:#98989f;--line:rgba(84,84,88,.5);--fill:rgba(118,118,128,.26);--accent:#0a84ff;--ok:#30d158;--ok-bg:rgba(48,209,88,.16);--warn:#ff9f0a;--warn-bg:rgba(255,159,10,.17);--info:#64b5ff;--info-bg:rgba(10,132,255,.18);--off:#98989f;--off-bg:#2c2c2e;--danger:#ff453a;--glass:rgba(28,28,30,.72);--seg-on:#636366}}
-body{font-size:17px;padding-bottom:calc(96px + env(safe-area-inset-bottom));color-scheme:light dark}
+html{color-scheme:light}
+html.scuro{color-scheme:dark;--bg:#000;--surface:#1c1c1e;--ink:#f2f2f7;--muted:#98989f;--line:rgba(84,84,88,.5);--fill:rgba(118,118,128,.26);--accent:#0a84ff;--ok:#30d158;--ok-bg:rgba(48,209,88,.16);--warn:#ff9f0a;--warn-bg:rgba(255,159,10,.17);--info:#64b5ff;--info-bg:rgba(10,132,255,.18);--off:#98989f;--off-bg:#2c2c2e;--danger:#ff453a;--glass:rgba(28,28,30,.72);--seg-on:#636366}
+body{font-size:17px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 header{background:var(--glass);color:var(--ink);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid var(--line);padding-left:20px;padding-right:16px;padding-bottom:10px}
 .htop{align-items:center}
 h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
@@ -466,22 +467,24 @@ main{padding:10px 12px}
 body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 dialog:not(#dlg-ant){max-height:92dvh}
-@media(prefers-color-scheme:dark){
- [style*="background:#fff"],[style*="rgb(255, 255, 255)"]{background:var(--surface)!important}
- [style*="var(--ok-bg),#fff"]{background:var(--ok-bg)!important}
- .tab-iva th{background:var(--surface)}
- .massa{border-color:var(--line)}
-}
+html.scuro [style*="background:#fff"],html.scuro [style*="rgb(255, 255, 255)"]{background:var(--surface)!important}
+html.scuro [style*="var(--ok-bg),#fff"]{background:var(--ok-bg)!important}
+html.scuro .tab-iva th{background:var(--surface)}
+html.scuro .massa{border-color:var(--line)}
 </style>
 <script>
-/* grafica nuova: si torna alla classica con il pulsante in alto (o ?grafica=classica) */
-var GRAFICA='nuova';
-try{
-  var q=new URLSearchParams(location.search).get('grafica');
-  if(q) localStorage.setItem('fisco_grafica',q);
-  GRAFICA=localStorage.getItem('fisco_grafica')||'nuova';
-}catch(e){}
-if(GRAFICA!=='classica') document.getElementById('apple').media='all';
+/* tema: auto (segue l'iPhone), chiaro o scuro */
+var TEMA='auto';
+try{ TEMA=localStorage.getItem('fisco_tema')||'auto'; }catch(e){}
+var MQ=matchMedia('(prefers-color-scheme: dark)');
+function applicaTema(){
+  var scuro = TEMA==='scuro' || (TEMA==='auto' && MQ.matches);
+  document.documentElement.classList.toggle('scuro',scuro);
+  var m=document.querySelector('meta[name=theme-color]');
+  if(m) m.content=scuro?'#000000':'#f2f2f7';
+}
+applicaTema();
+if(MQ.addEventListener) MQ.addEventListener('change',applicaTema);
 </script>
 </head>
 <body>
@@ -491,7 +494,7 @@ if(GRAFICA!=='classica') document.getElementById('apple').media='all';
     <h1>InternoUno Cassa</h1>
     <div style="display:flex;align-items:center;gap:10px">
       <span class="sub" id="periodo"></span>
-      <button id="grafica" title="Cambia grafica (nuova / classica)"
+      <button id="tema" title="Tema"
         style="border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#c3d2e6;
                font:inherit;font-size:15px;line-height:1;padding:5px 9px;border-radius:8px;cursor:pointer">&#9680;</button>
       <button id="ricarica" title="Ricarica"
@@ -612,18 +615,20 @@ if(GRAFICA!=='classica') document.getElementById('apple').media='all';
 
 <script>
 (function(){
-  var b=document.getElementById('grafica');
-  b.onclick=function(){
-    try{localStorage.setItem('fisco_grafica',GRAFICA==='classica'?'nuova':'classica');}catch(e){}
-    location.replace(location.pathname);
-  };
-  if(GRAFICA==='classica') return;
   var h=document.querySelector('h1'), box=document.createElement('div');
   h.textContent='Cassa';
   h.parentNode.insertBefore(box,h); box.appendChild(h); box.appendChild(document.getElementById('periodo'));
   document.body.appendChild(document.querySelector('.tabs'));
-  var m=document.querySelector('meta[name=theme-color]');
-  m.content=matchMedia('(prefers-color-scheme: dark)').matches?'#000000':'#f2f2f7';
+  var b=document.getElementById('tema');
+  var NOMI={auto:'Auto',chiaro:'Chiaro',scuro:'Scuro'}, DOPO={auto:'chiaro',chiaro:'scuro',scuro:'auto'};
+  function scrivi(){ b.textContent={auto:'\u25D0',chiaro:'\u2600\uFE0E',scuro:'\u263E'}[TEMA]||'\u25D0'; b.title='Tema: '+NOMI[TEMA]; }
+  if(!NOMI[TEMA]) TEMA='auto';
+  scrivi();
+  b.onclick=function(){
+    TEMA=DOPO[TEMA];
+    try{localStorage.setItem('fisco_tema',TEMA);}catch(e){}
+    applicaTema(); scrivi(); toast('Tema: '+NOMI[TEMA]+(TEMA==='auto'?' (segue l\u2019iPhone)':''));
+  };
 })();
 </script>
 <script>
@@ -799,7 +804,7 @@ function ricaricaVista(){
 /* ---------- caricamento ---------- */
 async function carica(){
   const dal = $('#dal').value, al = $('#al').value;
-  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v100';
+  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v101';
   $('#lista').innerHTML = '<div class="loading">Caricamento…</div>';
   try{
     DATI = await api(`/elenco?dal=${dal}&al=${al}`);
