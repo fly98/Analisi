@@ -248,7 +248,7 @@
   }
   /* Duo: giorni, tema e nuova conversazione stanno in un solo pulsante a tre barrette, cosi' il titolo non viene tagliato */
   #bMenu{display:none;}
-  html.duo #bMenu{display:inline-flex;margin-left:auto;}
+  html.duo #bMenu{display:inline-flex;align-items:center;justify-content:center;padding:0;margin-left:auto;line-height:0;} #bMenu svg{display:block;margin:auto;}
   #menuTre{display:none;position:fixed;z-index:99999;min-width:240px;padding:8px;border-radius:16px;background:var(--paper);border:1px solid var(--line);box-shadow:0 10px 30px #0007;flex-direction:column;gap:4px;}
   #menuTre.on{display:flex;}
   #menuTre .rigaM{display:flex;align-items:center;gap:12px;padding:4px 6px;font-size:15px;}
@@ -544,7 +544,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "16/12 01:00";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "16/12 01:20";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
