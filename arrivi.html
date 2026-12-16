@@ -40,7 +40,8 @@
   body{background:var(--paper);color:var(--ink);font-family:var(--sysfont);line-height:1.47;padding:0 0 60px;-webkit-font-smoothing:antialiased;}
   /* Duo (schermo esterno): tutta la larghezza, ma testata, date e ricerca si fermano prima della striscia di sistema in alto a destra */
   html.duo body{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px));}
-  html.duo header,html.duo .controls,html.duo .quick,html.duo .search-box{padding-right:max(env(safe-area-inset-right,0px),18vw);}
+  /* solo a schermo chiuso (stretto): da aperto la pagina e' larga e il contenuto resta centrato (16/12/2026) */
+  @media (max-width:600px){ html.duo header,html.duo .controls,html.duo .quick,html.duo .search-box{padding-right:max(env(safe-area-inset-right,0px),18vw);} }
   header{padding:44px 20px 22px;text-align:center;}
   .eyebrow{font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px;}
   h1{font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-0.02em;}
@@ -824,7 +825,7 @@ function attrInChat(phone, testo, nome){
   return `data-t9="${t9}" data-inchat="${u.replace(/"/g,"&quot;")}"`;
 }
 // ---- aggiornamento dell'app (06/12/2026): toccando «InternoUno» si ricarica l'ultima versione; in piu' si controlla da soli all'apertura e al ritorno ----
-const VERSIONE_APP = "16/12 14:50";   // cambiarla a ogni pubblicazione
+const VERSIONE_APP = "16/12 18:05";   // cambiarla a ogni pubblicazione
 async function aggiornaApp(forzato){
   const t=document.getElementById("titoloApp");
   try{
