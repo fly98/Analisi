@@ -1,24 +1,20 @@
 {
-  "generatoIl": "2026-12-14T10:48:09.096Z",
+  "generatoIl": "2026-12-17T11:21:16.778Z",
   "finestraMesi": 36,
   "semivitaMesi": 5.5,
   "strutture": {
     "deluxe": {
       "nome": "InternoUno Deluxe",
       "pagename": "internouno-deluxe",
-      "totaleRecensioniRaccolte": 689,
+      "totaleRecensioniRaccolte": 693,
       "displayedScore": 8.6,
       "displayedInterno": {
         "voto": 8.6,
-        "quante": 689
+        "quante": 693
       },
-      "displayedScoreLetto": "2026-12-14T10:47:30.010Z",
+      "displayedScoreLetto": "2026-12-17T11:20:36.607Z",
       "displayedCount": 693,
       "recensioni": [
-        {
-          "data": "2023-12-14",
-          "punteggio": 10
-        },
         {
           "data": "2023-12-20",
           "punteggio": 8
@@ -2770,548 +2766,568 @@
         {
           "data": "2026-12-13",
           "punteggio": 10
-        }
-      ],
-      "mediaFlat": 8.45203488372093,
-      "mediaPonderata": 8.545511489429364,
-      "sommaPesi": 147.98982518906126,
-      "serieStorica": [
-        {
-          "data": "2024-12-13",
-          "mediaPonderata": 8.243767567855299,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2024-12-20",
-          "mediaPonderata": 8.248398173025663,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2024-12-27",
-          "mediaPonderata": 8.283399296784165,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-01-03",
-          "mediaPonderata": 8.280848157917394,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-01-10",
-          "mediaPonderata": 8.30122869691131,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-01-17",
-          "mediaPonderata": 8.267536706166638,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-01-24",
-          "mediaPonderata": 8.287915454080476,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-01-31",
-          "mediaPonderata": 8.306258860687693,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-02-07",
-          "mediaPonderata": 8.290014686419207,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-02-14",
-          "mediaPonderata": 8.317223940712985,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-02-21",
-          "mediaPonderata": 8.320364821021975,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-02-28",
-          "mediaPonderata": 8.385817620981754,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-03-07",
-          "mediaPonderata": 8.382634330944157,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-03-14",
-          "mediaPonderata": 8.381009998332631,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-03-21",
-          "mediaPonderata": 8.329905644113127,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-03-28",
-          "mediaPonderata": 8.370076965347168,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-04-04",
-          "mediaPonderata": 8.359759284766975,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-04-11",
-          "mediaPonderata": 8.382217497333263,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-04-18",
-          "mediaPonderata": 8.38575806278579,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-04-25",
-          "mediaPonderata": 8.375556948309669,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-05-02",
-          "mediaPonderata": 8.369893771091428,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-05-09",
-          "mediaPonderata": 8.323805955281035,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-05-16",
-          "mediaPonderata": 8.306719876068476,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-05-23",
-          "mediaPonderata": 8.327352163729254,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-05-30",
-          "mediaPonderata": 8.32752397814831,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-06-06",
-          "mediaPonderata": 8.34737405089865,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-06-13",
-          "mediaPonderata": 8.337449941864508,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-06-20",
-          "mediaPonderata": 8.334823180846351,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-06-27",
-          "mediaPonderata": 8.363798190505682,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-07-04",
-          "mediaPonderata": 8.351996051321699,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-07-11",
-          "mediaPonderata": 8.365240133845791,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-07-18",
-          "mediaPonderata": 8.37153822715238,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-07-25",
-          "mediaPonderata": 8.358860552301518,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-08-01",
-          "mediaPonderata": 8.392968760936542,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-08-08",
-          "mediaPonderata": 8.424821325199508,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-08-15",
-          "mediaPonderata": 8.425215145754649,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-08-22",
-          "mediaPonderata": 8.418648424366895,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-08-29",
-          "mediaPonderata": 8.419075079065404,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-09-05",
-          "mediaPonderata": 8.428475535984994,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-09-12",
-          "mediaPonderata": 8.44675013539672,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-09-19",
-          "mediaPonderata": 8.372502716309981,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-09-26",
-          "mediaPonderata": 8.39356284831515,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-10-03",
-          "mediaPonderata": 8.371327142264818,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-10-10",
-          "mediaPonderata": 8.361949354937897,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-10-17",
-          "mediaPonderata": 8.39448456839512,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-10-24",
-          "mediaPonderata": 8.399732688091223,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-10-31",
-          "mediaPonderata": 8.349092398897103,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-11-07",
-          "mediaPonderata": 8.346891534268606,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-11-14",
-          "mediaPonderata": 8.36981212859203,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-11-21",
-          "mediaPonderata": 8.40995801390551,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-11-28",
-          "mediaPonderata": 8.41107446602649,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-12-05",
-          "mediaPonderata": 8.400591976864334,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-12-12",
-          "mediaPonderata": 8.386473078569011,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-12-19",
-          "mediaPonderata": 8.399547813449871,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2025-12-26",
-          "mediaPonderata": 8.431621497997147,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-01-02",
-          "mediaPonderata": 8.444041160495024,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-01-09",
-          "mediaPonderata": 8.471078545399067,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-01-16",
-          "mediaPonderata": 8.484113126192439,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-01-23",
-          "mediaPonderata": 8.480963768306726,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-01-30",
-          "mediaPonderata": 8.491164848518114,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-02-06",
-          "mediaPonderata": 8.494702965245507,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-02-13",
-          "mediaPonderata": 8.514461315012479,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-02-20",
-          "mediaPonderata": 8.523998559317954,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-02-27",
-          "mediaPonderata": 8.529980483924641,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-03-06",
-          "mediaPonderata": 8.56233201642412,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-03-13",
-          "mediaPonderata": 8.57690358575488,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-03-20",
-          "mediaPonderata": 8.549235402193817,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-03-27",
-          "mediaPonderata": 8.56993963111097,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-04-03",
-          "mediaPonderata": 8.581592063703763,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-04-10",
-          "mediaPonderata": 8.594982018503098,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-04-17",
-          "mediaPonderata": 8.607874620073916,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-04-24",
-          "mediaPonderata": 8.639527090484071,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-05-01",
-          "mediaPonderata": 8.660893010290874,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-05-08",
-          "mediaPonderata": 8.661036976043063,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-05-15",
-          "mediaPonderata": 8.675918206112902,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-05-22",
-          "mediaPonderata": 8.622805137028047,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-05-29",
-          "mediaPonderata": 8.59615790426747,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-06-05",
-          "mediaPonderata": 8.605150745236035,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-06-12",
-          "mediaPonderata": 8.57716634352889,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-06-19",
-          "mediaPonderata": 8.590502270300078,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-06-26",
-          "mediaPonderata": 8.573894693140753,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-07-03",
-          "mediaPonderata": 8.570294872286427,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-07-10",
-          "mediaPonderata": 8.579494186962151,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-07-17",
-          "mediaPonderata": 8.600671554600323,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-07-24",
-          "mediaPonderata": 8.54760956681821,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-07-31",
-          "mediaPonderata": 8.568955725961255,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-08-07",
-          "mediaPonderata": 8.567267630468358,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-08-14",
-          "mediaPonderata": 8.539104193933625,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-08-21",
-          "mediaPonderata": 8.538045147604004,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-08-28",
-          "mediaPonderata": 8.524647709285347,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-09-04",
-          "mediaPonderata": 8.593155843532873,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-09-11",
-          "mediaPonderata": 8.584483935908025,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-09-18",
-          "mediaPonderata": 8.579602688376927,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-09-25",
-          "mediaPonderata": 8.55433082386313,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-10-02",
-          "mediaPonderata": 8.51755535709152,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-10-09",
-          "mediaPonderata": 8.481374007943286,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-10-16",
-          "mediaPonderata": 8.494764636674452,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-10-23",
-          "mediaPonderata": 8.444741590410871,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-10-30",
-          "mediaPonderata": 8.452370279078798,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-11-06",
-          "mediaPonderata": 8.477434406178148,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-11-13",
-          "mediaPonderata": 8.481635757290276,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-11-20",
-          "mediaPonderata": 8.478587112998182,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-11-27",
-          "mediaPonderata": 8.510007980654652,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-12-04",
-          "mediaPonderata": 8.513318928163123,
-          "mediaFlat": 8.454281567489115
-        },
-        {
-          "data": "2026-12-11",
-          "mediaPonderata": 8.550686294086823,
-          "mediaFlat": 8.454281567489115
         },
         {
           "data": "2026-12-14",
-          "mediaPonderata": 8.545511489429364,
-          "mediaFlat": 8.45203488372093
+          "punteggio": 8
+        },
+        {
+          "data": "2026-12-14",
+          "punteggio": 10
+        },
+        {
+          "data": "2026-12-17",
+          "punteggio": 10
+        },
+        {
+          "data": "2026-12-17",
+          "punteggio": 10
+        },
+        {
+          "data": "2026-12-17",
+          "punteggio": 10
+        }
+      ],
+      "mediaFlat": 8.46031746031746,
+      "mediaPonderata": 8.580322145570307,
+      "sommaPesi": 151.13824579888623,
+      "serieStorica": [
+        {
+          "data": "2024-12-16",
+          "mediaPonderata": 8.229494705740503,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2024-12-23",
+          "mediaPonderata": 8.260601490004888,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2024-12-30",
+          "mediaPonderata": 8.280239748116553,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-01-06",
+          "mediaPonderata": 8.270484202492547,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-01-13",
+          "mediaPonderata": 8.266945439605301,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-01-20",
+          "mediaPonderata": 8.27275321547872,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-01-27",
+          "mediaPonderata": 8.288885132512153,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-02-03",
+          "mediaPonderata": 8.281185815688618,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-02-10",
+          "mediaPonderata": 8.30050090556794,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-02-17",
+          "mediaPonderata": 8.303601959876785,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-02-24",
+          "mediaPonderata": 8.35760788247548,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-03-03",
+          "mediaPonderata": 8.383696243991741,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-03-10",
+          "mediaPonderata": 8.399097097613017,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-03-17",
+          "mediaPonderata": 8.37895230984296,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-03-24",
+          "mediaPonderata": 8.333642835065618,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-03-31",
+          "mediaPonderata": 8.388055603357348,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-04-07",
+          "mediaPonderata": 8.370739911863101,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-04-14",
+          "mediaPonderata": 8.380524204540373,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-04-21",
+          "mediaPonderata": 8.390565708689191,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-04-28",
+          "mediaPonderata": 8.36833858508948,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-05-05",
+          "mediaPonderata": 8.329566131511564,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-05-12",
+          "mediaPonderata": 8.309921576395727,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-05-19",
+          "mediaPonderata": 8.323242862887106,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-05-26",
+          "mediaPonderata": 8.331075248823531,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-06-02",
+          "mediaPonderata": 8.33370754457773,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-06-09",
+          "mediaPonderata": 8.302380645066195,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-06-16",
+          "mediaPonderata": 8.331343601914433,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-06-23",
+          "mediaPonderata": 8.349777398586497,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-06-30",
+          "mediaPonderata": 8.362707965425384,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-07-07",
+          "mediaPonderata": 8.359768389858479,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-07-14",
+          "mediaPonderata": 8.361649737731799,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-07-21",
+          "mediaPonderata": 8.360924444051921,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-07-28",
+          "mediaPonderata": 8.380630571980134,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-08-04",
+          "mediaPonderata": 8.408877760017123,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-08-11",
+          "mediaPonderata": 8.402791124156247,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-08-18",
+          "mediaPonderata": 8.418542861696993,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-08-25",
+          "mediaPonderata": 8.422726200082638,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-09-01",
+          "mediaPonderata": 8.436158439567153,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-09-08",
+          "mediaPonderata": 8.43508937072632,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-09-15",
+          "mediaPonderata": 8.414492922922276,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-09-22",
+          "mediaPonderata": 8.385157581629134,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-09-29",
+          "mediaPonderata": 8.370652843164894,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-10-06",
+          "mediaPonderata": 8.370652843164894,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-10-13",
+          "mediaPonderata": 8.373393935191396,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-10-20",
+          "mediaPonderata": 8.404105299732034,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-10-27",
+          "mediaPonderata": 8.369525080872132,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-11-03",
+          "mediaPonderata": 8.346292635691306,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-11-10",
+          "mediaPonderata": 8.354637763565004,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-11-17",
+          "mediaPonderata": 8.389140611623676,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-11-24",
+          "mediaPonderata": 8.409421030476752,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-12-01",
+          "mediaPonderata": 8.392353641448562,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-12-08",
+          "mediaPonderata": 8.394940503051053,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-12-15",
+          "mediaPonderata": 8.40044185720548,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-12-22",
+          "mediaPonderata": 8.410618951784944,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2025-12-29",
+          "mediaPonderata": 8.445670749535264,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-01-05",
+          "mediaPonderata": 8.460445645523002,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-01-12",
+          "mediaPonderata": 8.4739924052741,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-01-19",
+          "mediaPonderata": 8.483701902535538,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-01-26",
+          "mediaPonderata": 8.48732392284082,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-02-02",
+          "mediaPonderata": 8.480969584222358,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-02-09",
+          "mediaPonderata": 8.51408642121325,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-02-16",
+          "mediaPonderata": 8.514086421213243,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-02-23",
+          "mediaPonderata": 8.52647874908819,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-03-02",
+          "mediaPonderata": 8.542592266525045,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-03-09",
+          "mediaPonderata": 8.554477237601267,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-03-16",
+          "mediaPonderata": 8.548915285660083,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-03-23",
+          "mediaPonderata": 8.568509944180812,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-03-30",
+          "mediaPonderata": 8.591352018734831,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-04-06",
+          "mediaPonderata": 8.581310664000227,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-04-13",
+          "mediaPonderata": 8.60380372667792,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-04-20",
+          "mediaPonderata": 8.632436334849675,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-04-27",
+          "mediaPonderata": 8.652245201433148,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-05-04",
+          "mediaPonderata": 8.669147432959315,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-05-11",
+          "mediaPonderata": 8.669378988955362,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-05-18",
+          "mediaPonderata": 8.626627757464657,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-05-25",
+          "mediaPonderata": 8.627469686556022,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-06-01",
+          "mediaPonderata": 8.601145126084473,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-06-08",
+          "mediaPonderata": 8.601077222399569,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-06-15",
+          "mediaPonderata": 8.582352293982032,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-06-22",
+          "mediaPonderata": 8.573692022336806,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-06-29",
+          "mediaPonderata": 8.572747317279948,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-07-06",
+          "mediaPonderata": 8.579303775627707,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-07-13",
+          "mediaPonderata": 8.58857667407911,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-07-20",
+          "mediaPonderata": 8.588711644590504,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-07-27",
+          "mediaPonderata": 8.568781763574274,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-08-03",
+          "mediaPonderata": 8.56789554186568,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-08-10",
+          "mediaPonderata": 8.575446849456489,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-08-17",
+          "mediaPonderata": 8.541359939371073,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-08-24",
+          "mediaPonderata": 8.537882804858008,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-08-31",
+          "mediaPonderata": 8.53413141824373,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-09-07",
+          "mediaPonderata": 8.582790069471741,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-09-14",
+          "mediaPonderata": 8.57946141516184,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-09-21",
+          "mediaPonderata": 8.584902812862829,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-09-28",
+          "mediaPonderata": 8.563515982024718,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-10-05",
+          "mediaPonderata": 8.517415387122673,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-10-12",
+          "mediaPonderata": 8.491251834599476,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-10-19",
+          "mediaPonderata": 8.488029637985267,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-10-26",
+          "mediaPonderata": 8.441597193354893,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-11-02",
+          "mediaPonderata": 8.4522336094,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-11-09",
+          "mediaPonderata": 8.477614638011447,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-11-16",
+          "mediaPonderata": 8.478462581712018,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-11-23",
+          "mediaPonderata": 8.489019991876997,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-11-30",
+          "mediaPonderata": 8.502931460387387,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-12-07",
+          "mediaPonderata": 8.513203796638033,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-12-14",
+          "mediaPonderata": 8.551571747316828,
+          "mediaFlat": 8.46031746031746
+        },
+        {
+          "data": "2026-12-17",
+          "mediaPonderata": 8.580322145570307,
+          "mediaFlat": 8.46031746031746
         }
       ],
       "mediaMensile": [
         {
           "mese": "2023-12",
-          "media": 8.666666666666666,
-          "numero": 6
+          "media": 8.4,
+          "numero": 5
         },
         {
           "mese": "2024-01",
@@ -3490,44 +3506,44 @@
         },
         {
           "mese": "2026-12",
-          "media": 9.090909090909092,
-          "numero": 11
+          "media": 9.25,
+          "numero": 16
         }
       ],
       "previsione": {
-        "fra30giorni": 8.545466938026433,
-        "fra60giorni": 8.546115850400113,
-        "fra90giorni": 8.545609224571157
+        "fra30giorni": 8.58044471354801,
+        "fra60giorni": 8.581201165647222,
+        "fra90giorni": 8.58036822194154
       },
       "temi": {
         "positivi": [
           {
-            "parola": "metro",
-            "conteggio": 43
+            "parola": "posizione",
+            "conteggio": 42
           },
           {
-            "parola": "posizione",
-            "conteggio": 41
+            "parola": "metro",
+            "conteggio": 40
           },
           {
             "parola": "tiburtina",
-            "conteggio": 37
+            "conteggio": 36
           },
           {
             "parola": "stazione",
-            "conteggio": 33
+            "conteggio": 32
           },
           {
             "parola": "station",
             "conteggio": 23
           },
           {
-            "parola": "very",
+            "parola": "para",
             "conteggio": 22
           },
           {
-            "parola": "para",
-            "conteggio": 21
+            "parola": "very",
+            "conteggio": 22
           },
           {
             "parola": "ottima",
@@ -3545,15 +3561,15 @@
           },
           {
             "parola": "bagno",
-            "conteggio": 13
+            "conteggio": 12
+          },
+          {
+            "parola": "nulla",
+            "conteggio": 11
           },
           {
             "parola": "doccia",
             "conteggio": 11
-          },
-          {
-            "parola": "nulla",
-            "conteggio": 10
           },
           {
             "parola": "good",
@@ -3737,27 +3753,15 @@
     "classica": {
       "nome": "Internouno",
       "pagename": "internouno",
-      "totaleRecensioniRaccolte": 639,
+      "totaleRecensioniRaccolte": 637,
       "displayedScore": 8.6,
       "displayedInterno": {
         "voto": 8.6,
-        "quante": 639
+        "quante": 637
       },
-      "displayedScoreLetto": "2026-12-14T10:47:35.033Z",
+      "displayedScoreLetto": "2026-12-17T11:20:41.484Z",
       "displayedCount": 651,
       "recensioni": [
-        {
-          "data": "2023-12-14",
-          "punteggio": 8
-        },
-        {
-          "data": "2023-12-16",
-          "punteggio": 8
-        },
-        {
-          "data": "2023-12-16",
-          "punteggio": 8
-        },
         {
           "data": "2023-12-19",
           "punteggio": 10
@@ -6301,548 +6305,552 @@
         {
           "data": "2026-12-04",
           "punteggio": 8
+        },
+        {
+          "data": "2026-12-15",
+          "punteggio": 10
         }
       ],
-      "mediaFlat": 8.238244514106583,
-      "mediaPonderata": 8.60247754094379,
-      "sommaPesi": 126.53329989760344,
+      "mediaFlat": 8.241758241758241,
+      "mediaPonderata": 8.613584508907557,
+      "sommaPesi": 125.94173624742263,
       "serieStorica": [
         {
-          "data": "2024-12-13",
-          "mediaPonderata": 7.951241539122978,
-          "mediaFlat": 8.237871674491393
+          "data": "2024-12-16",
+          "mediaPonderata": 7.925054808469981,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2024-12-20",
-          "mediaPonderata": 7.925495491283075,
-          "mediaFlat": 8.237871674491393
+          "data": "2024-12-23",
+          "mediaPonderata": 7.9257370254247554,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2024-12-27",
-          "mediaPonderata": 7.926169744951436,
-          "mediaFlat": 8.237871674491393
+          "data": "2024-12-30",
+          "mediaPonderata": 7.890089389095915,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-01-03",
-          "mediaPonderata": 7.883854606052261,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-01-06",
+          "mediaPonderata": 7.8670212104626795,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-01-10",
-          "mediaPonderata": 7.868963013804415,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-01-13",
+          "mediaPonderata": 7.8682433203425415,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-01-17",
-          "mediaPonderata": 7.927463891150371,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-01-20",
+          "mediaPonderata": 7.9467802178164595,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-01-24",
-          "mediaPonderata": 7.947546844739106,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-01-27",
+          "mediaPonderata": 7.9391311383340275,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-01-31",
-          "mediaPonderata": 7.94054536666563,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-02-03",
+          "mediaPonderata": 7.9592795206042934,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-02-07",
-          "mediaPonderata": 7.978499162656241,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-02-10",
+          "mediaPonderata": 7.969623753416457,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-02-14",
-          "mediaPonderata": 7.96976820740771,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-02-17",
+          "mediaPonderata": 7.9796721346822554,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-02-21",
-          "mediaPonderata": 7.998354671877051,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-02-24",
+          "mediaPonderata": 7.9893842151528,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-02-28",
-          "mediaPonderata": 7.989431124432431,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-03-03",
+          "mediaPonderata": 7.962146133127014,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-03-07",
-          "mediaPonderata": 7.954775592751562,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-03-10",
+          "mediaPonderata": 7.955746737268419,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-03-14",
-          "mediaPonderata": 8.008870411699347,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-03-17",
+          "mediaPonderata": 8.017328039469662,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-03-21",
-          "mediaPonderata": 8.03312471354916,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-03-24",
+          "mediaPonderata": 8.024374785156187,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-03-28",
-          "mediaPonderata": 8.007369863660653,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-03-31",
+          "mediaPonderata": 8.040004858362007,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-04-04",
-          "mediaPonderata": 8.047335781212155,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-04-07",
+          "mediaPonderata": 8.046411711164788,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-04-11",
-          "mediaPonderata": 8.037284075173812,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-04-14",
+          "mediaPonderata": 8.029053242969043,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-04-18",
-          "mediaPonderata": 8.020335355376261,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-04-21",
+          "mediaPonderata": 8.012177028680346,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-04-25",
-          "mediaPonderata": 8.019814547380596,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-04-28",
+          "mediaPonderata": 8.019714514317549,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-05-02",
-          "mediaPonderata": 8.01126465123323,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-05-05",
+          "mediaPonderata": 8.011298798207543,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-05-09",
-          "mediaPonderata": 8.002904885652969,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-05-12",
+          "mediaPonderata": 8.00280926984682,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-05-16",
-          "mediaPonderata": 7.994742417027608,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-05-19",
+          "mediaPonderata": 8.002740533243882,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-05-23",
-          "mediaPonderata": 7.986730348190174,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-05-26",
+          "mediaPonderata": 7.9868013835704526,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-05-30",
-          "mediaPonderata": 7.9637130212334055,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-06-02",
+          "mediaPonderata": 7.956264442022446,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-06-06",
-          "mediaPonderata": 7.956377816224907,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-06-09",
+          "mediaPonderata": 7.956966772388918,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-06-13",
-          "mediaPonderata": 7.957423222647531,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-06-16",
+          "mediaPonderata": 7.949937616251186,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-06-20",
-          "mediaPonderata": 7.918864588464535,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-06-23",
+          "mediaPonderata": 7.9365602140981,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-06-27",
-          "mediaPonderata": 7.9298185673734425,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-06-30",
+          "mediaPonderata": 7.922876665695608,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-07-04",
-          "mediaPonderata": 7.948296796892631,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-07-07",
+          "mediaPonderata": 7.957129704876879,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-07-11",
-          "mediaPonderata": 7.9572244112124775,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-07-14",
+          "mediaPonderata": 7.949499861083517,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-07-18",
-          "mediaPonderata": 7.9432840928722515,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-07-21",
+          "mediaPonderata": 7.9123194310685925,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-07-25",
-          "mediaPonderata": 7.907538671168442,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-07-28",
+          "mediaPonderata": 7.923553411569691,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-08-01",
-          "mediaPonderata": 7.940915754137224,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-08-04",
+          "mediaPonderata": 7.972715168711195,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-08-08",
-          "mediaPonderata": 7.996021336392377,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-08-11",
+          "mediaPonderata": 8.003614067286817,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-08-15",
-          "mediaPonderata": 8.003579987814113,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-08-18",
+          "mediaPonderata": 8.003586562970044,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-08-22",
-          "mediaPonderata": 8.025965928343773,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-08-25",
+          "mediaPonderata": 8.033081813682054,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-08-29",
-          "mediaPonderata": 8.03302430436893,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-09-01",
+          "mediaPonderata": 8.03308181368205,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-09-05",
-          "mediaPonderata": 8.061262759197689,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-09-08",
+          "mediaPonderata": 8.060901046712397,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-09-12",
-          "mediaPonderata": 8.060800674687814,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-09-15",
+          "mediaPonderata": 8.07528937184889,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-09-19",
-          "mediaPonderata": 8.088596299304106,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-09-22",
+          "mediaPonderata": 8.109214071002734,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-09-26",
-          "mediaPonderata": 8.099871890148917,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-09-29",
+          "mediaPonderata": 8.120129872789272,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-10-03",
-          "mediaPonderata": 8.119950486766141,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-10-06",
+          "mediaPonderata": 8.10324197076863,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-10-10",
-          "mediaPonderata": 8.041014892374543,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-10-13",
+          "mediaPonderata": 8.062128852623111,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-10-17",
-          "mediaPonderata": 8.009631878814938,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-10-20",
+          "mediaPonderata": 8.009572945892428,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-10-24",
-          "mediaPonderata": 7.986805848670563,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-10-27",
+          "mediaPonderata": 8.009123134403348,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-10-31",
-          "mediaPonderata": 7.994420909066134,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-11-03",
+          "mediaPonderata": 8.037491209429191,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-11-07",
-          "mediaPonderata": 8.02944560274716,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-11-10",
+          "mediaPonderata": 8.036150241111141,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-11-14",
-          "mediaPonderata": 8.042062016350785,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-11-17",
+          "mediaPonderata": 8.069597165971116,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-11-21",
-          "mediaPonderata": 8.0814346627267,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-11-24",
+          "mediaPonderata": 8.10794894717567,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-11-28",
-          "mediaPonderata": 8.084927426378059,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-12-01",
+          "mediaPonderata": 8.085018980415544,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-12-05",
-          "mediaPonderata": 8.083281108943908,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-12-08",
+          "mediaPonderata": 8.054666572626054,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-12-12",
-          "mediaPonderata": 8.060360121762184,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-12-15",
+          "mediaPonderata": 8.080138429208352,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-12-19",
-          "mediaPonderata": 8.085869270965713,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-12-22",
+          "mediaPonderata": 8.085356087296436,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2025-12-26",
-          "mediaPonderata": 8.089661242974442,
-          "mediaFlat": 8.237871674491393
+          "data": "2025-12-29",
+          "mediaPonderata": 8.046624249404779,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-01-02",
-          "mediaPonderata": 8.046580836685578,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-01-05",
+          "mediaPonderata": 8.03196529786449,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-01-09",
-          "mediaPonderata": 8.071678897995445,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-01-12",
+          "mediaPonderata": 8.077546453149301,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-01-16",
-          "mediaPonderata": 8.083732506419064,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-01-19",
+          "mediaPonderata": 8.103213109182384,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-01-23",
-          "mediaPonderata": 8.116092006846861,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-01-26",
+          "mediaPonderata": 8.116191665352073,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-01-30",
-          "mediaPonderata": 8.135482926503698,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-02-02",
+          "mediaPonderata": 8.140717524526831,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-02-06",
-          "mediaPonderata": 8.15252422073301,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-02-09",
+          "mediaPonderata": 8.171555829390938,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-02-13",
-          "mediaPonderata": 8.167790416931933,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-02-16",
+          "mediaPonderata": 8.179438301211015,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-02-20",
-          "mediaPonderata": 8.183781535336355,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-02-23",
+          "mediaPonderata": 8.187045253949778,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-02-27",
-          "mediaPonderata": 8.18690386566963,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-03-02",
+          "mediaPonderata": 8.192812804402498,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-03-06",
-          "mediaPonderata": 8.192668089647928,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-03-09",
+          "mediaPonderata": 8.21158440032636,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-03-13",
-          "mediaPonderata": 8.22425407893503,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-03-16",
+          "mediaPonderata": 8.242817708075153,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-03-20",
-          "mediaPonderata": 8.231992767384684,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-03-23",
+          "mediaPonderata": 8.211272640554817,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-03-27",
-          "mediaPonderata": 8.216789322802763,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-03-30",
+          "mediaPonderata": 8.246086202789678,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-04-03",
-          "mediaPonderata": 8.251320271462612,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-04-06",
+          "mediaPonderata": 8.217796645038446,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-04-10",
-          "mediaPonderata": 8.226960445476195,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-04-13",
+          "mediaPonderata": 8.241645455380896,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-04-17",
-          "mediaPonderata": 8.26403332647418,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-04-20",
+          "mediaPonderata": 8.270532931457835,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-04-24",
-          "mediaPonderata": 8.264909179461519,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-04-27",
+          "mediaPonderata": 8.29606438623101,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-05-01",
-          "mediaPonderata": 8.305178304380085,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-05-04",
+          "mediaPonderata": 8.30200556157937,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-05-08",
-          "mediaPonderata": 8.317457565827596,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-05-11",
+          "mediaPonderata": 8.33950631162204,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-05-15",
-          "mediaPonderata": 8.34580006316871,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-05-18",
+          "mediaPonderata": 8.345976215006274,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-05-22",
-          "mediaPonderata": 8.343508885557338,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-05-25",
+          "mediaPonderata": 8.332352527052853,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-05-29",
-          "mediaPonderata": 8.330012316384032,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-06-01",
+          "mediaPonderata": 8.32582755942064,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-06-05",
-          "mediaPonderata": 8.347632890865919,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-06-08",
+          "mediaPonderata": 8.325657936567234,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-06-12",
-          "mediaPonderata": 8.299308913285289,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-06-15",
+          "mediaPonderata": 8.304090799620703,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-06-19",
-          "mediaPonderata": 8.301917695510749,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-06-22",
+          "mediaPonderata": 8.30677333540243,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-06-26",
-          "mediaPonderata": 8.309225613329449,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-06-29",
+          "mediaPonderata": 8.311973628598032,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-07-03",
-          "mediaPonderata": 8.323423032622186,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-07-06",
+          "mediaPonderata": 8.335091334962257,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-07-10",
-          "mediaPonderata": 8.350909988758001,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-07-13",
+          "mediaPonderata": 8.373811788759006,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-07-17",
-          "mediaPonderata": 8.373654113568382,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-07-20",
+          "mediaPonderata": 8.384164486071178,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-07-24",
-          "mediaPonderata": 8.374420108073071,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-07-27",
+          "mediaPonderata": 8.387535814374486,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-07-31",
-          "mediaPonderata": 8.397257135223018,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-08-03",
+          "mediaPonderata": 8.397411346358634,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-08-07",
-          "mediaPonderata": 8.397257135223008,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-08-10",
+          "mediaPonderata": 8.40877473808276,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-08-14",
-          "mediaPonderata": 8.405729533136572,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-08-17",
+          "mediaPonderata": 8.417355131019397,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-08-21",
-          "mediaPonderata": 8.39698131121954,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-08-24",
+          "mediaPonderata": 8.398586608312264,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-08-28",
-          "mediaPonderata": 8.398439522045626,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-08-31",
+          "mediaPonderata": 8.41026632160697,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-09-04",
-          "mediaPonderata": 8.433294332554688,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-09-07",
+          "mediaPonderata": 8.420894912439424,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-09-11",
-          "mediaPonderata": 8.422900099557282,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-09-14",
+          "mediaPonderata": 8.44234452074481,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-09-18",
-          "mediaPonderata": 8.439885736063562,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-09-21",
+          "mediaPonderata": 8.447888622292435,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-09-25",
-          "mediaPonderata": 8.447744490881378,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-09-28",
+          "mediaPonderata": 8.469948954084868,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-10-02",
-          "mediaPonderata": 8.491545717379434,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-10-05",
+          "mediaPonderata": 8.491699482311871,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-10-09",
-          "mediaPonderata": 8.49524676848856,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-10-12",
+          "mediaPonderata": 8.506167698533487,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-10-16",
-          "mediaPonderata": 8.498822360166654,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-10-19",
+          "mediaPonderata": 8.498969666012,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-10-23",
-          "mediaPonderata": 8.50235354269338,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-10-26",
+          "mediaPonderata": 8.509669059529223,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-10-30",
-          "mediaPonderata": 8.509523952773744,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-11-02",
+          "mediaPonderata": 8.524088433643353,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-11-06",
-          "mediaPonderata": 8.554942017294396,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-11-09",
+          "mediaPonderata": 8.555092226024062,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-11-13",
-          "mediaPonderata": 8.568601320245163,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-11-16",
+          "mediaPonderata": 8.56459552461102,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-11-20",
-          "mediaPonderata": 8.574946768643377,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-11-23",
+          "mediaPonderata": 8.575097911993613,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-11-27",
-          "mediaPonderata": 8.585684920956552,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-11-30",
+          "mediaPonderata": 8.596504161810026,
+          "mediaFlat": 8.241758241758241
         },
         {
-          "data": "2026-12-04",
-          "mediaPonderata": 8.602426622910757,
-          "mediaFlat": 8.237871674491393
-        },
-        {
-          "data": "2026-12-11",
-          "mediaPonderata": 8.602426622910754,
-          "mediaFlat": 8.237871674491393
+          "data": "2026-12-07",
+          "mediaPonderata": 8.602580250003193,
+          "mediaFlat": 8.241758241758241
         },
         {
           "data": "2026-12-14",
-          "mediaPonderata": 8.60247754094379,
-          "mediaFlat": 8.238244514106583
+          "mediaPonderata": 8.60258025000319,
+          "mediaFlat": 8.241758241758241
+        },
+        {
+          "data": "2026-12-17",
+          "mediaPonderata": 8.613584508907557,
+          "mediaFlat": 8.241758241758241
         }
       ],
       "mediaMensile": [
         {
           "mese": "2023-12",
           "media": 8,
-          "numero": 10
+          "numero": 7
         },
         {
           "mese": "2024-01",
@@ -7021,14 +7029,14 @@
         },
         {
           "mese": "2026-12",
-          "media": 9,
-          "numero": 2
+          "media": 9.333333333333334,
+          "numero": 3
         }
       ],
       "previsione": {
-        "fra30giorni": 8.602886614914986,
-        "fra60giorni": 8.604125110966104,
-        "fra90giorni": 8.6045331321935
+        "fra30giorni": 8.614140533567664,
+        "fra60giorni": 8.615222045788329,
+        "fra90giorni": 8.615808590302114
       },
       "temi": {
         "positivi": [
@@ -7042,7 +7050,7 @@
           },
           {
             "parola": "camera",
-            "conteggio": 25
+            "conteggio": 24
           },
           {
             "parola": "struttura",
