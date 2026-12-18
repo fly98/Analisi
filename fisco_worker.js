@@ -2513,13 +2513,353 @@ async function promemoriaSospese(env, giornoRif) {
   return { sospese: restano.length, totale: Math.round(tot * 100) / 100, avvisato };
 }
 
+/* ---------------------------------------------------------------- */
+/* Scadenzario pagamenti (terza scheda di Cassa)                     */
+/* Le voci stanno in KV (mai nel codice: il repo e' pubblico).       */
+/* I pagamenti si cercano fra i movimenti di Quadra, nello stesso    */
+/* namespace KV (chiavi icompta:tx:{anno}).                          */
+/* ---------------------------------------------------------------- */
+const SC_KEY = 'fisco:scad:voci';
+const SC_IGNORA = 'fisco:scad:ignora';
+// conti da cui partono i pagamenti: InternoUno Banca (azienda) e Banca Sella (personale)
+const SC_BANCHE = {
+  '096A8C46-6DE9-4702-A1C6-BA14100EA800': 'azienda',
+  'ED76E207-D0E8-447E-B023-535FEEE165C1': 'personale',
+};
+const SC_TOLL = 0.02; // tolleranza in euro nel confronto degli importi
+
+const scCent = (x) => Math.round(Number(x) * 100);
+
+async function scLeggi(env) {
+  const v = await env.FISCO_KV.get(SC_KEY, 'json');
+  return Array.isArray(v) ? v : [];
+}
+async function scScrivi(env, lista) {
+  lista.sort((a, b) => String(a.scadenza || '').localeCompare(String(b.scadenza || '')));
+  await env.FISCO_KV.put(SC_KEY, JSON.stringify(lista));
+}
+
+// ripulisce una voce arrivata dal client
+function scVoce(v, vecchia) {
+  const imp = v.importo === null || v.importo === '' || v.importo === undefined ? null : Number(v.importo);
+  return {
+    ...(vecchia || {}),
+    id: String(v.id || (vecchia && vecchia.id) || `s-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`),
+    tipo: String(v.tipo || 'altro').slice(0, 30),
+    struttura: v.struttura === 'personale' ? 'personale' : 'azienda',
+    titolo: String(v.titolo || '').slice(0, 120),
+    scadenza: String(v.scadenza || '').slice(0, 10),
+    importo: imp !== null && isFinite(imp) ? Math.round(imp * 100) / 100 : null,
+    stima: !!v.stima,
+    stato: ['da_pagare', 'pagato', 'proposta'].includes(v.stato) ? v.stato : 'da_pagare',
+    canale: ['f24', 'pagopa', 'bonifico', 'altro'].includes(v.canale) ? v.canale : 'altro',
+    kw: String(v.kw || '').slice(0, 120), // parole che compaiono nella causale del bonifico
+    nota: String(v.nota || '').slice(0, 300),
+    avviso: String(v.avviso || '').slice(0, 60),
+    pagamenti: Array.isArray(v.pagamenti)
+      ? v.pagamenti.map((p) => ({
+          txId: String(p.txId || ''),
+          data: String(p.data || '').slice(0, 10),
+          quota: Math.round(Number(p.quota) * 100) / 100,
+          fonte: p.fonte === 'auto' ? 'auto' : 'manuale',
+        }))
+      : [],
+  };
+}
+
+const scPagato = (v) => (v.pagamenti || []).reduce((s, p) => s + (Number(p.quota) || 0), 0);
+
+// una voce e' saldata quando i pagamenti coprono l'importo
+function scAggiornaStato(v) {
+  if (v.importo !== null && v.importo !== undefined && v.pagamenti.length) {
+    v.stato = scCent(scPagato(v)) >= scCent(v.importo) - scCent(SC_TOLL) ? 'pagato' : 'da_pagare';
+  } else if (!v.pagamenti.length && v.stato === 'pagato' && !v.pagatoAMano) {
+    v.stato = 'da_pagare';
+  }
+  return v;
+}
+
+// movimenti in uscita dai due conti, dal 'dal' in poi, senza le commissioni
+async function scMovimenti(env, dal) {
+  const anni = [];
+  for (let y = Number(dal.slice(0, 4)); y <= new Date().getUTCFullYear(); y++) anni.push(y);
+  const out = [];
+  for (const y of anni) {
+    const arr = await env.FISCO_KV.get(`icompta:tx:${y}`, 'json');
+    if (!Array.isArray(arr)) continue;
+    for (const t of arr) {
+      if (!SC_BANCHE[t.accountId] || t.date < dal) continue;
+      const a =
+        t.amount !== null && t.amount !== undefined
+          ? Number(t.amount)
+          : (t.splits || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      if (!(a < -2.01)) continue; // entrate e commissioni (0,50 - 2 euro) non contano
+      out.push({
+        id: t.id,
+        data: t.date,
+        importo: Math.round(-a * 100) / 100,
+        conto: SC_BANCHE[t.accountId],
+        testo: `${t.name || ''} ${t.comment || ''}`.replace(/\s+/g, ' ').trim(),
+      });
+    }
+  }
+  return out;
+}
+
+// il movimento puo' essere il pagamento di questa voce?
+function scCompatibile(v, m) {
+  const T = m.testo.toUpperCase();
+  const isF24 = /DELEGA F24/.test(T);
+  const isPagopa = /PAGOPA|MOONEY/.test(T);
+  if (v.kw) {
+    try {
+      if (!new RegExp(v.kw, 'i').test(m.testo)) return false;
+    } catch {
+      return false;
+    }
+  } else if (v.canale === 'f24') {
+    if (!isF24) return false;
+  } else if (v.canale === 'pagopa') {
+    if (!isPagopa) return false;
+  } else {
+    return false; // senza parole chiave non si abbina nulla da soli
+  }
+  // finestra: da 45 giorni prima della scadenza a 4 mesi dopo
+  if (v.scadenza) {
+    if (m.data < addGiorni(v.scadenza, -45)) return false;
+    if (m.data > addGiorni(v.scadenza, 120)) return false;
+  }
+  return true;
+}
+
+// tutte le combinazioni di voci (max 6) la cui somma fa l'importo del movimento
+function scSottoinsiemi(voci, totaleCent) {
+  const sol = [];
+  const n = voci.length;
+  const imp = voci.map((v) => scCent(v.importo - scCent(scPagato(v)) / 100));
+  const tol = scCent(SC_TOLL);
+  function dfs(i, scelte, somma) {
+    if (Math.abs(somma - totaleCent) <= tol && scelte.length) sol.push(scelte.slice());
+    if (sol.length > 40 || scelte.length >= 6 || i >= n) return;
+    for (let j = i; j < n; j++) {
+      if (somma + imp[j] > totaleCent + tol) continue;
+      scelte.push(j);
+      dfs(j + 1, scelte, somma + imp[j]);
+      scelte.pop();
+    }
+  }
+  dfs(0, [], 0);
+  return sol;
+}
+
+// cerca i pagamenti: applica da solo quelli sicuri, il resto torna come proposta
+async function scAbbina(env, { applica = true, voci: override = null } = {}) {
+  const voci = override ? override.map((v) => scVoce(v)) : await scLeggi(env);
+  const ignorati = new Set((await env.FISCO_KV.get(SC_IGNORA, 'json')) || []);
+  const usati = new Set();
+  voci.forEach((v) => v.pagamenti.forEach((p) => usati.add(p.txId)));
+
+  const aperte = voci.filter((v) => v.stato === 'da_pagare' && v.importo !== null && v.importo > 0);
+  if (!aperte.length) return { applicati: [], proposte: [], controllati: 0 };
+
+  const dal = aperte.map((v) => v.scadenza).filter(Boolean).sort()[0] || giorno(new Date());
+  const movimenti = (await scMovimenti(env, addGiorni(dal, -75))).filter(
+    (m) => !usati.has(m.id) && !ignorati.has(m.id)
+  );
+  movimenti.sort((a, b) => a.data.localeCompare(b.data));
+
+  const applicati = [];
+  const proposte = [];
+  let toccato = false;
+
+  for (const m of movimenti) {
+    const cand = aperte
+      .filter((v) => v.stato === 'da_pagare' && scCompatibile(v, m))
+      .sort((a, b) => String(a.scadenza).localeCompare(String(b.scadenza)));
+    if (!cand.length) continue;
+    const tot = scCent(m.importo);
+    let sol = scSottoinsiemi(cand, tot);
+    // pagoPA: la commissione di 1 o 1,50 euro e' un movimento a parte, ma a volte e' inclusa
+    let alta = false;
+    let scelta = null;
+    if (sol.length) {
+      sol.sort((a, b) => a.length - b.length || a.reduce((s, x) => s + x, 0) - b.reduce((s, x) => s + x, 0));
+      const pari = sol.filter((s) => s.length === sol[0].length);
+      scelta = sol[0];
+      // sicuro solo se la soluzione e' una sola, oppure se tutte le combinazioni equivalenti
+      // toccano voci identiche per importo
+      alta = pari.length === 1 || (scelta.length === 1 && pari.every((s) => cand[s[0]].importo === cand[scelta[0]].importo));
+    }
+    if (scelta) {
+      const lista = scelta.map((i) => ({ id: cand[i].id, titolo: cand[i].titolo, quota: cand[i].importo - scPagato(cand[i]) }));
+      const rec = { txId: m.id, data: m.data, importo: m.importo, conto: m.conto, testo: m.testo.slice(0, 110), voci: lista };
+      if (alta && applica) {
+        for (const i of scelta) {
+          const v = cand[i];
+          v.pagamenti.push({ txId: m.id, data: m.data, quota: Math.round((v.importo - scPagato(v)) * 100) / 100, fonte: 'auto' });
+          scAggiornaStato(v);
+        }
+        applicati.push(rec);
+        toccato = true;
+      } else {
+        proposte.push({ ...rec, confidenza: alta ? 'alta' : 'media', alternative: Math.max(0, sol.length - 1) });
+      }
+      continue;
+    }
+    // nessuna combinazione esatta: pagamento cumulativo o parziale, lo propongo a mano
+    // solo se la causale nomina davvero la voce (parola chiave), altrimenti sarebbe rumore
+    const conKw = cand.filter((v) => v.kw);
+    if (!conKw.length) continue;
+    let resto = tot;
+    const lista = [];
+    for (const v of conKw) {
+      if (resto <= 0) break;
+      const dovuto = scCent(v.importo - scCent(scPagato(v)) / 100);
+      const q = Math.min(resto, dovuto);
+      if (q > 0) {
+        lista.push({ id: v.id, titolo: v.titolo, quota: q / 100 });
+        resto -= q;
+      }
+    }
+    if (lista.length) {
+      proposte.push({
+        txId: m.id, data: m.data, importo: m.importo, conto: m.conto, testo: m.testo.slice(0, 110),
+        voci: lista, confidenza: 'bassa', avanzo: resto / 100,
+      });
+    }
+  }
+
+  if (toccato && !override) await scScrivi(env, voci);
+  return { applicati, proposte, controllati: movimenti.length };
+}
+
+// avvisi su Telegram: 7 giorni prima, il giorno prima, il giorno stesso e se scaduta
+async function scPromemoria(env) {
+  const oggi = giorno(new Date());
+  const voci = await scLeggi(env);
+  const righe = [];
+  for (const v of voci) {
+    if (v.stato !== 'da_pagare' || !v.scadenza) continue;
+    const giorniA = Math.round((Date.parse(v.scadenza) - Date.parse(oggi)) / 86400000);
+    let tappa = null;
+    if (giorniA === 7) tappa = '7';
+    else if (giorniA === 1) tappa = '1';
+    else if (giorniA === 0) tappa = '0';
+    else if (giorniA === -1) tappa = 'scaduta';
+    if (!tappa) continue;
+    const chiave = `fisco:scad:avv:${v.id}:${tappa}`;
+    if (await env.FISCO_KV.get(chiave)) continue;
+    await env.FISCO_KV.put(chiave, '1', { expirationTtl: 60 * 60 * 24 * 40 });
+    const quando = tappa === '7' ? 'tra 7 giorni' : tappa === '1' ? 'domani' : tappa === '0' ? 'oggi' : 'scaduta ieri';
+    const imp = v.importo !== null ? ` ${Number(v.importo).toFixed(2).replace('.', ',')} euro${v.stima ? ' (stima)' : ''}` : '';
+    righe.push(`${v.titolo}:${imp} ${quando} (${v.scadenza.slice(8, 10)}/${v.scadenza.slice(5, 7)})`);
+  }
+  if (!righe.length) return { avvisati: 0 };
+  const ok = await avvisaTelegram(env, ['*Scadenze in arrivo*', ...righe].join('\n'));
+  return { avvisati: righe.length, ok };
+}
+
+// ogni giorno: cerco i pagamenti, poi avviso solo su cio' che resta
+async function scGiornaliero(env) {
+  try {
+    await scAbbina(env, { applica: true });
+  } catch (e) {
+    /* il cron non deve mai fallire per questo */
+  }
+  try {
+    await scPromemoria(env);
+  } catch (e) {
+    /* idem */
+  }
+}
+
+async function scRotta(url, request, env) {
+  if (url.pathname === '/scad') {
+    let lista = await scLeggi(env);
+    if (request.method === 'POST') {
+      const b = await request.json();
+      if (b.importa) {
+        // carico iniziale: salta le voci con id gia' presente
+        const ids = new Set(lista.map((v) => v.id));
+        let nuove = 0;
+        for (const v of b.importa) {
+          if (v.id && ids.has(v.id)) continue;
+          lista.push(scAggiornaStato(scVoce(v)));
+          nuove++;
+        }
+        await scScrivi(env, lista);
+        return json({ ok: true, aggiunte: nuove, totale: lista.length });
+      }
+      if (b.salva) {
+        const i = lista.findIndex((v) => v.id === b.salva.id);
+        const nuova = scVoce(b.salva, i >= 0 ? lista[i] : null);
+        scAggiornaStato(nuova);
+        if (i >= 0) lista[i] = nuova;
+        else lista.push(nuova);
+      } else if (b.rimuovi) {
+        lista = lista.filter((v) => v.id !== b.rimuovi);
+      } else if (b.pagato) {
+        // pagamento segnato a mano
+        const v = lista.find((x) => x.id === b.pagato.id);
+        if (!v) return json({ ok: false, error: 'voce non trovata' }, 404);
+        const data = String(b.pagato.data || giorno(new Date())).slice(0, 10);
+        const resto = v.importo !== null ? Math.max(0, v.importo - scPagato(v)) : Number(b.pagato.importo) || 0;
+        v.pagamenti.push({ txId: '', data, quota: Math.round((Number(b.pagato.importo) || resto) * 100) / 100, fonte: 'manuale' });
+        v.pagatoAMano = true;
+        v.stato = 'pagato';
+        if (v.importo === null && b.pagato.importo) v.importo = Number(b.pagato.importo);
+      } else if (b.annullaPagato) {
+        const v = lista.find((x) => x.id === b.annullaPagato);
+        if (!v) return json({ ok: false, error: 'voce non trovata' }, 404);
+        // i movimenti staccati tornano disponibili per un nuovo abbinamento
+        v.pagamenti = [];
+        v.pagatoAMano = false;
+        v.stato = 'da_pagare';
+      } else if (b.confermaAbbina) {
+        // applica una proposta: { txId, data, voci:[{id,quota}] }
+        const c = b.confermaAbbina;
+        for (const q of c.voci || []) {
+          const v = lista.find((x) => x.id === q.id);
+          if (!v) continue;
+          v.pagamenti.push({ txId: String(c.txId || ''), data: String(c.data || '').slice(0, 10), quota: Math.round(Number(q.quota) * 100) / 100, fonte: 'manuale' });
+          scAggiornaStato(v);
+        }
+      } else if (b.ignora) {
+        const ig = (await env.FISCO_KV.get(SC_IGNORA, 'json')) || [];
+        if (!ig.includes(b.ignora)) ig.push(b.ignora);
+        await env.FISCO_KV.put(SC_IGNORA, JSON.stringify(ig));
+        return json({ ok: true });
+      } else {
+        return json({ ok: false, error: 'operazione non riconosciuta' }, 400);
+      }
+      await scScrivi(env, lista);
+    }
+    return json({ ok: true, voci: lista });
+  }
+
+  if (url.pathname === '/scadAbbina') {
+    let b = {};
+    if (request.method === 'POST') b = await request.json().catch(() => ({}));
+    const r = await scAbbina(env, {
+      applica: b.applica !== false && !b.prova,
+      voci: b.prova && Array.isArray(b.voci) ? b.voci : null,
+    });
+    return json({ ok: true, ...r });
+  }
+
+  if (url.pathname === '/scadPromemoria') {
+    return json({ ok: true, ...(await scPromemoria(env)) });
+  }
+  return null;
+}
+
 export default {
   // 08:00 UTC (10:00) emissione · 11:00 UTC (13:00) promemoria
   async scheduled(event, env, ctx) {
     const ora = new Date(event.scheduledTime).getUTCHours();
     ctx.waitUntil(
       ora >= 10
-        ? Promise.all([promemoriaSospese(env), controlloConsegne(env)])
+        ? Promise.all([promemoriaSospese(env), controlloConsegne(env), scGiornaliero(env)])
         : emissioneAutomatica(env)
     );
   },
@@ -3514,6 +3854,11 @@ export default {
           await env.FISCO_KV.put(CH, JSON.stringify(lista));
         }
         return json({ ok: true, versamenti: lista });
+      }
+
+      {
+        const sc = await scRotta(url, request, env);
+        if (sc) return sc;
       }
 
       if (url.pathname === '/registro') {
