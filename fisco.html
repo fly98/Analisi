@@ -493,6 +493,51 @@ html.scuro [style*="background:#fff"],html.scuro [style*="rgb(255, 255, 255)"]{b
 html.scuro [style*="var(--ok-bg),#fff"]{background:var(--ok-bg)!important}
 html.scuro .tab-iva th{background:var(--surface)}
 html.scuro .massa{border-color:var(--line)}
+
+/* ---------- scheda Scadenze ---------- */
+#v-scadenze{padding-bottom:24px}
+.sc-nav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
+.sc-nav b{font-size:19px;letter-spacing:-.2px}
+.sc-nav button{min-width:48px;min-height:40px;border:0;border-radius:12px;background:var(--fill);color:var(--accent);font:inherit;font-size:22px;cursor:pointer}
+.sc-tot{font-size:13px;color:var(--muted);margin:0 0 10px}
+.sc-tot b{color:var(--ink)}
+.sc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:12px}
+.sc-grid .h{font-size:11px;color:var(--muted);text-align:center;padding:2px 0;font-weight:600}
+.sc-grid button{border:0;background:var(--surface);border-radius:10px;min-height:46px;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.sc-grid button.oggi span{background:var(--accent);color:#fff;border-radius:50%;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center}
+.sc-grid button.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.sc-grid em{display:flex;gap:2px;min-height:7px;font-style:normal}
+.sc-grid i{width:6px;height:6px;border-radius:50%;display:block}
+.d-pagato{background:var(--ok)}.d-da_pagare{background:var(--info)}.d-in_scadenza{background:var(--warn)}.d-scaduto{background:var(--danger)}
+.card.sc{cursor:pointer;border-left:4px solid var(--info)}
+.card.sc.pagato{border-left-color:var(--ok);opacity:.85}
+.card.sc.in_scadenza{border-left-color:var(--warn)}
+.card.sc.scaduto{border-left-color:var(--danger)}
+.p-sc-pagato{background:var(--ok-bg);color:var(--ok)}
+.p-sc-da_pagare{background:var(--info-bg);color:var(--info)}
+.p-sc-in_scadenza{background:var(--warn-bg);color:var(--warn)}
+.p-sc-scaduto{background:rgba(215,0,21,.12);color:var(--danger)}
+.sc-prop{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--info);border-radius:var(--radius);padding:12px;margin-bottom:12px}
+.sc-p{border-top:1px solid var(--line);padding:10px 0 2px}
+.sc-r{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.sc-r span{color:var(--muted)}
+.sc-l{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.sc-l input,.sc-l select,.sc-l textarea{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;border:0;border-radius:11px;background:var(--fill);color:var(--ink)}
+.sc-c{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0 0}
+#dlg-sc .actions{margin-top:16px}
+#dlg-sc .actions button{min-height:44px;border:0;border-radius:12px;background:var(--fill);color:var(--accent);font:inherit;font-size:15px;font-weight:600;padding:0 14px;cursor:pointer}
+#dlg-sc .actions button.primary{background:var(--accent);color:#fff}
+#dlg-sc .actions button.danger{color:var(--danger)}
+#dlg-sc .actions button.ghost{color:var(--muted)}
+#dlg-sc .dlg{padding:20px}
+#dlg-sc{overflow:auto}
+#v-scadenze .actions button{min-height:40px}
+.tab-iva td:first-child{font-weight:600}
+#v-scadenze .tab-iva{table-layout:fixed;font-size:12.5px}
+#v-scadenze .tab-iva th,#v-scadenze .tab-iva td{padding:8px 4px}
+#v-scadenze .tab-iva th:first-child,#v-scadenze .tab-iva td:first-child{width:21%;padding-left:12px}
+#v-scadenze .kpi b{font-size:17px;letter-spacing:-.3px;white-space:nowrap}
+#v-scadenze .kpi span{font-size:10px}
 </style>
 <script>
 /* tema: auto (segue l'iPhone), chiaro o scuro */
@@ -533,6 +578,7 @@ if(MQ.addEventListener) MQ.addEventListener('change',applicaTema);
   <div class="tabs">
     <button class="tab on" data-view="operativo">Prenotazioni</button>
     <button class="tab" data-view="ricevute">Ricevute</button>
+    <button class="tab" data-view="scadenze">Scadenze</button>
   </div>
 </header>
 
@@ -581,6 +627,22 @@ if(MQ.addEventListener) MQ.addEventListener('change',applicaTema);
     <div id="lista-ric"><div class="loading">Caricamento…</div></div>
   </section>
 
+  <!-- VISTA SCADENZE -->
+  <section id="v-scadenze" class="hidden">
+    <div class="kpis" id="kpis-sc"></div>
+    <div class="seg" id="sc-seg" style="margin-bottom:12px">
+      <button data-v="calendario" class="on">Calendario</button>
+      <button data-v="elenco">Elenco</button>
+      <button data-v="anno">Anno</button>
+    </div>
+    <div id="sc-prop"></div>
+    <div id="sc-corpo"><div class="loading">Caricamento…</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:center">
+      <button class="act" id="sc-nuova">Nuova scadenza</button>
+      <button class="act" id="sc-cerca">Cerca pagamenti</button>
+    </div>
+  </section>
+
 </main>
 
 <dialog id="cal">
@@ -623,6 +685,8 @@ if(MQ.addEventListener) MQ.addEventListener('change',applicaTema);
     </div>
   </form>
 </dialog>
+
+<dialog id="dlg-sc"><div class="dlg" id="dlg-sc-body"></div></dialog>
 
 <dialog id="dlg-ant">
   <div class="ant-barra">
@@ -816,6 +880,7 @@ $('#cal-ok').onclick  = ()=>{
 // ricarica la scheda attualmente aperta: cambiando periodo
 // non ha senso dover premere Aggiorna
 function ricaricaVista(){
+  if(VIEW === 'scadenze'){ SC = null; caricaScad(); return; }
   // cambiando periodo riparto senza filtri, altrimenti la lista sembra vuota
   FILTRO = 'tutte'; CANALE = 'tutti';
   DATI = null; RIC = null; FATT = null; PASS = null; BOOK = null;
@@ -826,7 +891,7 @@ function ricaricaVista(){
 /* ---------- caricamento ---------- */
 async function carica(){
   const dal = $('#dal').value, al = $('#al').value;
-  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v103';
+  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v104';
   $('#lista').innerHTML = '<div class="loading">Caricamento…</div>';
   try{
     DATI = await api(`/elenco?dal=${dal}&al=${al}`);
@@ -2382,6 +2447,9 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   VIEW = t.dataset.view;
   $('#v-operativo').classList.toggle('hidden', VIEW!=='operativo');
   $('#v-ricevute').classList.toggle('hidden', VIEW!=='ricevute');
+  $('#v-scadenze').classList.toggle('hidden', VIEW!=='scadenze');
+  document.querySelector('main > .bar').classList.toggle('hidden', VIEW==='scadenze');
+  if(VIEW==='scadenze') caricaScad();
   if(VIEW==='ricevute' && TIPODOC==='ricevute' && !RIC) caricaRicevute();
   if(VIEW==='ricevute' && TIPODOC==='fatture' && !FATT) caricaFatture();
   if(VIEW==='ricevute' && TIPODOC==='passive' && !PASS) caricaPassive();
@@ -2400,34 +2468,363 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
 })();
 </script>
 <script>
-/* la bolla segue la voce attiva e si puo' trascinare */
+/* ---------- scheda Scadenze ---------- */
+let SC = null, SCV = 'calendario', SCP = [], SCSEL = null, SCCERCATO = false;
+const SCT = {condominio:'Condominio', tari:'TARI', imu:'IMU', f24:'F24 e imposte', iva:'IVA', soggiorno:'Contributo di soggiorno',
+  canone_tv:'Canone TV', utenze:'Utenze', assicurazione:'Assicurazione', paghe:'Paghe e contributi', pagopa:'Altri pagoPA', altro:'Altro'};
+const SCCAN = {f24:'F24', pagopa:'pagoPA', bonifico:'Bonifico', altro:'Altro'};
+const SCSTL = {pagato:'Pagato', scaduto:'Scaduto', in_scadenza:'In scadenza', da_pagare:'Da pagare'};
+const SCSTR = {azienda:'Azienda', personale:'Personale'};
+const pad2 = n => String(n).padStart(2,'0');
+const scOggi = () => { const d = new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); };
+const scEsc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const scD = iso => iso ? iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(2,4) : '';
+const scDL = iso => iso ? new Date(iso+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+let SCM = {a:new Date().getFullYear(), m:new Date().getMonth()};
+let SCANNO = new Date().getFullYear();
+let SCF = {q:'', tipo:'', str:'', stato:'aperte', per:'tutto', dal:'', al:''};
+
+function scSt(v){
+  if(v.stato === 'pagato') return 'pagato';
+  const o = scOggi();
+  if(v.scadenza < o) return 'scaduto';
+  return (Date.parse(v.scadenza) - Date.parse(o)) / 864e5 <= 7 ? 'in_scadenza' : 'da_pagare';
+}
+const scPag = v => (v.pagamenti||[]).reduce((s,p)=>s+(+p.quota||0),0);
+// data di riferimento: per le pagate quella dell'ultimo pagamento, per le altre la scadenza
+const scData = v => (v.stato==='pagato' && v.pagamenti && v.pagamenti.length) ? v.pagamenti.map(p=>p.data).sort().pop() : v.scadenza;
+const scVal = v => v.stato==='pagato' ? (scPag(v) || v.importo || 0) : (v.importo || 0);
+const scImp = v => v.importo === null || v.importo === undefined ? 'da definire' : (v.stima ? '~ ' : '') + eur(v.importo);
+const scSomma = l => l.reduce((s,v)=>s+scVal(v),0);
+// cifre senza decimali per KPI e tabelle strette
+const eur0 = n => Math.round(n||0).toLocaleString('it-IT');
+
+async function scCarica(){
+  for(let t=0;t<2;t++){
+    try{ const d = await api('/scad'); SC = d.voci || []; return; }
+    catch(e){ if(e.auth && t===0 && chiediToken()) continue; throw e; }
+  }
+}
+async function caricaScad(){
+  $('#periodo').textContent = 'scadenze';
+  if(SC){ scRender(); return; }
+  $('#sc-corpo').innerHTML = '<div class="loading">Caricamento…</div>';
+  try{ await scCarica(); }catch(e){ $('#sc-corpo').innerHTML = '<div class="loading">Errore: '+scEsc(e.message)+'</div>'; return; }
+  scRender();
+  scCerca(true);
+}
+
+/* ricerca dei pagamenti sui movimenti bancari */
+async function scCerca(silenzioso){
+  const b = $('#sc-cerca'); if(b) b.disabled = true;
+  try{
+    const d = await api('/scadAbbina', {method:'POST', body:'{}'});
+    SCP = d.proposte || [];
+    const n = (d.applicati||[]).length;
+    if(n){ await scCarica(); toast(n === 1 ? '1 pagamento trovato e abbinato' : n+' pagamenti trovati e abbinati'); }
+    else if(!silenzioso) toast(SCP.length ? 'Nessun pagamento certo, '+SCP.length+' da confermare' : 'Nessun pagamento nuovo');
+    scRender();
+  }catch(e){ if(!silenzioso) toast('Ricerca non riuscita: '+e.message, true); }
+  if(b) b.disabled = false;
+}
+
+async function scPost(corpo, msg){
+  const d = await api('/scad', {method:'POST', body:JSON.stringify(corpo)});
+  SC = d.voci || SC;
+  if(msg) toast(msg);
+  scRender();
+}
+
+function scKpi(){
+  const o = scOggi(), a = String(new Date().getFullYear());
+  const aperte = SC.filter(v=>v.stato==='da_pagare');
+  const lim = new Date(Date.now()+30*864e5); const l30 = lim.getFullYear()+'-'+pad2(lim.getMonth()+1)+'-'+pad2(lim.getDate());
+  const prox = aperte.filter(v=>v.scadenza>=o && v.scadenza<=l30);
+  const scad = aperte.filter(v=>v.scadenza<o);
+  const anno = SC.filter(v=>v.stato!=='proposta' && scData(v).startsWith(a));
+  const pagAnno = anno.filter(v=>v.stato==='pagato');
+  $('#kpis-sc').innerHTML =
+    `<div class="kpi"><span>Prossimi 30 gg</span><b>${eur0(scSomma(prox))} €</b></div>`+
+    `<div class="kpi ${scad.length?'warn':''}"><span>Scaduti</span><b>${eur0(scSomma(scad))} €</b></div>`+
+    `<div class="kpi ok"><span>Pagato ${a}</span><b>${eur0(scSomma(pagAnno))} €</b></div>`+
+    `<div class="kpi"><span>Previsto ${a}</span><b>${eur0(scSomma(anno))} €</b></div>`;
+}
+
+function scCard(v){
+  const s = scSt(v);
+  const sub = [scD(v.scadenza), SCT[v.tipo]||v.tipo, SCSTR[v.struttura]].join(' · ');
+  const par = (v.stato!=='pagato' && v.pagamenti && v.pagamenti.length) ? ` · pagato ${eur(scPag(v))}` : '';
+  return `<div class="card sc ${s}" onclick="scApri('${v.id}')">
+    <div class="row1"><div style="min-width:0"><div class="nome">${scEsc(v.titolo)}</div>
+      <div class="meta">${sub}${par}</div></div>
+      <div class="eur">${scImp(v)}<small><span class="pill p-sc-${s}">${SCSTL[s]}</span></small></div></div></div>`;
+}
+
+function scRender(){
+  if(!SC) return;
+  scKpi();
+  document.querySelectorAll('#sc-seg button').forEach(b=>b.classList.toggle('on', b.dataset.v===SCV));
+  scRenderProp();
+  $('#sc-corpo').innerHTML = SCV==='calendario' ? scCal() : SCV==='elenco' ? scElenco() : scAnno();
+  if(SCV==='elenco') scLegaFiltri();
+}
+
+function scRenderProp(){
+  const el = $('#sc-prop');
+  if(!SCP.length){ el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="sc-prop"><div class="nome" style="margin-bottom:6px">Pagamenti da confermare</div>' + SCP.map((p,i)=>{
+    const voci = p.voci.map(x=>`${scEsc(x.titolo)} (${eur(x.quota)})`).join(' + ');
+    const nota = p.confidenza==='bassa' ? (p.avanzo>0 ? `Restano ${eur(p.avanzo)} senza una voce` : 'Importo non corrisponde esattamente') : (p.alternative ? 'Più combinazioni possibili: ho scelto la più semplice' : '');
+    return `<div class="sc-p"><div class="meta"><b>${scD(p.data)} · ${eur(p.importo)}</b> · ${p.conto}<br>${scEsc(p.testo)}</div>
+      <div style="margin:4px 0 6px;font-size:13.5px">→ ${voci}${nota?`<br><span style="color:var(--warn)">${nota}</span>`:''}</div>
+      <div class="actions"><button class="primary" onclick="scConferma(${i})">Conferma</button><button class="ghost" onclick="scIgnora(${i})">Non è questo</button></div></div>`;
+  }).join('') + '</div>';
+}
+async function scConferma(i){
+  const p = SCP[i]; if(!p) return;
+  try{
+    SCP.splice(i,1);
+    await scPost({confermaAbbina:{txId:p.txId, data:p.data, voci:p.voci.map(x=>({id:x.id, quota:x.quota}))}}, 'Pagamento abbinato');
+    scCerca(true);
+  }catch(e){ toast('Errore: '+e.message, true); }
+}
+async function scIgnora(i){
+  const p = SCP[i]; if(!p) return;
+  try{ await api('/scad', {method:'POST', body:JSON.stringify({ignora:p.txId})}); SCP.splice(i,1); scRender(); toast('Movimento escluso dagli abbinamenti'); }
+  catch(e){ toast('Errore: '+e.message, true); }
+}
+
+/* --- calendario --- */
+function scCal(){
+  const {a,m} = SCM, pre = a+'-'+pad2(m+1);
+  const mese = SC.filter(v=>v.stato!=='proposta' && v.scadenza.startsWith(pre));
+  const pagate = mese.filter(v=>v.stato==='pagato'), aperte = mese.filter(v=>v.stato!=='pagato');
+  const senza = aperte.filter(v=>v.importo===null).length;
+  const first = new Date(a,m,1), off = (first.getDay()+6)%7, nGiorni = new Date(a,m+1,0).getDate();
+  let g = ['L','M','M','G','V','S','D'].map(x=>`<div class="h">${x}</div>`).join('');
+  for(let i=0;i<off;i++) g += '<div></div>';
+  const o = scOggi();
+  for(let d=1; d<=nGiorni; d++){
+    const iso = pre+'-'+pad2(d);
+    const vs = mese.filter(v=>v.scadenza===iso);
+    const dots = vs.slice(0,4).map(v=>`<i class="d-${scSt(v)}"></i>`).join('');
+    g += `<button class="${iso===o?'oggi':''} ${iso===SCSEL?'sel':''}" onclick="scGiorno('${iso}')"><span>${d}</span><em>${dots}</em></button>`;
+  }
+  const lista = (SCSEL ? mese.filter(v=>v.scadenza===SCSEL) : mese);
+  const MESI_ = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+  return `<div class="sc-nav"><button onclick="scMese(-1)">‹</button><b>${MESI_[m]} ${a}</b><button onclick="scMese(1)">›</button></div>
+    <div class="sc-tot">Pagato <b>${eur(scSomma(pagate))}</b> · Da pagare <b>${eur(scSomma(aperte))}</b>${senza?` · ${senza} senza importo`:''}</div>
+    <div class="sc-grid">${g}</div>
+    <div class="conta">${SCSEL ? scDL(SCSEL)+' · <a href="#" onclick="scGiorno(null);return false">tutto il mese</a>' : mese.length+' voci nel mese'}</div>
+    ${lista.length ? lista.sort((x,y)=>x.scadenza.localeCompare(y.scadenza)).map(scCard).join('') : '<div class="loading">Nessuna scadenza</div>'}`;
+}
+function scMese(n){ SCM.m += n; if(SCM.m>11){SCM.m=0;SCM.a++;} if(SCM.m<0){SCM.m=11;SCM.a--;} SCSEL=null; scRender(); }
+function scGiorno(iso){ SCSEL = (iso===SCSEL) ? null : iso; scRender(); }
+
+/* --- elenco con ricerche --- */
+function scPeriodo(){
+  const n = new Date(), a = n.getFullYear(), m = n.getMonth();
+  const iso = d => d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+  switch(SCF.per){
+    case '30': return [scOggi(), iso(new Date(Date.now()+30*864e5))];
+    case '90': return [scOggi(), iso(new Date(Date.now()+90*864e5))];
+    case 'mese': return [a+'-'+pad2(m+1)+'-01', iso(new Date(a,m+1,0))];
+    case 'anno': return [a+'-01-01', a+'-12-31'];
+    case 'prec': return [(a-1)+'-01-01', (a-1)+'-12-31'];
+    case 'custom': return [SCF.dal||'0000', SCF.al||'9999'];
+    default: return ['0000','9999'];
+  }
+}
+function scFiltra(){
+  const f = SCF, [dal,al] = scPeriodo();
+  let r = SC.filter(v=>v.stato!=='proposta');
+  if(f.tipo) r = r.filter(v=>v.tipo===f.tipo);
+  if(f.str) r = r.filter(v=>v.struttura===f.str);
+  if(f.stato==='aperte') r = r.filter(v=>v.stato!=='pagato');
+  else if(f.stato==='scadute') r = r.filter(v=>scSt(v)==='scaduto');
+  else if(f.stato==='pagate') r = r.filter(v=>v.stato==='pagato');
+  r = r.filter(v=>{ const d = scData(v); return d>=dal && d<=al; });
+  const q = f.q.trim().toLowerCase();
+  if(q) r = r.filter(v=>{
+    const campi = [v.titolo, v.nota, SCT[v.tipo], SCSTR[v.struttura], v.avviso, String(v.importo??'').replace('.',','), String(v.importo??''), scD(v.scadenza)].join(' ').toLowerCase();
+    return q.split(/\s+/).every(t=>campi.includes(t));
+  });
+  r.sort((x,y)=> f.stato==='pagate' ? scData(y).localeCompare(scData(x)) : scData(x).localeCompare(scData(y)));
+  return r;
+}
+function scElenco(){
+  const f = SCF, r = scFiltra();
+  const opt = (obj,sel,vuoto) => (vuoto?`<option value="">${vuoto}</option>`:'')+Object.entries(obj).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
+  const dal = scPeriodo()[0];
+  const senza = r.filter(v=>v.importo===null).length;
+  return `<div class="filtri" style="flex-wrap:wrap">
+      <div class="cerca" style="flex:1 1 100%"><input type="search" id="sc-q" placeholder="Cerca titolo, nota, importo…" value="${scEsc(f.q)}" autocomplete="off"></div>
+      <select id="sc-f-tipo" class="${f.tipo?'attivo':''}">${opt(SCT,f.tipo,'Tutti i tipi')}</select>
+      <select id="sc-f-str" class="${f.str?'attivo':''}">${opt(SCSTR,f.str,'Azienda e personale')}</select>
+      <select id="sc-f-stato">${opt({aperte:'Da pagare',scadute:'Scadute',pagate:'Pagate',tutte:'Tutte'},f.stato)}</select>
+      <select id="sc-f-per" class="${f.per!=='tutto'?'attivo':''}">${opt({tutto:'Qualsiasi periodo','30':'Prossimi 30 giorni','90':'Prossimi 90 giorni',mese:'Questo mese',anno:'Quest\u2019anno',prec:'Anno scorso',custom:'Periodo preciso…'},f.per)}</select>
+      ${f.per==='custom'?`<input type="date" id="sc-f-dal" value="${f.dal}" style="flex:1"><input type="date" id="sc-f-al" value="${f.al}" style="flex:1">`:''}
+    </div>
+    <div class="sc-tot">${r.length} voci · <b>${eur(scSomma(r))}</b>${senza?` · ${senza} senza importo`:''}</div>
+    ${r.length ? r.map(scCard).join('') : '<div class="loading">Nessuna voce con questi filtri</div>'}`;
+}
+function scLegaFiltri(){
+  const q = $('#sc-q');
+  q.oninput = () => { SCF.q = q.value; const pos = q.selectionStart; scRender(); const n = $('#sc-q'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
+  [['tipo','tipo'],['str','str'],['stato','stato'],['per','per']].forEach(([id,k])=>{
+    const el = $('#sc-f-'+id); el.onchange = () => { SCF[k] = el.value; scRender(); };
+  });
+  const d1 = $('#sc-f-dal'), d2 = $('#sc-f-al');
+  if(d1){ d1.onchange = () => { SCF.dal = d1.value; scRender(); }; d2.onchange = () => { SCF.al = d2.value; scRender(); }; }
+}
+
+/* --- vista annuale --- */
+function scAnno(){
+  const a = SCANNO, vs = SC.filter(v=>v.stato!=='proposta');
+  const MS = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  const dellAnno = y => vs.filter(v=>scData(v).startsWith(String(y)));
+  const cur = dellAnno(a), prec = dellAnno(a-1);
+  let righe = '', tp = 0, ta = 0, tpr = 0;
+  for(let m=0;m<12;m++){
+    const pre = a+'-'+pad2(m+1);
+    const l = cur.filter(v=>scData(v).startsWith(pre));
+    const p = scSomma(l.filter(v=>v.stato==='pagato')), d = scSomma(l.filter(v=>v.stato!=='pagato'));
+    const pr = scSomma(prec.filter(v=>scData(v).slice(5,7)===pad2(m+1)));
+    tp += p; ta += d; tpr += pr;
+    righe += `<tr onclick="scVaiMese(${a},${m})" style="cursor:pointer"><td>${MS[m]}</td><td>${p?eur0(p):'–'}</td><td>${d?eur0(d):'–'}</td><td><b>${(p+d)?eur0(p+d):'–'}</b></td><td style="color:var(--muted)">${pr?eur0(pr):'–'}</td></tr>`;
+  }
+  righe += `<tr style="font-weight:700"><td>Anno</td><td>${eur0(tp)}</td><td>${eur0(ta)}</td><td>${eur0(tp+ta)}</td><td style="color:var(--muted)">${eur0(tpr)}</td></tr>`;
+  const perTipo = {};
+  cur.forEach(v=>{ const t = perTipo[v.tipo] = perTipo[v.tipo] || {p:0,d:0}; if(v.stato==='pagato') t.p += scVal(v); else t.d += scVal(v); });
+  const tipi = Object.entries(perTipo).sort((x,y)=>(y[1].p+y[1].d)-(x[1].p+x[1].d)).map(([k,t])=>
+    `<tr onclick="scVaiTipo('${k}',${a})" style="cursor:pointer"><td>${SCT[k]||k}</td><td>${t.p?eur0(t.p):'–'}</td><td>${t.d?eur0(t.d):'–'}</td><td><b>${eur0(t.p+t.d)}</b></td></tr>`).join('');
+  return `<div class="sc-nav"><button onclick="scAnnoVai(-1)">‹</button><b>${a}</b><button onclick="scAnnoVai(1)">›</button></div>
+    <div class="sc-tot">Importi in euro, arrotondati. Tocca una riga per aprirla.</div>
+    <table class="tab-iva"><tr><th>Mese</th><th>Pagato</th><th>Da pagare</th><th>Totale</th><th>${a-1}</th></tr>${righe}</table>
+    <div class="sc-tot" style="margin-top:14px">Per tipo</div>
+    <table class="tab-iva"><tr><th>Tipo</th><th>Pagato</th><th>Da pagare</th><th>Totale</th></tr>${tipi||'<tr><td colspan="4">Nessun dato</td></tr>'}</table>`;
+}
+function scAnnoVai(n){ SCANNO += n; scRender(); }
+function scVaiMese(a,m){ SCM = {a,m}; SCSEL = null; SCV = 'calendario'; scRender(); }
+function scVaiTipo(t,a){ SCF = {q:'', tipo:t, str:'', stato:'tutte', per:'custom', dal:a+'-01-01', al:a+'-12-31'}; SCV = 'elenco'; scRender(); }
+
+/* --- dettaglio e modifica --- */
+function scApri(id){
+  const v = SC.find(x=>x.id===id); if(!v) return;
+  const s = scSt(v);
+  const pag = (v.pagamenti||[]).map(p=>`<div class="sc-r"><span>${scD(p.data)} · ${p.fonte==='auto'?'trovato nel conto':'segnato a mano'}</span><b>${eur(p.quota)}</b></div>`).join('');
+  $('#dlg-sc-body').innerHTML = `<h3>${scEsc(v.titolo)}</h3>
+    <p><span class="pill p-sc-${s}">${SCSTL[s]}</span> &nbsp;${scDL(v.scadenza)}</p>
+    <div class="sc-r"><span>Importo</span><b>${scImp(v)}</b></div>
+    <div class="sc-r"><span>Tipo</span><b>${SCT[v.tipo]||v.tipo}</b></div>
+    <div class="sc-r"><span>Intestatario</span><b>${SCSTR[v.struttura]}</b></div>
+    <div class="sc-r"><span>Si paga con</span><b>${SCCAN[v.canale]||'–'}</b></div>
+    ${v.avviso?`<div class="sc-r"><span>Avviso pagoPA</span><b>${scEsc(v.avviso)}</b></div>`:''}
+    ${v.nota?`<p style="margin:10px 0 0;font-size:13.5px;color:var(--muted)">${scEsc(v.nota)}</p>`:''}
+    ${pag?`<div class="conta" style="margin:12px 0 4px">Pagamenti</div>${pag}`:''}
+    <div id="sc-az"><div class="actions" style="flex-wrap:wrap">
+      ${v.stato==='pagato' ? `<button class="danger" onclick="scAnnullaPag('${v.id}')">Annulla pagamento</button>` : `<button class="primary" onclick="scFormPagato('${v.id}')">Segna pagato</button>`}
+      <button onclick="scForm('${v.id}')">Modifica</button>
+      <button class="danger" onclick="scElimina('${v.id}')">Elimina</button>
+      <button class="ghost" onclick="$('#dlg-sc').close()">Chiudi</button></div></div>`;
+  const d = $('#dlg-sc'); if(!d.open) d.showModal();
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+function scFormPagato(id){
+  const v = SC.find(x=>x.id===id);
+  const resto = v.importo===null ? '' : Math.max(0, v.importo - scPag(v)).toFixed(2);
+  $('#sc-az').innerHTML = `<div class="conta" style="margin:14px 0 6px">Quando e quanto hai pagato</div>
+    <input type="date" id="sc-pg-d" value="${scOggi()}" style="width:100%;margin-bottom:8px">
+    <input type="number" step="0.01" id="sc-pg-i" value="${resto}" placeholder="Importo pagato" style="width:100%">
+    <div class="actions"><button class="primary" onclick="scPagato('${id}')">Conferma</button><button class="ghost" onclick="scApri('${id}')">Indietro</button></div>`;
+}
+async function scPagato(id){
+  const data = $('#sc-pg-d').value, imp = $('#sc-pg-i').value;
+  try{ await scPost({pagato:{id, data, importo:imp?+imp:undefined}}, 'Segnato come pagato'); $('#dlg-sc').close(); }
+  catch(e){ toast('Errore: '+e.message, true); }
+}
+async function scAnnullaPag(id){
+  if(!confirm('Annullare il pagamento? Il movimento tornerà disponibile per un nuovo abbinamento.')) return;
+  try{ await scPost({annullaPagato:id}, 'Pagamento annullato'); $('#dlg-sc').close(); }
+  catch(e){ toast('Errore: '+e.message, true); }
+}
+async function scElimina(id){
+  const v = SC.find(x=>x.id===id);
+  if(!confirm('Eliminare «'+v.titolo+'»?')) return;
+  try{ await scPost({rimuovi:id}, 'Voce eliminata'); $('#dlg-sc').close(); }
+  catch(e){ toast('Errore: '+e.message, true); }
+}
+function scForm(id){
+  const v = id ? SC.find(x=>x.id===id) : {tipo:'altro', struttura:'azienda', canale:'bonifico', scadenza:scOggi(), titolo:'', importo:null, stima:false, nota:'', kw:'', avviso:''};
+  const opt = (obj,sel) => Object.entries(obj).map(([k,x])=>`<option value="${k}" ${k===sel?'selected':''}>${x}</option>`).join('');
+  $('#dlg-sc-body').innerHTML = `<h3>${id?'Modifica':'Nuova scadenza'}</h3>
+    <label class="sc-l">Titolo<input id="sc-e-t" value="${scEsc(v.titolo)}" placeholder="Es. Condominio, rata 3"></label>
+    <label class="sc-l">Scadenza<input type="date" id="sc-e-d" value="${v.scadenza}"></label>
+    <label class="sc-l">Importo (vuoto = da definire)<input type="number" step="0.01" id="sc-e-i" value="${v.importo??''}"></label>
+    <label class="sc-c"><input type="checkbox" id="sc-e-s" ${v.stima?'checked':''}> importo stimato</label>
+    <label class="sc-l">Tipo<select id="sc-e-tp">${opt(SCT,v.tipo)}</select></label>
+    <label class="sc-l">Intestatario<select id="sc-e-st">${opt(SCSTR,v.struttura)}</select></label>
+    <label class="sc-l">Si paga con<select id="sc-e-c">${opt(SCCAN,v.canale)}</select></label>
+    <label class="sc-l">Parole nella causale del bonifico (per ritrovare il pagamento)<input id="sc-e-k" value="${scEsc(v.kw)}" placeholder="Es. CONDOMINIO VIA LORENZO"></label>
+    <label class="sc-l">Nota<textarea id="sc-e-n" rows="2">${scEsc(v.nota)}</textarea></label>
+    <div class="actions"><button class="primary" onclick="scSalva('${id||''}')">Salva</button><button class="ghost" onclick="$('#dlg-sc').close()">Annulla</button></div>`;
+  const d = $('#dlg-sc'); if(!d.open) d.showModal();
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+async function scSalva(id){
+  const t = $('#sc-e-t').value.trim();
+  if(!t || !$('#sc-e-d').value){ toast('Servono titolo e scadenza', true); return; }
+  const v = {id:id||undefined, titolo:t, scadenza:$('#sc-e-d').value, importo:$('#sc-e-i').value===''?null:+$('#sc-e-i').value,
+    stima:$('#sc-e-s').checked, tipo:$('#sc-e-tp').value, struttura:$('#sc-e-st').value, canale:$('#sc-e-c').value,
+    kw:$('#sc-e-k').value.trim(), nota:$('#sc-e-n').value.trim()};
+  try{ await scPost({salva:v}, 'Salvato'); $('#dlg-sc').close(); scCerca(true); }
+  catch(e){ toast('Errore: '+e.message, true); }
+}
+
+document.querySelectorAll('#sc-seg button').forEach(b=>b.onclick = ()=>{ SCV = b.dataset.v; scRender(); });
+$('#sc-nuova').onclick = () => scForm(null);
+$('#sc-cerca').onclick = () => scCerca(false);
+</script>
+<script>
+/* la bolla segue la voce attiva e si puo' trascinare (tre voci) */
 (function(){
-  var barra=document.querySelector('.tabs'), voci=barra.querySelectorAll('.tab');
+  var barra=document.querySelector('.tabs'), voci=Array.prototype.slice.call(barra.querySelectorAll('.tab'));
   var bolla=document.createElement('i'); bolla.className='bolla'; barra.prepend(bolla);
-  var x0=null, trascina=false, salta=false, timer;
+  var x0=null, trascina=false, salta=false, timer, ultima=-1;
+  function attiva(){ for(var i=0;i<voci.length;i++) if(voci[i].classList.contains('on')) return i; return 0; }
   function posiziona(){
-    var destra=voci[1].classList.contains('on');
-    if(destra===bolla.classList.contains('destra')) return;
-    bolla.classList.toggle('destra',destra);
-    bolla.classList.add('viaggia'); clearTimeout(timer);
-    timer=setTimeout(function(){bolla.classList.remove('viaggia');},230);
+    var i=attiva(), t=voci[i];
+    bolla.style.width=t.offsetWidth+'px';
+    bolla.style.translate=(t.offsetLeft-5)+'px 0';
+    if(ultima!==-1 && ultima!==i){
+      bolla.classList.add('viaggia'); clearTimeout(timer);
+      timer=setTimeout(function(){bolla.classList.remove('viaggia');},230);
+    }
+    ultima=i;
   }
   new MutationObserver(posiziona).observe(barra,{subtree:true,attributes:true,attributeFilter:['class']});
-  function passo(){ return bolla.offsetWidth+4; }
+  window.addEventListener('resize',posiziona);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(posiziona);
+  posiziona();
   barra.addEventListener('pointerdown',function(e){ x0=e.clientX; trascina=false; bolla.classList.add('presa'); });
   barra.addEventListener('pointermove',function(e){
     if(x0===null) return;
     if(!trascina){ if(Math.abs(e.clientX-x0)<8) return; trascina=true; barra.setPointerCapture(e.pointerId); }
     var x=e.clientX-barra.getBoundingClientRect().left-5-bolla.offsetWidth/2;
-    bolla.style.translate=Math.max(-6,Math.min(passo()+6,x))+'px 0';
+    var max=voci[voci.length-1].offsetLeft-5;
+    bolla.style.translate=Math.max(-6,Math.min(max+6,x))+'px 0';
   });
   function lascia(e){
     if(x0===null) return;
     x0=null; bolla.classList.remove('presa');
     if(!trascina) return;
-    var r=barra.getBoundingClientRect(), i=(e.type==='pointerup' && e.clientX>r.left+r.width/2)?1:0;
-    if(e.type!=='pointerup') i=voci[1].classList.contains('on')?1:0;
+    var i=attiva();
+    if(e.type==='pointerup'){
+      var px=e.clientX, meglio=1e9;
+      voci.forEach(function(v,k){ var r=v.getBoundingClientRect(), d=Math.abs(px-(r.left+r.width/2)); if(d<meglio){meglio=d;i=k;} });
+    }
     bolla.style.translate='';
+    posiziona();
     voci[i].click();
     salta=true; setTimeout(function(){salta=false;},60);
   }
