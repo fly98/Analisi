@@ -895,7 +895,7 @@ function ricaricaVista(){
 /* ---------- caricamento ---------- */
 async function carica(){
   const dal = $('#dal').value, al = $('#al').value;
-  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v105';
+  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v106';
   $('#lista').innerHTML = '<div class="loading">Caricamento…</div>';
   try{
     DATI = await api(`/elenco?dal=${dal}&al=${al}`);
@@ -2588,9 +2588,9 @@ function scCondo(){
   const righe = L.map(v=>{
     const s = scSt(v);
     const pg = (v.pagamenti||[]).map(p=>{
-      const bon = p.fonte==='auto' || p.desc || p.tot;
+      const bon = p.fonte==='auto';
       const tot = p.tot && Math.abs(p.tot-p.quota)>0.01 ? ` (bonifico di ${eur(p.tot)})` : '';
-      return `<div class="sc-r" style="align-items:flex-start"><span><b>${scD(p.data)}</b> · ${eur(p.quota)}${tot}<br><small style="opacity:.7">${bon?'Bonifico':'Versamento'}${p.desc?': '+scEsc(p.desc):''}</small></span></div>`;
+      return `<div class="sc-r" style="align-items:flex-start"><span><b>${scD(p.data)}</b> · ${eur(p.quota)}${tot}<br><small style="opacity:.7">${bon?'Bonifico del conto'+(p.desc&&!/^bonifico( istantaneo)?$/i.test(p.desc)?' · '+scEsc(p.desc):''):scEsc(p.desc||'Versamento segnato a mano')}</small></span></div>`;
     }).join('');
     const stato = v.stato==='pagato' ? '' : (v.pagamenti&&v.pagamenti.length?`<div class="meta" style="color:var(--warn)">Pagato ${eur(scPag(v))}, restano ${eur((v.importo||0)-scPag(v))}</div>`:'<div class="meta" style="color:var(--warn)">Nessun pagamento trovato</div>');
     return `<div class="card sc ${s}" onclick="scApri('${v.id}')"><div class="row1"><div style="min-width:0">
@@ -2609,6 +2609,7 @@ function scCondo(){
 function scRender(){
   if(!SC) return;
   scKpi();
+  $('#kpis-sc').classList.toggle('hidden', SCV==='condomini');
   document.querySelectorAll('#sc-seg button').forEach(b=>b.classList.toggle('on', b.dataset.v===SCV));
   scRenderProp();
   $('#sc-corpo').innerHTML = SCV==='calendario' ? scCal() : SCV==='elenco' ? scElenco() : SCV==='condomini' ? scCondo() : scAnno();
