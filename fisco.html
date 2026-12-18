@@ -637,6 +637,7 @@ if(MQ.addEventListener) MQ.addEventListener('change',applicaTema);
       <button data-v="calendario" class="on">Calendario</button>
       <button data-v="elenco">Elenco</button>
       <button data-v="anno">Anno</button>
+      <button data-v="condomini">Condomini</button>
     </div>
     <div id="sc-prop"></div>
     <div id="sc-corpo"><div class="loading">Caricamento…</div></div>
@@ -894,7 +895,7 @@ function ricaricaVista(){
 /* ---------- caricamento ---------- */
 async function carica(){
   const dal = $('#dal').value, al = $('#al').value;
-  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v104';
+  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v105';
   $('#lista').innerHTML = '<div class="loading">Caricamento…</div>';
   try{
     DATI = await api(`/elenco?dal=${dal}&al=${al}`);
@@ -2563,12 +2564,54 @@ function scCard(v){
       <div class="eur">${scImp(v)}<small><span class="pill p-sc-${s}">${SCSTL[s]}</span></small></div></div></div>`;
 }
 
+
+/* ---- Condomini: una pagina per palazzo, con tutte le richieste dell'anno e come sono state pagate ---- */
+const SCCN = {lm:'Lorenzo il Magnifico', cam:'Campaldino'};
+let SCC = {c:'lm', anno:new Date().getFullYear(), cat:'', q:''};
+const scCat = v => { const x=((v.descr||'')+' '+(v.titolo||'')).toLowerCase();
+  return /riscald/.test(x)?'Riscaldamento':/conguaglio/.test(x)?'Conguaglio':/straord|albero|perdite/.test(x)?'Straordinaria':/ordinaria/.test(x)?'Ordinaria':'Altro'; };
+function scCondo(){
+  const tutte = (SC||[]).filter(v=>v.tipo==='condominio' && v.cond===SCC.c);
+  const anni = [...new Set(tutte.map(v=>v.scadenza.slice(0,4)))].sort();
+  if(anni.length && !anni.includes(String(SCC.anno))) SCC.anno = +anni[anni.length-1];
+  let L = tutte.filter(v=>v.scadenza.startsWith(String(SCC.anno)));
+  const cats = [...new Set(L.map(scCat))];
+  if(SCC.cat && !cats.includes(SCC.cat)) SCC.cat='';
+  const q = SCC.q.trim().toLowerCase();
+  if(SCC.cat) L = L.filter(v=>scCat(v)===SCC.cat);
+  if(q) L = L.filter(v=>((v.descr||'')+' '+v.titolo+' '+v.nota+' '+(v.pagamenti||[]).map(p=>p.desc).join(' ')).toLowerCase().includes(q));
+  L.sort((a,b)=>a.scadenza.localeCompare(b.scadenza));
+  const ric = L.reduce((s,v)=>s+(v.importo||0),0);
+  const pag = L.reduce((s,v)=>s+Math.min(scPag(v), v.importo||scPag(v)),0);
+  const aperte = L.filter(v=>v.stato!=='pagato').reduce((s,v)=>s+Math.max(0,(v.importo||0)-scPag(v)),0);
+  const chip = (on,att,t)=>`<button class="chip ${on?'on':''}" ${att}>${t}</button>`;
+  const righe = L.map(v=>{
+    const s = scSt(v);
+    const pg = (v.pagamenti||[]).map(p=>{
+      const bon = p.fonte==='auto' || p.desc || p.tot;
+      const tot = p.tot && Math.abs(p.tot-p.quota)>0.01 ? ` (bonifico di ${eur(p.tot)})` : '';
+      return `<div class="sc-r" style="align-items:flex-start"><span><b>${scD(p.data)}</b> · ${eur(p.quota)}${tot}<br><small style="opacity:.7">${bon?'Bonifico':'Versamento'}${p.desc?': '+scEsc(p.desc):''}</small></span></div>`;
+    }).join('');
+    const stato = v.stato==='pagato' ? '' : (v.pagamenti&&v.pagamenti.length?`<div class="meta" style="color:var(--warn)">Pagato ${eur(scPag(v))}, restano ${eur((v.importo||0)-scPag(v))}</div>`:'<div class="meta" style="color:var(--warn)">Nessun pagamento trovato</div>');
+    return `<div class="card sc ${s}" onclick="scApri('${v.id}')"><div class="row1"><div style="min-width:0">
+      <div class="nome">${scEsc(v.descr||v.titolo)}</div>
+      <div class="meta">Scadenza ${scD(v.scadenza)}${v.nota?' · '+scEsc(v.nota):''}</div></div>
+      <div class="eur">${scImp(v)}<small><span class="pill p-sc-${s}">${SCSTL[s]}</span></small></div></div>${pg}${stato}</div>`;
+  }).join('') || '<div class="loading">Nessuna richiesta per questi filtri</div>';
+  return `<div class="seg" style="margin-bottom:10px">${Object.keys(SCCN).map(k=>`<button class="${SCC.c===k?'on':''}" onclick="SCC.c='${k}';scRender()">${SCCN[k]}</button>`).join('')}</div>
+    <div class="seg" style="margin-bottom:10px">${anni.map(a=>`<button class="${String(SCC.anno)===a?'on':''}" onclick="SCC.anno=${a};scRender()">${a}</button>`).join('')}</div>
+    <div class="kpis" style="margin-bottom:10px"><div class="kpi"><span>Richiesto</span><b>${eur0(ric)} €</b></div><div class="kpi"><span>Pagato</span><b>${eur0(pag)} €</b></div><div class="kpi"><span>Da pagare</span><b>${eur0(aperte)} €</b></div></div>
+    <div class="seg" style="margin-bottom:10px;flex-wrap:wrap"><button class="${SCC.cat===''?'on':''}" onclick="SCC.cat='';scRender()">Tutte</button>${cats.map(c=>`<button class="${SCC.cat===c?'on':''}" onclick="SCC.cat='${c}';scRender()">${c}</button>`).join('')}</div>
+    <input type="search" id="scc-q" placeholder="Cerca per voce, causale…" value="${scEsc(SCC.q)}" oninput="SCC.q=this.value;clearTimeout(window._sccT);window._sccT=setTimeout(()=>{scRender();const e=$('#scc-q');e.focus();e.setSelectionRange(e.value.length,e.value.length)},350)" style="width:100%;margin-bottom:10px">
+    ${righe}`;
+}
+
 function scRender(){
   if(!SC) return;
   scKpi();
   document.querySelectorAll('#sc-seg button').forEach(b=>b.classList.toggle('on', b.dataset.v===SCV));
   scRenderProp();
-  $('#sc-corpo').innerHTML = SCV==='calendario' ? scCal() : SCV==='elenco' ? scElenco() : scAnno();
+  $('#sc-corpo').innerHTML = SCV==='calendario' ? scCal() : SCV==='elenco' ? scElenco() : SCV==='condomini' ? scCondo() : scAnno();
   if(SCV==='elenco') scLegaFiltri();
 }
 

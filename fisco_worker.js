@@ -2669,12 +2669,16 @@ function scVoce(v, vecchia) {
     kw: String(v.kw || '').slice(0, 120), // parole che compaiono nella causale del bonifico
     nota: String(v.nota || '').slice(0, 300),
     avviso: String(v.avviso || '').slice(0, 60),
+    cond: v.cond === 'lm' || v.cond === 'cam' ? v.cond : '', // condominio: lm = Lorenzo il Magnifico, cam = Campaldino
+    descr: String(v.descr || '').slice(0, 400), // descrizione della richiesta (riscaldamento, ordinaria, ...)
     pagamenti: Array.isArray(v.pagamenti)
       ? v.pagamenti.map((p) => ({
           txId: String(p.txId || ''),
           data: String(p.data || '').slice(0, 10),
           quota: Math.round(Number(p.quota) * 100) / 100,
           fonte: p.fonte === 'auto' ? 'auto' : 'manuale',
+          desc: String(p.desc || '').slice(0, 200), // causale del bonifico
+          tot: Number(p.tot) || 0, // importo complessivo del bonifico
         }))
       : [],
   };
@@ -2809,7 +2813,7 @@ async function scAbbina(env, { applica = true, voci: override = null } = {}) {
       if (alta && applica) {
         for (const i of scelta) {
           const v = cand[i];
-          v.pagamenti.push({ txId: m.id, data: m.data, quota: Math.round((v.importo - scPagato(v)) * 100) / 100, fonte: 'auto' });
+          v.pagamenti.push({ txId: m.id, data: m.data, quota: Math.round((v.importo - scPagato(v)) * 100) / 100, fonte: 'auto', desc: String(m.testo || m.nota || m.comment || '').slice(0, 200), tot: m.importo || 0 });
           scAggiornaStato(v);
         }
         applicati.push(rec);
@@ -2877,7 +2881,7 @@ async function scPromemoria(env) {
 const SC_MAIL_Q =
   'newer_than:4d -category:promotions -category:social -from:me ' +
   '(subject:(bollettino OR "avviso di pagamento" OR "richiesta di pagamento" OR "estratto conto" OR rata OR TARI OR IMU OR F24 OR cartella OR condominio OR sollecito) ' +
-  'OR from:(avvocatolaurapalombo@gmail.com)) -subject:"effettuato con successo" -subject:"esito" -subject:"ricevuta di pagamento" -from:(facile.it OR bancasella.it OR amazon OR paypal)';
+  'OR from:(avvocatolaurapalombo@gmail.com OR mailsender OR domustudio)) -subject:"effettuato con successo" -subject:"esito" -subject:"ricevuta di pagamento" -from:(facile.it OR bancasella.it OR amazon OR paypal)';
 function scTipoDa(t) {
   const x = t.toLowerCase();
   if (/condomin|amministrat|palomb|palumb/.test(x)) return 'condominio';
@@ -2917,6 +2921,8 @@ async function scScansionaMail(env) {
         tipo: scTipoDa(testo), struttura: conto === 'personal' ? 'personale' : 'azienda',
         titolo: String(m.subject || 'Richiesta di pagamento').slice(0, 100),
         scadenza: addGiorni(data, 15), importo, stima: true, stato: 'proposta', canale: 'bonifico',
+        cond: /palomb/i.test(m.from || '') ? 'cam' : /domus|mailsender|g&r|studio ?g/i.test(`${m.from || ''}`) ? 'lm' : '',
+        descr: /palomb|domus|mailsender|g&r/i.test(m.from || '') ? String(m.subject || '').replace(/\s+/g, ' ').slice(0, 200) : '',
         nota: `Da mail del ${data.slice(8, 10)}/${data.slice(5, 7)} · ${String(m.from || '').slice(0, 60)}. Scadenza e importo da verificare.`,
       });
       if (!voci.some((x) => x.id === v.id)) { voci.push(v); nuove.push(v); }
