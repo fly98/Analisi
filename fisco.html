@@ -561,6 +561,9 @@ if(MQ.addEventListener) MQ.addEventListener('change',applicaTema);
     <h1>InternoUno Cassa</h1>
     <div style="display:flex;align-items:center;gap:10px">
       <span class="sub" id="periodo"></span>
+      <button id="notif" title="Notifiche"
+        style="border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#c3d2e6;
+               font:inherit;font-size:15px;line-height:1;padding:5px 9px;border-radius:8px;cursor:pointer">&#128276;</button>
       <button id="tema" title="Tema"
         style="border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#c3d2e6;
                font:inherit;font-size:15px;line-height:1;padding:5px 9px;border-radius:8px;cursor:pointer">&#9680;</button>
@@ -2571,8 +2574,12 @@ function scRender(){
 
 function scRenderProp(){
   const el = $('#sc-prop');
-  if(!SCP.length){ el.innerHTML = ''; return; }
-  el.innerHTML = '<div class="sc-prop"><div class="nome" style="margin-bottom:6px">Pagamenti da confermare</div>' + SCP.map((p,i)=>{
+  const daMail = SC.filter(v=>v.stato==='proposta');
+  const boxMail = daMail.length ? '<div class="sc-prop"><div class="nome" style="margin-bottom:6px">Nuove richieste dalle mail</div>' + daMail.map(v=>`<div class="sc-p">
+      <div class="nome" style="font-size:14.5px">${scEsc(v.titolo)}</div><div class="meta">${scEsc(v.nota)}</div>
+      <div class="actions"><button class="primary" onclick="scForm('${v.id}')">Aggiungi</button><button class="ghost" onclick="scScarta('${v.id}')">Scarta</button></div></div>`).join('') + '</div>' : '';
+  if(!SCP.length){ el.innerHTML = boxMail; return; }
+  el.innerHTML = boxMail + '<div class="sc-prop"><div class="nome" style="margin-bottom:6px">Pagamenti da confermare</div>' + SCP.map((p,i)=>{
     const voci = p.voci.map(x=>`${scEsc(x.titolo)} (${eur(x.quota)})`).join(' + ');
     const nota = p.confidenza==='bassa' ? (p.avanzo>0 ? `Restano ${eur(p.avanzo)} senza una voce` : 'Importo non corrisponde esattamente') : (p.alternative ? 'Più combinazioni possibili: ho scelto la più semplice' : '');
     return `<div class="sc-p"><div class="meta"><b>${scD(p.data)} · ${eur(p.importo)}</b> · ${p.conto}<br>${scEsc(p.testo)}</div>
@@ -2780,6 +2787,54 @@ async function scSalva(id){
   try{ await scPost({salva:v}, 'Salvato'); $('#dlg-sc').close(); scCerca(true); }
   catch(e){ toast('Errore: '+e.message, true); }
 }
+
+
+/* ---------- notifiche push di Cassa ---------- */
+let GESTORE = null, CHIAVE_PUSH = '';
+const byteDa = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+async function gestore(){
+  if(GESTORE) return GESTORE;
+  if(window.pushManager) return GESTORE = window.pushManager;           // Apple recente: fa tutto da sola
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+  try{
+    const r = await navigator.serviceWorker.register('fisco-sw.js');
+    for(let i=0;i<100 && !(r.active && r.active.state==='activated');i++) await new Promise(ok=>setTimeout(ok,150));
+    return r.active ? (GESTORE = r.pushManager) : null;
+  }catch(e){ return null; }
+}
+function campanella(on){ const b = $('#notif'); if(b){ b.style.opacity = on ? '1' : '.55'; b.title = on ? 'Notifiche attive' : 'Attiva le notifiche'; } }
+const subDati = j => ({endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth});
+async function preparaNotifiche(){
+  const g = await gestore(); if(!g) return;
+  try{ CHIAVE_PUSH = (await api('/pushChiave')).chiave || ''; }catch(e){}
+  try{
+    const s = g.getSubscription && await g.getSubscription();
+    if(s){ await api('/pushIscrivi', {method:'POST', body:JSON.stringify(subDati(s.toJSON()))}); campanella(true); }   // rinnovo silenzioso
+    else campanella(false);
+  }catch(e){ campanella(false); }
+}
+async function attivaNotifiche(){
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const g = GESTORE || await gestore();
+  if(!g){ toast(app ? 'Questo dispositivo non supporta le notifiche (serve iOS 18.4 o successivo)' : 'Apri Cassa dall\u2019icona sulla schermata Home, poi tocca di nuovo la campanella', true); return; }
+  if(!CHIAVE_PUSH){ toast('Un attimo e tocca di nuovo…'); preparaNotifiche(); return; }
+  try{
+    const s = await g.subscribe({userVisibleOnly:true, applicationServerKey:byteDa(CHIAVE_PUSH)});   // il permesso si chiede durante il tocco
+    const d = await api('/pushIscrivi', {method:'POST', body:JSON.stringify(subDati(s.toJSON()))});
+    if(!d.ok) throw new Error(d.error || 'iscrizione non riuscita');
+    campanella(true);
+    await api('/pushProva', {method:'POST', body:'{}'});
+    toast('Notifiche attivate: deve arrivare una prova');
+  }catch(e){
+    toast(e && e.name==='NotAllowedError' ? 'Permesso negato: abilita le notifiche di Cassa nelle impostazioni' : 'Notifiche non attivate: '+e.message, true);
+  }
+}
+$('#notif').onclick = attivaNotifiche;
+campanella(false);
+setTimeout(preparaNotifiche, 1500);
+
+/* richieste di pagamento trovate nelle mail */
+async function scScarta(id){ try{ await scPost({rimuovi:id}, 'Richiesta scartata'); }catch(e){ toast('Errore: '+e.message, true); } }
 
 document.querySelectorAll('#sc-seg button').forEach(b=>b.onclick = ()=>{ SCV = b.dataset.v; scRender(); });
 $('#sc-nuova').onclick = () => scForm(null);

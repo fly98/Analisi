@@ -1640,6 +1640,12 @@ const TG_BASE = 'https://tg-worker.f-castiglioni.workers.dev';
 
 // avviso su Telegram per le ricevute che restano da fare a mano
 async function avvisaTelegram(env, testo) {
+  // lo stesso avviso parte anche come notifica push sui dispositivi iscritti
+  try {
+    const pulito = String(testo).replace(/[*_`]/g, '');
+    const righe = pulito.split('\n');
+    await inviaPush(env, { title: righe.length > 1 && righe[0].length < 60 ? righe[0] : 'Cassa', body: righe.length > 1 && righe[0].length < 60 ? righe.slice(1).join('\n') : pulito });
+  } catch { /* la push non deve mai fermare l'avviso su Telegram */ }
   if (!env.TELEGRAM_BOT_TOKEN) return false;
   try {
     const req = new Request(`${TG_BASE}/send`, {
@@ -2514,6 +2520,113 @@ async function promemoriaSospese(env, giornoRif) {
 }
 
 /* ---------------------------------------------------------------- */
+/* Notifiche push di Cassa (Web Push, VAPID + cifratura RFC 8291)    */
+/* Iscrizioni e chiave stanno in KV: Cassa e' indipendente da InChat. */
+/* ---------------------------------------------------------------- */
+const wpB64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const wpDaB64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const wpUnisci = (...p) => {
+  const r = new Uint8Array(p.reduce((n, x) => n + x.length, 0));
+  let i = 0;
+  for (const x of p) { r.set(x, i); i += x.length; }
+  return r;
+};
+const wpByte = (s) => new TextEncoder().encode(s);
+const WP_VAPID = 'fisco:push:vapid';
+const WP_SUBS = 'fisco:push:subs';
+const CASSA_URL = 'https://cassa.interno1.it/';
+
+async function wpVapid(env) {
+  let r = await env.FISCO_KV.get(WP_VAPID, 'json');
+  if (!r) {
+    const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    r = {
+      jwk: await crypto.subtle.exportKey('jwk', k.privateKey),
+      pubblica: wpB64u(await crypto.subtle.exportKey('raw', k.publicKey)),
+    };
+    await env.FISCO_KV.put(WP_VAPID, JSON.stringify(r));
+  }
+  return r;
+}
+// si scrive solo ai server di notifiche veri, mai a un indirizzo qualsiasi
+function wpIndirizzoValido(u) {
+  try {
+    const x = new URL(u);
+    return x.protocol === 'https:' && /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com)$/.test(x.hostname);
+  } catch { return false; }
+}
+async function wpCifra(isc, chiaro) {
+  const destPub = wpDaB64u(isc.p256dh), segretoAuth = wpDaB64u(isc.auth);
+  const mie = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const miaPub = new Uint8Array(await crypto.subtle.exportKey('raw', mie.publicKey));
+  const loro = await crypto.subtle.importKey('raw', destPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const comune = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: loro }, mie.privateKey, 256));
+  const hkdf = async (ikm, salt, info, n) =>
+    new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info },
+      await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
+  const ikm = await hkdf(comune, segretoAuth, wpUnisci(wpByte('WebPush: info\0'), destPub, miaPub), 32);
+  const sale = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(ikm, sale, wpByte('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdf(ikm, sale, wpByte('Content-Encoding: nonce\0'), 12);
+  const chiave = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const cifrato = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, chiave, wpUnisci(chiaro, new Uint8Array([2]))));
+  return wpUnisci(sale, new Uint8Array([0, 0, 16, 0]), new Uint8Array([miaPub.length]), miaPub, cifrato);
+}
+async function wpFirma(vapid, endpoint) {
+  const testa = wpB64u(wpByte(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const corpo = wpB64u(wpByte(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://interno1.it' })));
+  const k = await crypto.subtle.importKey('jwk', vapid.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const f = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, wpByte(testa + '.' + corpo));
+  return `vapid t=${testa}.${corpo}.${wpB64u(f)}, k=${vapid.pubblica}`;
+}
+// manda a tutti i dispositivi iscritti; chi non esiste piu' viene tolto
+async function inviaPush(env, { title, body, navigate }) {
+  const subs = (await env.FISCO_KV.get(WP_SUBS, 'json')) || [];
+  if (!subs.length) return { inviati: 0, dispositivi: 0 };
+  const vapid = await wpVapid(env);
+  const morti = new Set();
+  let ok = 0;
+  const msg = { web_push: 8030, notification: { title: String(title || 'Cassa').slice(0, 80), body: String(body || '').slice(0, 240), navigate: navigate || CASSA_URL } };
+  await Promise.all(subs.map(async (s) => {
+    try {
+      const corpo = await wpCifra(s, wpByte(JSON.stringify(msg)));
+      const r = await fetch(s.endpoint, {
+        method: 'POST', body: corpo, signal: AbortSignal.timeout(20000),
+        headers: { Authorization: await wpFirma(vapid, s.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '3600', Urgency: 'high' },
+      });
+      if (r.status === 404 || r.status === 410) morti.add(s.endpoint);
+      else if (r.ok) ok++;
+    } catch { /* un dispositivo irraggiungibile non ferma gli altri */ }
+  }));
+  if (morti.size) await env.FISCO_KV.put(WP_SUBS, JSON.stringify(subs.filter((s) => !morti.has(s.endpoint))));
+  return { inviati: ok, dispositivi: subs.length };
+}
+
+async function pushRotta(url, request, env) {
+  if (url.pathname === '/pushChiave') return json({ ok: true, chiave: (await wpVapid(env)).pubblica });
+  if (url.pathname === '/pushIscrivi' && request.method === 'POST') {
+    const b = await request.json();
+    const ok = wpIndirizzoValido(b.endpoint) && /^[\w-]{80,100}$/.test(b.p256dh || '') && /^[\w-]{16,40}$/.test(b.auth || '');
+    if (!ok) return json({ ok: false, error: 'iscrizione non valida' }, 400);
+    const subs = ((await env.FISCO_KV.get(WP_SUBS, 'json')) || []).filter((s) => s.endpoint !== b.endpoint);
+    subs.push({ endpoint: String(b.endpoint).slice(0, 800), p256dh: b.p256dh, auth: b.auth, creato: Date.now() });
+    await env.FISCO_KV.put(WP_SUBS, JSON.stringify(subs.slice(-10)));
+    return json({ ok: true, dispositivi: subs.length });
+  }
+  if (url.pathname === '/pushTogli' && request.method === 'POST') {
+    const b = await request.json();
+    const subs = ((await env.FISCO_KV.get(WP_SUBS, 'json')) || []).filter((s) => s.endpoint !== b.endpoint);
+    await env.FISCO_KV.put(WP_SUBS, JSON.stringify(subs));
+    return json({ ok: true });
+  }
+  if (url.pathname === '/pushProva') {
+    const r = await inviaPush(env, { title: 'Cassa · prova', body: 'Se leggi questo, le notifiche di Cassa funzionano.' });
+    return json({ ok: r.inviati > 0, ...r, error: r.inviati > 0 ? undefined : 'nessun dispositivo ha ricevuto la notifica' });
+  }
+  return null;
+}
+
+/* ---------------------------------------------------------------- */
 /* Scadenzario pagamenti (terza scheda di Cassa)                     */
 /* Le voci stanno in KV (mai nel codice: il repo e' pubblico).       */
 /* I pagamenti si cercano fra i movimenti di Quadra, nello stesso    */
@@ -2759,18 +2872,93 @@ async function scPromemoria(env) {
   return { avvisati: righe.length, ok };
 }
 
-// ogni giorno: cerco i pagamenti, poi avviso solo su cio' che resta
+// scansione delle mail: nuove richieste di pagamento -> voci "proposta" da confermare.
+// La prima volta segna solo cio' che c'e' gia', senza proporre nulla.
+const SC_MAIL_Q =
+  'newer_than:4d -category:promotions -category:social -from:me ' +
+  '(subject:(bollettino OR "avviso di pagamento" OR "richiesta di pagamento" OR "estratto conto" OR rata OR TARI OR IMU OR F24 OR cartella OR condominio OR "sollecito" OR "scadenza") ' +
+  'OR from:(avvocatolaurapalombo@gmail.com)) -subject:"effettuato con successo" -subject:"esito" -subject:"ricevuta di pagamento"';
+function scTipoDa(t) {
+  const x = t.toLowerCase();
+  if (/condomin|amministrat|palomb|palumb/.test(x)) return 'condominio';
+  if (/\btari\b|rifiuti|\bama\b/.test(x)) return 'tari';
+  if (/\bimu\b/.test(x)) return 'imu';
+  if (/f24|granata|masciocchi|iva\b/.test(x)) return 'f24';
+  if (/riscossione|cartella|canone rai|canone tv/.test(x)) return 'canone_tv';
+  if (/assicur/.test(x)) return 'assicurazione';
+  if (/acea|enel|luce|gas|energia|bolletta/.test(x)) return 'utenze';
+  return 'altro';
+}
+async function scScansionaMail(env) {
+  if (!env.LS) return { nuove: 0 };
+  const visteChiave = 'fisco:scad:mail:viste';
+  const prima = !(await env.FISCO_KV.get(visteChiave));
+  const viste = new Set((await env.FISCO_KV.get(visteChiave, 'json')) || []);
+  const voci = await scLeggi(env);
+  const nuove = [];
+  for (const conto of ['personal', 'business']) {
+    let d = null;
+    try {
+      const res = await env.LS.fetch(new Request(`${LS_BASE}/?action=searchMail&account=${conto}&max=15&q=${encodeURIComponent(SC_MAIL_Q)}`,
+        { headers: { 'User-Agent': 'fisco-worker', 'X-App-Key': env.API_TOKEN || '' } }));
+      d = res.ok ? await res.json() : null;
+    } catch { d = null; }
+    for (const m of (d && d.results) || []) {
+      const id = `${conto}:${m.id}`;
+      if (viste.has(id)) continue;
+      viste.add(id);
+      if (prima) continue;
+      const testo = `${m.subject || ''} ${m.snippet || ''} ${m.from || ''}`;
+      const imp = (String(m.snippet || '').match(/(?:€|euro|EUR)\s*([\d.]+,\d{2})|([\d.]+,\d{2})\s*(?:€|euro|EUR)/i) || []);
+      const importo = imp[1] || imp[2] ? parseFloat((imp[1] || imp[2]).replace(/\./g, '').replace(',', '.')) : null;
+      const data = String(m.date || '').slice(0, 10) || giorno(new Date());
+      const v = scVoce({
+        id: 'm-' + id.replace(/[^\w:-]/g, '').slice(0, 40),
+        tipo: scTipoDa(testo), struttura: conto === 'personal' ? 'personale' : 'azienda',
+        titolo: String(m.subject || 'Richiesta di pagamento').slice(0, 100),
+        scadenza: addGiorni(data, 15), importo, stima: true, stato: 'proposta', canale: 'bonifico',
+        nota: `Da mail del ${data.slice(8, 10)}/${data.slice(5, 7)} · ${String(m.from || '').slice(0, 60)}. Scadenza e importo da verificare.`,
+      });
+      if (!voci.some((x) => x.id === v.id)) { voci.push(v); nuove.push(v); }
+    }
+  }
+  await env.FISCO_KV.put(visteChiave, JSON.stringify([...viste].slice(-600)));
+  if (nuove.length) {
+    await scScrivi(env, voci);
+    await avvisaTelegram(env, ['*Nuove richieste di pagamento*', ...nuove.slice(0, 6).map((v) => `${v.titolo}`), 'Apri Scadenze per confermarle.'].join('\n'));
+  }
+  return { nuove: nuove.length, prima };
+}
+
+// cerca i pagamenti e avvisa di quelli trovati o da confermare (una sola volta ciascuno)
+async function scRicerca(env) {
+  const r = await scAbbina(env, { applica: true });
+  if (r.applicati.length) {
+    const tot = r.applicati.reduce((a, x) => a + x.importo, 0);
+    await avvisaTelegram(env, ['*Pagamenti trovati*', ...r.applicati.slice(0, 6).map((x) => `${x.voci.map((v) => v.titolo).join(' + ')}: ${x.importo.toFixed(2).replace('.', ',')} euro`),
+      r.applicati.length > 1 ? `Totale ${tot.toFixed(2).replace('.', ',')} euro` : ''].filter(Boolean).join('\n'));
+  }
+  const daDire = [];
+  for (const p of r.proposte) {
+    const k = `fisco:scad:propnot:${p.txId}`;
+    if (await env.FISCO_KV.get(k)) continue;
+    await env.FISCO_KV.put(k, '1', { expirationTtl: 60 * 60 * 24 * 30 });
+    daDire.push(`${p.importo.toFixed(2).replace('.', ',')} euro del ${p.data.slice(8, 10)}/${p.data.slice(5, 7)}: ${p.voci.map((v) => v.titolo).join(' + ')}`);
+  }
+  if (daDire.length) await avvisaTelegram(env, ['*Pagamenti da confermare*', ...daDire.slice(0, 5)].join('\n'));
+  return r;
+}
+
+// ciclo leggero, ogni poche ore: mail nuove e pagamenti
+async function scCicloLeggero(env) {
+  try { await scScansionaMail(env); } catch (e) { /* il cron non deve mai fallire */ }
+  try { await scRicerca(env); } catch (e) { /* idem */ }
+}
+
+// ogni giorno alle 13: come sopra, piu' i promemoria delle scadenze
 async function scGiornaliero(env) {
-  try {
-    await scAbbina(env, { applica: true });
-  } catch (e) {
-    /* il cron non deve mai fallire per questo */
-  }
-  try {
-    await scPromemoria(env);
-  } catch (e) {
-    /* idem */
-  }
+  await scCicloLeggero(env);
+  try { await scPromemoria(env); } catch (e) { /* idem */ }
 }
 
 async function scRotta(url, request, env) {
@@ -2847,6 +3035,10 @@ async function scRotta(url, request, env) {
     return json({ ok: true, ...r });
   }
 
+  if (url.pathname === '/scadMail') {
+    return json({ ok: true, ...(await scScansionaMail(env)) });
+  }
+
   if (url.pathname === '/scadPromemoria') {
     return json({ ok: true, ...(await scPromemoria(env)) });
   }
@@ -2857,6 +3049,8 @@ export default {
   // 08:00 UTC (10:00) emissione · 11:00 UTC (13:00) promemoria
   async scheduled(event, env, ctx) {
     const ora = new Date(event.scheduledTime).getUTCHours();
+    // ogni 3 ore: solo mail e pagamenti, senza toccare ricevute e promemoria
+    if (event.cron === '20 */3 * * *') { ctx.waitUntil(scCicloLeggero(env)); return; }
     ctx.waitUntil(
       ora >= 10
         ? Promise.all([promemoriaSospese(env), controlloConsegne(env), scGiornaliero(env)])
@@ -3859,6 +4053,10 @@ export default {
       {
         const sc = await scRotta(url, request, env);
         if (sc) return sc;
+      }
+      {
+        const pr = await pushRotta(url, request, env);
+        if (pr) return pr;
       }
 
       if (url.pathname === '/registro') {

@@ -5,7 +5,7 @@ compatibility_date = "2025-01-01"
 # 10:00 emissione automatica · 13:00 promemoria di cio che resta
 # (orari italiani in ora legale: UTC+2)
 [triggers]
-crons = ["0 8 * * *", "0 11 * * *"]
+crons = ["0 8 * * *", "0 11 * * *", "20 */3 * * *"]
 
 [[services]]
 binding = "LS"
