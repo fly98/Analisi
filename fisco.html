@@ -895,7 +895,7 @@ function ricaricaVista(){
 /* ---------- caricamento ---------- */
 async function carica(){
   const dal = $('#dal').value, al = $('#al').value;
-  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v106';
+  $('#periodo').textContent = 'partenze '+gg(dal)+' – '+gg(al)+' · v107';
   $('#lista').innerHTML = '<div class="loading">Caricamento…</div>';
   try{
     DATI = await api(`/elenco?dal=${dal}&al=${al}`);
@@ -2846,7 +2846,7 @@ async function gestore(){
     return r.active ? (GESTORE = r.pushManager) : null;
   }catch(e){ return null; }
 }
-function campanella(on){ const b = $('#notif'); if(b){ b.style.opacity = on ? '1' : '.55'; b.title = on ? 'Notifiche attive' : 'Attiva le notifiche'; } }
+function campanella(on){ const b = $('#notif'); if(b){ b.style.display = on ? 'none' : ''; b.style.opacity = '.55'; b.title = 'Attiva le notifiche'; } }
 const subDati = j => ({endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth});
 async function preparaNotifiche(){
   const g = await gestore(); if(!g) return;
