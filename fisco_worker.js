@@ -2949,15 +2949,15 @@ async function scRicerca(env) {
   return r;
 }
 
-// ciclo leggero, ogni poche ore: mail nuove e pagamenti
+// ciclo notturno: mail nuove e pagamenti
 async function scCicloLeggero(env) {
   try { await scScansionaMail(env); } catch (e) { /* il cron non deve mai fallire */ }
   try { await scRicerca(env); } catch (e) { /* idem */ }
 }
 
-// ogni giorno alle 13: come sopra, piu' i promemoria delle scadenze
+// ogni giorno alle 13: ricerca dei pagamenti e promemoria delle scadenze (le mail si leggono di notte)
 async function scGiornaliero(env) {
-  await scCicloLeggero(env);
+  try { await scRicerca(env); } catch (e) { /* il cron non deve mai fallire */ }
   try { await scPromemoria(env); } catch (e) { /* idem */ }
 }
 
@@ -3049,8 +3049,8 @@ export default {
   // 08:00 UTC (10:00) emissione · 11:00 UTC (13:00) promemoria
   async scheduled(event, env, ctx) {
     const ora = new Date(event.scheduledTime).getUTCHours();
-    // ogni 3 ore: solo mail e pagamenti, senza toccare ricevute e promemoria
-    if (event.cron === '20 */3 * * *') { ctx.waitUntil(scCicloLeggero(env)); return; }
+    // di notte (03:30 italiane): mail e pagamenti, senza toccare ricevute e promemoria
+    if (event.cron === '30 1 * * *') { ctx.waitUntil(scCicloLeggero(env)); return; }
     ctx.waitUntil(
       ora >= 10
         ? Promise.all([promemoriaSospese(env), controlloConsegne(env), scGiornaliero(env)])
