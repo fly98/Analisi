@@ -2876,8 +2876,8 @@ async function scPromemoria(env) {
 // La prima volta segna solo cio' che c'e' gia', senza proporre nulla.
 const SC_MAIL_Q =
   'newer_than:4d -category:promotions -category:social -from:me ' +
-  '(subject:(bollettino OR "avviso di pagamento" OR "richiesta di pagamento" OR "estratto conto" OR rata OR TARI OR IMU OR F24 OR cartella OR condominio OR "sollecito" OR "scadenza") ' +
-  'OR from:(avvocatolaurapalombo@gmail.com)) -subject:"effettuato con successo" -subject:"esito" -subject:"ricevuta di pagamento"';
+  '(subject:(bollettino OR "avviso di pagamento" OR "richiesta di pagamento" OR "estratto conto" OR rata OR TARI OR IMU OR F24 OR cartella OR condominio OR sollecito) ' +
+  'OR from:(avvocatolaurapalombo@gmail.com)) -subject:"effettuato con successo" -subject:"esito" -subject:"ricevuta di pagamento" -from:(facile.it OR bancasella.it OR amazon OR paypal)';
 function scTipoDa(t) {
   const x = t.toLowerCase();
   if (/condomin|amministrat|palomb|palumb/.test(x)) return 'condominio';
