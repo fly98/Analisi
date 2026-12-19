@@ -56,6 +56,7 @@
   .msgs{flex:1;overflow-y:auto;padding:14px 6% 18px;-webkit-overflow-scrolling:touch;
     background:radial-gradient(55% 38% at 12% 8%,var(--b1),transparent 72%),radial-gradient(48% 40% at 92% 34%,var(--b2),transparent 72%),
       radial-gradient(60% 46% at 28% 96%,var(--b3),transparent 72%),var(--chiaro);}
+  .prima{text-align:center;margin:4px 0 10px;} .prima button{border:1px solid var(--line);background:var(--pannello);color:var(--ink);border-radius:16px;padding:7px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;} .prima button:disabled{opacity:.6;}
   .giorno{text-align:center;margin:12px 0 6px;} .giorno span{background:var(--pannello);color:var(--muted);font-size:12px;padding:4px 10px;border-radius:8px;box-shadow:0 1px 1px #0000001a;}
   /* vetro liquido: sfondo che sfuma, bordo di luce, riflesso diagonale in alto */
   .b{max-width:78%;padding:9px 13px 6px;border-radius:20px;margin:8px 0;font-size:15px;line-height:1.38;overflow-wrap:anywhere;width:fit-content;
@@ -557,7 +558,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "19/12 12:00";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "19/12 20:00";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
@@ -1395,12 +1396,44 @@ function riunisci(){
 }
 const domandeDi=c=>{const altre=c.altre||[]; const q=new URLSearchParams(); if(c.tel)q.set("tel",c.tel); const b=altre[0]||c.booking_id; if(b)q.set("bookingId",b);
   return [q,...altre.slice(1).map(x=>new URLSearchParams({bookingId:x}))];};
-async function leggiChat(c){
-  const r=await Promise.all(domandeDi(c).map(q=>api("action=chat&veloce=1&"+q)));
-  if(r.length===1||r[0].error)return r[0];
-  const visti=new Map(); for(const d of r)for(const m of (d.messaggi||[]))visti.set(m.id,m);
-  return Object.assign({},r[0],{messaggi:[...visti.values()].sort((a,b)=>String(a.ts).localeCompare(String(b.ts))||a.id-b.id),
-    ancora_da_tradurre:r.reduce((s,d)=>s+(d.ancora_da_tradurre||0),0)});
+// Si scaricano solo gli ultimi messaggi (apertura rapida anche con anni di storia); i piu' vecchi arrivano a richiesta, con «Messaggi precedenti»
+const HAPRIMA={}, VECCHI={}, CARICO_V={}, N_ULTIMI=60;
+function unisciVecchi(k,ms){
+  const v=VECCHI[k]; if(!v||!v.length)return ms;
+  const m=new Map(); for(const x of v.concat(ms))m.set(x.id,x);
+  return [...m.values()].sort((a,b)=>String(a.ts).localeCompare(String(b.ts))||a.id-b.id);
+}
+async function leggiChat(c,extra){
+  const k=chiaveConv(c);
+  if(!extra&&!VECCHI[k]&&MEM[k]&&MEM[k].length>N_ULTIMI){VECCHI[k]=MEM[k].slice(); if(HAPRIMA[k]===undefined)HAPRIMA[k]=true;}   // copia salvata sul dispositivo con piu' storia
+  const n=extra?100:(VECCHI[k]?Math.min(300,N_ULTIMI+VECCHI[k].length):N_ULTIMI);
+  const r=await Promise.all(domandeDi(c).map(q=>api("action=chat&veloce=1&ultimi="+n+(extra||"")+"&"+q)));
+  let d;
+  if(r.length===1||r[0].error)d=r[0];
+  else{
+    const visti=new Map(); for(const x of r)for(const m of (x.messaggi||[]))visti.set(m.id,m);
+    d=Object.assign({},r[0],{messaggi:[...visti.values()].sort((a,b)=>String(a.ts).localeCompare(String(b.ts))||a.id-b.id),
+      ancora_da_tradurre:r.reduce((s,x)=>s+(x.ancora_da_tradurre||0),0),ci_sono_prima:r.some(x=>x.ci_sono_prima)});
+  }
+  if(!d.error&&!extra){ d.messaggi=unisciVecchi(k,d.messaggi||[]); if(!VECCHI[k])HAPRIMA[k]=!!d.ci_sono_prima; }
+  return d;
+}
+async function piuVecchi(){
+  const c=SEL; if(!c)return; const k=chiaveConv(c); if(CARICO_V[k])return;
+  const p=(MEM[k]||[]).find(m=>m.id>0); if(!p)return;
+  CARICO_V[k]=true; const b=document.getElementById("btnPrima"); if(b){b.disabled=true;b.textContent="Carico…";}
+  try{
+    const d=await leggiChat(c,"&prima="+encodeURIComponent(String(p.ts))+"&pid="+p.id);
+    if(d.error)throw new Error(d.error);
+    VECCHI[k]=unisciVecchi(k,d.messaggi||[]); HAPRIMA[k]=!!d.ci_sono_prima;
+    const ms=unisciVecchi(k,MEM[k]||[]); MEM[k]=ms; conserva(k,ms); FIRMA[k]=firmaDi(ms);
+    if(!SEL||chiaveConv(SEL)!==k)return;
+    const box=document.getElementById("msgs"), h0=box.scrollHeight, t0=box.scrollTop;
+    disegnaMessaggi(ms,false); box.scrollTop=t0+(box.scrollHeight-h0);
+    if(d.ancora_da_tradurre>0&&!TRAD[k]){ TRAD[k]=true;
+      Promise.all(domandeDi(c).map(x=>api("action=chatTraduci&"+x))).then(rr=>({tradotti:rr.reduce((s,r)=>s+((r&&r.tradotti)||0),0)})).then(r=>{TRAD[k]=false; if(r&&r.tradotti&&SEL&&chiaveConv(SEL)===k)caricaMessaggi(c,1);}).catch(()=>{setTimeout(()=>TRAD[k]=false,15000);}); }
+  }catch(e){stato("stato","Messaggi precedenti non caricati: "+e.message,"ko"); const b2=document.getElementById("btnPrima"); if(b2){b2.disabled=false;b2.textContent="Messaggi precedenti";}}
+  finally{CARICO_V[k]=false;}
 }
 // ---------- copia delle chat sul dispositivo: si apre subito, il server serve solo per le novita' ----------
 const DB=new Promise(ok=>{try{const r=indexedDB.open("chati1",1);r.onupgradeneeded=()=>r.result.createObjectStore("chat");r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null);}catch(e){ok(null);}});
@@ -1438,7 +1471,7 @@ async function scaricaInAnticipo(){          // le chat dell'elenco cambiate ris
   SCARICO=false; if(ANCORA){ANCORA=false;scaricaInAnticipo();}
 }
 function disegnaMessaggi(ms,inFondo){
-  let h="",ult="";
+  let h=(SEL&&HAPRIMA[chiaveConv(SEL)])?'<div class="prima"><button type="button" id="btnPrima" onclick="piuVecchi()">Messaggi precedenti</button></div>':"",ult="";
   for(const m of ms){
     const g=(m.ts||"").slice(0,10);
     if(g&&g!==ult){ult=g;h+=`<div class="giorno"><span>${esc(new Date(g+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}))}</span></div>`;}
