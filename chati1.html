@@ -309,9 +309,9 @@
   .attesa{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin:0 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--pannello);font-size:12.5px;color:var(--muted);flex-basis:100%;width:100%;box-sizing:border-box;}
   .attesa[hidden]{display:none;} .attesa button{border:1.5px solid var(--accent);background:none;color:var(--accent);font:inherit;font-weight:700;border-radius:14px;padding:4px 11px;cursor:pointer;}
   /* ===== vetro (04/12/2026, in prova): togliendo class="vetro" dal tag html si torna al piatto ===== */
-  :root{--vetro:#ffffff8c;--vbordo:#ffffffd9;--vombra:#1d33461f;--vluce:#ffffffe6;--mia:linear-gradient(155deg,#e9ffdd 0%,#d2f8c8 52%,#bdeeba 100%);--sua:#ffffffd6;--m1:#8fe3cf70;--m2:#a9bcff5c;--m3:#ffc2dd52;}
-  @media (prefers-color-scheme:dark){ :root:not([data-tema="chiaro"]){--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;} }
-  :root[data-tema="scuro"]{--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;}
+  :root{--fa:#e9f6f1;--fb:#eceffa;--f1:#7fe0c8b0;--f2:#9db4ffa8;--f3:#ffb8d6a0;--vetro:#ffffff8c;--vbordo:#ffffffd9;--vombra:#1d33461f;--vluce:#ffffffe6;--mia:linear-gradient(155deg,#e9ffdd 0%,#d2f8c8 52%,#bdeeba 100%);--sua:#ffffffd6;--m1:#8fe3cf70;--m2:#a9bcff5c;--m3:#ffc2dd52;}
+  @media (prefers-color-scheme:dark){ :root:not([data-tema="chiaro"]){--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;--fa:#0b141a;--fb:#0c1e26;--f1:#00a88466;--f2:#4a64e06a;--f3:#c0407a50;} }
+  :root[data-tema="scuro"]{--vetro:#1a262e8c;--vbordo:#ffffff24;--vombra:#00000059;--vluce:#ffffff33;--mia:linear-gradient(155deg,#0c8069 0%,#006350 48%,#02483d 100%);--sua:#202c33d1;--m1:#00a8843d;--m2:#4a64e036;--m3:#c0407a29;--fa:#0b141a;--fb:#0c1e26;--f1:#00a88466;--f2:#4a64e06a;--f3:#c0407a50;}
   html.vetro .col.lista,html.vetro .col.chat{position:relative;overflow:hidden;min-height:0;background:var(--paper);}   /* tinta unita, la stessa del sistema: niente stacchi tra le colonne ne' con la fascia del Duo */
   html.vetro .app{background:var(--paper);}
   html.vetro .alto,html.vetro .basso{position:absolute;left:0;right:0;z-index:6;background:var(--vetro);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);}
@@ -321,6 +321,18 @@
   html.vetro .alto .testa,html.vetro .alto .filtri,html.vetro .alto .pbox,html.vetro .basso .compo,html.vetro .basso .piede{background:transparent!important;border-color:transparent;}
   html.vetro .scorri{padding-top:var(--su,150px);}
   html.vetro .msgs{background:transparent!important;padding-top:calc(var(--su,70px) + 10px)!important;padding-bottom:calc(var(--giu,60px) + 12px)!important;}
+  /* sfondo vivo (19/12/2026, in prova): tre macchie di colore che si spostano lentamente dietro i messaggi; colori diversi di giorno e di notte.
+     Muovono solo transform (leggero per la batteria). Si spegne togliendo .fondoVivo o con «riduci movimento» del sistema. */
+  .fondoVivo{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(165deg,var(--fa),var(--fb));}
+  .fondoVivo i{position:absolute;width:90%;aspect-ratio:1;border-radius:50%;will-change:transform;opacity:.9;}
+  .fondoVivo i:nth-child(1){left:-25%;top:-15%;background:radial-gradient(circle,var(--f1),transparent 68%);animation:vivoA 26s ease-in-out infinite alternate;}
+  .fondoVivo i:nth-child(2){right:-30%;top:25%;background:radial-gradient(circle,var(--f2),transparent 68%);animation:vivoB 32s ease-in-out infinite alternate;}
+  .fondoVivo i:nth-child(3){left:-5%;bottom:-35%;background:radial-gradient(circle,var(--f3),transparent 68%);animation:vivoC 38s ease-in-out infinite alternate;}
+  @keyframes vivoA{0%{transform:translate3d(0,0,0) scale(1);}50%{transform:translate3d(38%,22%,0) scale(1.15);}100%{transform:translate3d(12%,52%,0) scale(.9);}}
+  @keyframes vivoB{0%{transform:translate3d(0,0,0) scale(1);}50%{transform:translate3d(-42%,-14%,0) scale(.88);}100%{transform:translate3d(-18%,38%,0) scale(1.12);}}
+  @keyframes vivoC{0%{transform:translate3d(0,0,0) scale(1);}50%{transform:translate3d(46%,-30%,0) scale(1.1);}100%{transform:translate3d(8%,-55%,0) scale(.95);}}
+  @media (prefers-reduced-motion:reduce){ .fondoVivo i{animation:none;} }
+  html.vetro .col.chat>.msgs{position:relative;z-index:1;}
   /* pulsanti e campi come bolle di vetro */
   html.vetro .filtri{gap:6px;padding:9px 10px 10px;}
   html.vetro .filtri button,html.vetro .cerca,html.vetro .compo textarea,html.vetro .compo .lg,html.vetro .compo .graffa,html.vetro .testa .ib,html.vetro .testa .apriwa,html.vetro .pbox .chip,html.vetro .attesa{
@@ -510,6 +522,7 @@
 
   <!-- colonna 2: messaggi -->
   <section class="col chat">
+    <div class="fondoVivo" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="alto" id="altoC">
     <div class="testa">
       <button class="ib solo-telefono" onclick="vista('l')">‹</button>
@@ -544,7 +557,7 @@
 
 <script>
 const WORKER = "https://little-shadow-145e.f-castiglioni.workers.dev";
-const VERSIONE = "16/12 01:40";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
+const VERSIONE = "19/12 12:00";   // cambiarla a ogni pubblicazione: le app aperte si aggiornano da sole
 // l'iPad puo' tenersi in memoria la pagina vecchia: si confronta con quella online e, se e' cambiata, si ricarica
 async function controllaVersione(){
   try{
