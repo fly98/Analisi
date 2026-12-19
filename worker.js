@@ -1871,7 +1871,7 @@ const chatIeri = g => new Date(Date.parse(g + "T12:00:00Z") - 86400000).toISOStr
 // tabelle gia' verificate da questa istanza del server: non si richiede ogni volta (un viaggio in meno al database per ciascuna)
 const TAB_OK = new Set();
 const unaVolta = async (k, f) => { if (TAB_OK.has(k)) return; await f(); TAB_OK.add(k); };
-async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
+async function chatSalva(env, { bookingId, tel, canale, messaggi, storico }) {
   if (!env.CHAT || !Array.isArray(messaggi) || !messaggi.length) return { nuovi: 0, totale: 0 };
   const t9 = chatTel(tel);
   const oggi = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
@@ -1908,8 +1908,8 @@ async function chatSalva(env, { bookingId, tel, canale, messaggi }) {
     if (m.fonte === "beeper" && canale === "whatsapp" && t9) pulizie.push({ h, dir, ts, testo: testo.slice(0, 4000) });
     const risposta = m.risposta ? 1 : 0, reazioni = String(m.reazioni || "").slice(0, 40);
     stmts.push(env.CHAT.prepare(
-      "INSERT OR IGNORE INTO messaggi (h,tel,booking_id,canale,dir,ts,ts_approx,testo,creato,risposta,reazioni) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
-    ).bind(h, t9, String(bookingId || ""), canale, dir, ts, approx, testo.slice(0, 4000), Date.now(), risposta, reazioni)); insFlag.push(true);
+      "INSERT OR IGNORE INTO messaggi (h,tel,booking_id,canale,dir,ts,ts_approx,testo,creato,risposta,reazioni,lingua) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
+    ).bind(h, t9, String(bookingId || ""), canale, dir, ts, approx, testo.slice(0, 4000), Date.now(), risposta, reazioni, storico ? "" : null)); insFlag.push(true);
     // le reazioni cambiano nel tempo: a ogni lettura si aggiornano quelle del messaggio gia' salvato
     stmts.push(env.CHAT.prepare("UPDATE messaggi SET reazioni=?2, risposta=?3 WHERE h=?1 AND (reazioni<>?2 OR risposta<>?3)")
       .bind(h, reazioni, risposta)); insFlag.push(false);
@@ -2510,9 +2510,9 @@ async function chatTraduciPendenti(env, t9, bookingId) {
   if (!env.CHAT || !k) return 0;
   await chatFormatoTabella(env);
   const q = await env.CHAT.prepare(
-    "SELECT id,dir,canale,COALESCE((SELECT f.testo FROM chat_formato f WHERE f.h=messaggi.h), testo) testo FROM messaggi WHERE lingua IS NULL AND ((?1<>'' AND tel=?1) OR (?2<>'' AND booking_id=?2)) ORDER BY ts, id LIMIT 40"
+    "SELECT id,dir,canale,COALESCE((SELECT f.testo FROM chat_formato f WHERE f.h=messaggi.h), testo) testo FROM messaggi WHERE lingua IS NULL AND ((?1<>'' AND tel=?1) OR (?2<>'' AND booking_id=?2)) ORDER BY ts DESC, id DESC LIMIT 40"
   ).bind(t9 || "", String(bookingId || "")).all();
-  const tutte = (q && q.results) || [];
+  const tutte = ((q && q.results) || []).slice().reverse();      // presi i piu' recenti, ma nel prompt in ordine di tempo
   if (!tutte.length) return 0;
   // gli italiani si segnano subito, senza API; solo gli altri vanno al traduttore
   const locali = tutte.filter(m => /^\[(immagine|video|vocale|allegato)\]$/.test(m.testo) || chatSoloItaliano(m.testo));    // i segnaposto non si traducono
@@ -5343,7 +5343,13 @@ async function searchOneAccount(env, account, q, maxResults) {
         const par = [t9, bid];
         if (/^\d{4}-\d{2}-\d{2}$/.test(da)) { par.push(da); sql += ` AND ts>=?${par.length}`; }
         if (/^\d{4}-\d{2}-\d{2}$/.test(a)) { par.push(a + " 23:59"); sql += ` AND ts<=?${par.length}`; }
-        sql += " ORDER BY ts, id LIMIT 1000";
+        // ultimi=N: solo gli N messaggi piu' recenti (veloce, anche con anni di storia); prima=<ts>&pid=<id>: la pagina precedente
+        const ultimi = Math.max(0, Math.min(300, parseInt(url.searchParams.get("ultimi") || "0", 10) || 0));
+        const primaTs = (url.searchParams.get("prima") || "").slice(0, 19), primaId = parseInt(url.searchParams.get("pid") || "0", 10) || 0;
+        if (ultimi) {
+          if (/^\d{4}-\d{2}-\d{2}/.test(primaTs)) { par.push(primaTs); par.push(primaId); sql += ` AND (ts<?${par.length - 1} OR (ts=?${par.length - 1} AND id<?${par.length}))`; }
+          sql += ` ORDER BY ts DESC, id DESC LIMIT ${ultimi + 1}`;
+        } else sql += " ORDER BY ts, id LIMIT 1000";
         await chatIndici(env);
         const DOVE = "((?1<>'' AND m.tel=?1) OR (?2<>'' AND m.booking_id=?2))";
         const letture = [
@@ -5359,7 +5365,14 @@ async function searchOneAccount(env, account, q, maxResults) {
         // un viaggio solo; se una tabella secondaria mancasse, si ripiega sulle letture una per una
         const ris = await env.CHAT.batch(letture).catch(async () => Promise.all(letture.map(x => x.all().catch(() => null))));
         const [q, dt, cvc, md, sp, fm, rf, vc] = ris;
-        const da_tradurre = dt && dt.results && dt.results[0], cv = cvc && cvc.results && cvc.results[0], cc = cv;
+        let ciSonoPrima = false;
+        if (ultimi && q && q.results) { ciSonoPrima = q.results.length > ultimi; if (ciSonoPrima) q.results.pop(); q.results.reverse(); }
+        // storico caricato in blocco (lingua ''): si traduce solo quello che l'utente sta guardando, pagina per pagina
+        if (ultimi && q && q.results) {
+          const vuoti = q.results.filter(m => m.lingua === "");
+          if (vuoti.length) { await env.CHAT.prepare("UPDATE messaggi SET lingua=NULL WHERE lingua='' AND id IN (SELECT value FROM json_each(?1))").bind(JSON.stringify(vuoti.map(m => m.id))).run().catch(() => {}); vuoti.forEach(m => { m.lingua = null; }); }
+        }
+        const da_tradurre = ultimi ? { n: ((q && q.results) || []).filter(m => m.lingua === null || m.lingua === undefined).length } : (dt && dt.results && dt.results[0]), cv = cvc && cvc.results && cvc.results[0], cc = cv;
         const perId = new Map(((md && md.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = perId.get(m.id); if (x) { m.media = x.tipo; m.media_nome = x.nome; } }
         const spId = new Map(((sp && sp.results) || []).map(x => [x.id, x]));
@@ -5373,7 +5386,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         const vcId = new Map(((vc && vc.results) || []).map(x => [x.id, x]));
         for (const m of ((q && q.results) || [])) { const x = vcId.get(m.id); if (x) { m.voce = x.testo; m.voce_lingua = x.lingua || ""; m.voce_it = x.testo_it || ""; } }
         await linkPagStato(env, ctx, (q && q.results) || [], t9).catch(e => console.log("link pagamento:", e && e.message));
-        return jsonRes({ bookingId: bid, tel: t9, tel_completo: (cc && cc.completo) || "", nome: (cv && cv.nome) || "", tradotti, ancora_da_tradurre: (da_tradurre && da_tradurre.n) || 0,
+        return jsonRes({ bookingId: bid, tel: t9, tel_completo: (cc && cc.completo) || "", nome: (cv && cv.nome) || "", tradotti, ancora_da_tradurre: (da_tradurre && da_tradurre.n) || 0, ci_sono_prima: ciSonoPrima,
                          messaggi: (q && q.results) || [] });
       }
       if (action === "chatAvvia") {
@@ -5446,11 +5459,12 @@ async function searchOneAccount(env, account, q, maxResults) {
         if (!env.CHAT) return jsonRes({ error: "archivio chat non ancora attivo" }, 503);
         const corpo = await request.json().catch(() => ({}));
         let nuovi = 0; const nomi = [], daTradurre = [], avvisi = [], arrivi = []; const tempi = { salva: 0, resto: 0, n: 0 }; let tq = Date.now();
+        const storico = corpo.storico === true;      // carico dello storico vecchio: solo salvare, senza traduzioni, avvisi o aggiornamenti per le pagine aperte
         for (const c of (Array.isArray(corpo.chat) ? corpo.chat : []).slice(0, 6)) {
           const t9 = chatTel(c.tel);
           if (!t9 || !Array.isArray(c.messaggi_tutti)) continue;
-          tq = Date.now(); const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(-300) }); tempi.salva += Date.now() - tq; tempi.n += sv.totale; tq = Date.now();
-          nuovi += sv.nuovi; daTradurre.push(t9);
+          tq = Date.now(); const sv = await chatSalva(env, { bookingId: "", tel: c.tel, canale: "whatsapp", messaggi: c.messaggi_tutti.slice(storico ? -250 : -300), storico }); tempi.salva += Date.now() - tq; tempi.n += sv.totale; tq = Date.now();
+          nuovi += sv.nuovi; if (!storico) daTradurre.push(t9);
           if (c.era) await chatTogliProvvisoria(env, c.era, c.tel).catch(e => console.log("voce provvisoria non tolta:", e && e.message));
           if (c.foto && /^[A-Za-z0-9+\/=]{100,90000}$/.test(c.foto.dati || "") && /^[0-9a-f]{12}$/.test(c.foto.v || "")) await chatFotoSalva(env, t9, c.foto);
           if (c.non_letti !== undefined) { await unaVolta("nonletti", () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_nonletti (tel TEXT PRIMARY KEY, n INTEGER NOT NULL)").run()); nomi.push(env.CHAT.prepare("INSERT INTO chat_nonletti (tel,n) VALUES (?1,?2) ON CONFLICT(tel) DO UPDATE SET n=excluded.n").bind(t9, Math.max(0, Math.min(999, parseInt(c.non_letti, 10) || 0)))); }
@@ -5461,7 +5475,7 @@ async function searchOneAccount(env, account, q, maxResults) {
         }
         tq = Date.now();
         await unaVolta("versione", () => env.CHAT.prepare("CREATE TABLE IF NOT EXISTS chat_versione (id INTEGER PRIMARY KEY, v INTEGER NOT NULL)").run());
-        nomi.push(env.CHAT.prepare("INSERT INTO chat_versione (id,v) VALUES (1,?1) ON CONFLICT(id) DO UPDATE SET v=excluded.v").bind(Date.now()));
+        if (!storico) nomi.push(env.CHAT.prepare("INSERT INTO chat_versione (id,v) VALUES (1,?1) ON CONFLICT(id) DO UPDATE SET v=excluded.v").bind(Date.now()));
         await env.CHAT.batch(nomi).catch(async () => { for (const x of nomi) await x.run().catch(() => {}); });     // se uno fallisce, gli altri comunque
         ctx.waitUntil((async () => {
           // messaggi in italiano: la notifica parte SUBITO; in altre lingue dopo la traduzione, cosi' arriva gia' in italiano (Filippo, 06/12)
