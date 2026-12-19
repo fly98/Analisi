@@ -989,7 +989,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.7</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.8</span>
     </div>
   </div>
 </div>
@@ -2205,7 +2205,22 @@ function closeNumpad() {
   _npHidden  = null;
 }
 
+// Anti doppio-tocco: mentre il salvataggio e' in corso il tasto resta bloccato,
+// cosi' una seconda pressione non crea la transazione due volte.
+let _savingTx = false;
 async function saveTx() {
+  if (_savingTx) return;
+  _savingTx = true;
+  const btn = document.querySelector('#modal-body .btn-primary[onclick="saveTx()"], .btn-primary[onclick="saveTx()"]');
+  const oldTxt = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Salvo…'; btn.style.opacity = '.6'; }
+  try { await _saveTxInner(); }
+  finally {
+    _savingTx = false;
+    if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = oldTxt; btn.style.opacity = ''; }
+  }
+}
+async function _saveTxInner() {
   const splits = [];
   document.querySelectorAll('.split-row').forEach(row => {
     const amount = parseFloat(row.querySelector('.split-amount').value);
