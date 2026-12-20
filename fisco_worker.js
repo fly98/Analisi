@@ -1640,12 +1640,13 @@ const TG_BASE = 'https://tg-worker.f-castiglioni.workers.dev';
 
 // avviso su Telegram per le ricevute che restano da fare a mano
 async function avvisaTelegram(env, testo) {
-  // lo stesso avviso parte anche come notifica push sui dispositivi iscritti
+  // l'avviso parte come notifica push; Telegram resta solo come ripiego se nessun dispositivo lo riceve
   try {
     const pulito = String(testo).replace(/[*_`]/g, '');
     const righe = pulito.split('\n');
-    await inviaPush(env, { title: righe.length > 1 && righe[0].length < 60 ? righe[0] : 'Cassa', body: righe.length > 1 && righe[0].length < 60 ? righe.slice(1).join('\n') : pulito });
-  } catch { /* la push non deve mai fermare l'avviso su Telegram */ }
+    const r = await inviaPush(env, { title: righe.length > 1 && righe[0].length < 60 ? righe[0] : 'Cassa', body: righe.length > 1 && righe[0].length < 60 ? righe.slice(1).join('\n') : pulito });
+    if (r && r.inviati > 0) return true;
+  } catch { /* se la push non parte, si usa Telegram */ }
   if (!env.TELEGRAM_BOT_TOKEN) return false;
   try {
     const req = new Request(`${TG_BASE}/send`, {
