@@ -3032,7 +3032,7 @@ async function runInoltroSingoleFatture(env, destinatarioTest, meseFiltro) {
   const isTest = !!destinatarioTest;
   const regole = [
     { account: "business", query: "from:amenitiz.io subject:(fattura)" + (meseFiltro ? ` ${meseFiltro}` : ""), origine: "Amenitiz" },
-    { account: "personal", query: "from:mail.anthropic.com subject:(receipt)" + (meseFiltro ? ` ${meseFiltro}` : ""), origine: "Anthropic (Claude)" },
+    { account: "personal", query: "{from:mail.anthropic.com (from:invoice+statements+acct_1REyrSBNUnCSzfs9@stripe.com after:2026/10/01)} subject:(receipt)" + (meseFiltro ? ` ${meseFiltro}` : ""), origine: "Anthropic (Claude)" },
     { account: "business", query: "from:pricelabs.co subject:(recurring payment)" + (meseFiltro ? ` ${meseFiltro}` : ""), origine: "PriceLabs" }
   ];
   const risultati = [];
@@ -3133,7 +3133,7 @@ async function runInoltroBookingMensile(env, meseOffset, destinatarioTest) {
 async function marcaFattureStoricheComeInviate(env) {
   const regole = [
     { account: "business", query: "from:amenitiz.io subject:(fattura)" },
-    { account: "personal", query: "from:mail.anthropic.com subject:(receipt)" },
+    { account: "personal", query: "{from:mail.anthropic.com (from:invoice+statements+acct_1REyrSBNUnCSzfs9@stripe.com after:2026/10/01)} subject:(receipt)" },
     { account: "business", query: "from:pricelabs.co subject:(recurring payment)" }
   ];
   const risultati = [];
