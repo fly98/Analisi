@@ -110,6 +110,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif
 .account-row.active { background: var(--blue-bg); border: 1px solid var(--blue-b); }
 .account-row.active .acc-name { color: var(--blue) !important; font-weight: 600; }
 .acc-icon { font-size: 16px; margin-right: 10px; }
+.bank-logo { width: 1.25em; height: 1.25em; border-radius: 5px; vertical-align: -0.25em; object-fit: cover; display: inline-block; }
 .acc-name { font-size: 13px; flex: 1; }
 .acc-balance { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 10px;
   flex-shrink: 0; white-space: nowrap; }
@@ -989,7 +990,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.8</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.9</span>
     </div>
   </div>
 </div>
@@ -1226,6 +1227,28 @@ function accIcon(a) {
   if (a && typeof a === 'object') return a.icon || ACCOUNT_ICONS[a.name] || '🏦';
   return ACCOUNT_ICONS[a] || '🏦';
 }
+// Loghi delle banche (immagini 96px incorporate). Si assegnano scrivendo
+// "logo:sella" come icona del conto, oppure in automatico se il nome del conto
+// contiene la parola indicata in LOGO_AUTO.
+const BANK_LOGOS = {
+  fineco: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAAC3klEQVR42u3dv2sUQRQH8PedebPJxQSbpFIQRGysLcVK0NKAwcbCP8S/RpAgiF06BQt7i2ijIqiJkEQJJnrJ7c48i5TeJdHbzO0k38d1B9njc/PjzduXPdx4tPLh67YLambC+Ct0/Uf/2+auVCoEGgoUFFAHdRxBw4HMxEzEOICGhyMBgQhEIAIRiECnNg9q5a94dDGJStbCx2oDyBAHQQRdwjERiDbi0qSBDJU21y+uOXQpFTd4l1a35r//moFLNikgB0vRL/T6r+4/9aERQ3eApLe3+GTp+eo11+vH5CY5xUxkr9EZSDR0RCgatNbUxhfWziINGGDozDoEEdfSvsFtnkAEIlD5mfTx97tsF7ISgZzkzKMLBIq5Mslo8NbOPq95Do2qzZft83ee3Y3JIcv9AQf7vDMn1SAlV8IIggyie7uxINFLtqO/jzL2CTHfFAMkhDq6hFzHWutKueNf5loyION2xjyIQAQiEIEIRCAGgQhEIAIRSFhyPbJGY7AMp3kzlFdyNZO6DpnqQT62dRXNViWufLo6v5WSP9GKookAsrYz269DK0aaZ2al6C/M7b57+FgylHdDfWv53ov3V/zU/vhV8NxrkOQoXVqpi3TKcglX7i6GLJcA8yAmigQiEI8a/5mkSJZbb0UCAaLatNp5MaK/NdQtJlya5xaw17j+c/bByu0YPU4yXTQRB3uzsSDadKjL9ei+KdjvOrz8eDnTYVUbGa9/fAJTzMGqqf2DEWQl/JfGZBqoIpsXmAcRiEEgAhGIQAQiEIEIxCAQgQhEIAIRiEAEIhCDQAQikJTavGCGg9eod9Pod08/EESmtYE2OoLAGyQ009qcOaBkEJc2+72by0uHPeTN4Fzq1yElJyjsscxjjyDYoNHXny4d2tRiIhCYhPpMrkEwPzU4To9HKnAZ0rIe68JtnkAEIhCBGAQiEIGyJYrJTJJZ4m/XjACa64XZc5Wr+PNZw+MPn3IfZll7PS0AAAAASUVORK5CYII=',
+  sella: 'data:image/png;base64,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'
+};
+const LOGO_AUTO = [ [/sella/i, 'sella'], [/fineco/i, 'fineco'] ];
+function accLogoKey(a) {
+  const ic = (a && typeof a === 'object') ? a.icon : null;
+  if (ic && /^logo:/.test(ic)) { const k = ic.slice(5).trim().toLowerCase(); return BANK_LOGOS[k] ? k : null; }
+  if (ic) return null; // emoji scelta a mano: vince sul logo automatico
+  const nm = (a && typeof a === 'object') ? a.name : a;
+  for (const [re, k] of LOGO_AUTO) if (nm && re.test(nm)) return k;
+  return null;
+}
+// HTML dell'icona: logo se c'e', altrimenti emoji
+function accIconHtml(a) {
+  const k = accLogoKey(a);
+  if (k) return '<img class="bank-logo" src="' + BANK_LOGOS[k] + '" alt="">';
+  return accIcon(a);
+}
 
 // Allinea la cima del box "Disponibile" alla cima della riga DATA (tx-header),
 // centrando la targhetta QUADRA nello spazio in alto. Robusto a resize/safe-area.
@@ -1323,7 +1346,7 @@ function makeAccountRow(acc) {
   row.className = 'account-row' + (acc.id === selectedAccountId ? ' active' : '');
   row.dataset.accId = acc.id;
   row.innerHTML = `
-    <span class="acc-icon">${accIcon(acc)}</span>
+    <span class="acc-icon">${accIconHtml(acc)}</span>
     <span class="acc-name">${acc.name}</span>
     ${bal !== null ? `<span class="acc-balance ${balClass(bal)}">${fmt(bal)}</span>` : ''}
   `;
@@ -3451,12 +3474,12 @@ function makeAcctRow(acc) {
   // Icona (cliccabile per cambiarla)
   var icon = document.createElement('span');
   icon.className = 'acct-icon';
-  icon.textContent = accIcon(acc);
+  icon.innerHTML = accIconHtml(acc);
   icon.style.cursor = 'pointer';
   icon.title = 'Tocca per cambiare icona';
   icon.addEventListener('click', function() {
     var cur = acc.icon || accIcon(acc);
-    var e = prompt('Icona (emoji) per "' + acc.name + '":', cur);
+    var e = prompt('Icona per "' + acc.name + '": una emoji, oppure "logo:' + Object.keys(BANK_LOGOS).join('" / "logo:') + '".', cur);
     if (e !== null) { e = e.trim(); acc.icon = e || null; renderAcctsMgmt(); }
   });
 
