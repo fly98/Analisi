@@ -993,7 +993,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.15</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.16</span>
     </div>
   </div>
 </div>
@@ -1370,6 +1370,11 @@ function renderSidebar() {
       gContainer.appendChild(makeAccountRow(acc));
     }
     list.appendChild(gContainer);
+    // Ripristina lo stato salvato su questo dispositivo (aperto/chiuso)
+    if (_grpCollapsedGet().indexOf(g.id) !== -1) {
+      gContainer.style.display = 'none';
+      gRow.classList.add('collapsed');
+    }
   }
 
   updateTotalBalance();
@@ -1572,6 +1577,14 @@ function _ghRender() {
   svg.onpointermove = move; svg.onpointerdown = move;
 }
 
+// Gruppi chiusi: ricordati su questo dispositivo (localStorage)
+function _grpCollapsedGet() {
+  try { const v = JSON.parse(localStorage.getItem('quadra:grpCollapsed') || '[]'); return Array.isArray(v) ? v : []; }
+  catch (e) { return []; }
+}
+function _grpCollapsedSet(list) {
+  try { localStorage.setItem('quadra:grpCollapsed', JSON.stringify(list)); } catch (e) {}
+}
 function toggleGroup(gId) {
   const container = document.querySelector(`[data-group="${gId}"]`);
   const row = document.querySelector(`[data-group-id="${gId}"]`);
@@ -1579,6 +1592,9 @@ function toggleGroup(gId) {
   const hidden = container.style.display === 'none';
   container.style.display = hidden ? '' : 'none';
   row.classList.toggle('collapsed', !hidden);
+  const list = _grpCollapsedGet().filter(x => x !== gId);
+  if (!hidden) list.push(gId);   // ora e' chiuso
+  _grpCollapsedSet(list);
 }
 
 
