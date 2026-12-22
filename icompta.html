@@ -110,6 +110,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif
 .account-row.active { background: var(--blue-bg); border: 1px solid var(--blue-b); }
 .account-row.active .acc-name { color: var(--blue) !important; font-weight: 600; }
 .acc-icon { font-size: 16px; margin-right: 10px; }
+.title-icon { margin-right: 8px; }
+.title-icon .bank-logo { width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
 .bank-logo { width: 1.25em; height: 1.25em; border-radius: 5px; vertical-align: -0.25em; object-fit: cover; display: inline-block; }
 .acc-name { font-size: 13px; flex: 1; }
 .acc-balance { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 10px;
@@ -990,7 +992,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.12</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.13</span>
     </div>
   </div>
 </div>
@@ -1672,6 +1674,20 @@ function goAnalisi() {
   location.href = 'analisi.html';
 }
 
+// Titolo in alto: icona (logo o emoji) + nome del conto
+function setMainTitle(name, accId) {
+  const el = document.getElementById('main-title');
+  const acc = accId && meta && (meta.accounts || []).find(a => a.id === accId);
+  el.innerHTML = '';
+  if (acc) {
+    const ic = document.createElement('span');
+    ic.className = 'title-icon';
+    ic.innerHTML = accIconHtml(acc);
+    el.appendChild(ic);
+  }
+  el.appendChild(document.createTextNode(name));
+}
+
 async function selectAccount(id, name) {
   currentViewAccId = id;
   if (id === 'ACC-FINECO-INV') {
@@ -1679,7 +1695,7 @@ async function selectAccount(id, name) {
     return;
   }
   selectedAccountId = id;
-  document.getElementById('main-title').textContent = name;
+  setMainTitle(name, id);
   closeSidebar();
   document.querySelectorAll('.account-row').forEach(r => {
     r.classList.toggle('active', r.dataset.accId === id);
@@ -7337,7 +7353,7 @@ function titoliApi(method,path,body){
 function selectStrumenti(contoId, nome) {
   _contoCorrenteId = contoId;
   selectedAccountId = '__strumenti__';
-  document.getElementById('main-title').textContent = nome;
+  setMainTitle(nome, _contoCorrenteId === 'fineco-inv' ? 'ACC-FINECO-INV' : null);
   closeSidebar();
   document.querySelectorAll('.account-row').forEach(function(r){r.classList.remove('active');});
   ['date-bar','rec-pending-box','tx-header','tx-body'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
@@ -7840,7 +7856,7 @@ async function confermImportFinecoCC() {
   await loadBalances();
   // Forza sempre il reload su Fineco CC
   selectedAccountId = 'ACC-FINECO-CC';
-  document.getElementById('main-title').textContent = 'Fineco CC';
+  setMainTitle('Fineco CC', 'ACC-FINECO-CC');
   document.querySelectorAll('.account-row').forEach(function(r){ r.classList.toggle('active', r.dataset.accId === 'ACC-FINECO-CC'); });
   showTxView();
   await reloadTxForRange();
