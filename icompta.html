@@ -190,6 +190,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif
 /* ── Date filter bar ── */
 #date-bar { padding: 6px 16px; display: flex; gap: 6px; flex-shrink: 0; align-items: center;
   background: var(--surface); border-bottom: 1px solid var(--border); }
+html.bar-right #date-bar #btn-import-contestuale, html.bar-right #date-bar .btn-add { order: 2; }
 #date-bar input[type=date] { padding: 3px 8px; border-radius: 6px; font-size: 13px;
   border: 1px solid var(--border); color: var(--text); background: var(--surface);
   outline: none; min-width: 140px; }
@@ -780,6 +781,16 @@ html, body, * { touch-action: manipulation; }
 </style>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <!-- rebuild 233954x -->
+<script>
+// iPad (anche iPadOS che si presenta come Mac) e computer: tasti Aggiorna/Nuova a destra.
+// iPhone e telefoni Android (compreso il pieghevole aperto o chiuso): a sinistra.
+(function(){ try {
+  var ua = navigator.userAgent || '';
+  var isIpad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var isPhone = /iPhone|iPod|Android/.test(ua);
+  if (isIpad || !isPhone) document.documentElement.classList.add('bar-right');
+} catch (e) {} })();
+</script>
 </head>
 <body>
 
@@ -993,7 +1004,7 @@ html, body, * { touch-action: manipulation; }
 
     </div>
     <div style="padding:10px 16px 14px;text-align:center;border-top:1px solid var(--border);margin-top:4px">
-      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.17</span>
+      <span style="font-size:11px;color:var(--faint);letter-spacing:.5px">Quadra · InternoUno &mdash; v2.3.18</span>
     </div>
   </div>
 </div>
