@@ -1,9 +1,42 @@
 {
-  "generatoIl": "2026-12-17T11:25:59.969Z",
+  "generatoIl": "2026-12-30T12:43:08.931Z",
   "strutture": {
     "deluxe": {
       "nome": "InternoUno Deluxe",
       "bozze": [
+        {
+          "id": "deluxe-6563317919",
+          "dataRecensione": "2026-12-29",
+          "punteggio": 9,
+          "positivo": "Posizione ottima per esplorare la cittÃ  e allo stesso tempo tranquillo la notte",
+          "negativo": null,
+          "lingua": "it",
+          "riassuntoIT": "L'ospite apprezza la posizione, comoda per esplorare Roma e tranquilla di notte.",
+          "rispostaProposta": "Grazie mille per la sua recensione. Siamo contenti che abbia apprezzato la posizione, comoda per visitare la città e tranquilla la notte. Speriamo di ospitarla di nuovo.",
+          "rispostaFinale": null,
+          "stato": "da_validare",
+          "reservationNumber": "6563317919"
+        },
+        {
+          "id": "deluxe-5556310318",
+          "dataRecensione": "2026-12-29",
+          "punteggio": 5,
+          "stato": "senza_testo"
+        },
+        {
+          "id": "deluxe-5915336795",
+          "dataRecensione": "2026-12-28",
+          "punteggio": 10,
+          "stato": "senza_testo"
+        },
+        {
+          "id": "deluxe-5026172194",
+          "dataRecensione": "2026-12-27",
+          "punteggio": 4,
+          "stato": "gia_risposta",
+          "positivo": "The facility are really old and shabby ",
+          "negativo": "The facility are old , it smells not well "
+        },
         {
           "id": "deluxe-6875294548",
           "dataRecensione": "2026-12-17",
@@ -42,6 +75,19 @@
           "rispostaFinale": "Un grazie sincero per le sue parole. Ci fa piacere sapere che si è trovato bene da noi. Riguardo al prezzo, il prezzo pagato in bassa stagione da lei a Roma è davvero ai limiti della sostenibilità, difficile trovare prezzi minori per quanto offerto.. A presto.",
           "stato": "inviata",
           "reservationNumber": "6325661008"
+        },
+        {
+          "id": "deluxe-6536395016",
+          "dataRecensione": "2026-12-17",
+          "punteggio": 10,
+          "positivo": "Abitazione super carina con grande balcone ",
+          "negativo": null,
+          "lingua": "it",
+          "riassuntoIT": "L'ospite trova l'appartamento molto carino, con un grande balcone.",
+          "rispostaProposta": "Siamo felici di leggere il suo commento. Ci fa piacere che l'appartamento le sia piaciuto, in particolare il grande balcone. Un caro saluto.",
+          "rispostaFinale": null,
+          "stato": "da_validare",
+          "reservationNumber": "6536395016"
         },
         {
           "id": "deluxe-5846713041",
@@ -6573,36 +6619,6 @@
           "stato": "senza_testo"
         },
         {
-          "id": "deluxe-2831945750",
-          "dataRecensione": "2023-12-27",
-          "punteggio": 8,
-          "stato": "senza_testo"
-        },
-        {
-          "id": "deluxe-4163701967",
-          "dataRecensione": "2023-12-26",
-          "punteggio": 8,
-          "stato": "senza_testo"
-        },
-        {
-          "id": "deluxe-4203410314",
-          "dataRecensione": "2023-12-23",
-          "punteggio": 9,
-          "stato": "senza_testo"
-        },
-        {
-          "id": "deluxe-4190171613",
-          "dataRecensione": "2023-12-20",
-          "punteggio": 8,
-          "stato": "senza_testo"
-        },
-        {
-          "id": "deluxe-4033591184",
-          "dataRecensione": "2023-12-20",
-          "punteggio": 9,
-          "stato": "senza_testo"
-        },
-        {
           "id": "deluxe-4198538759",
           "dataRecensione": "2023-12-14",
           "punteggio": 10,
@@ -6880,6 +6896,70 @@
     "classica": {
       "nome": "Internouno",
       "bozze": [
+        {
+          "id": "classica-6823989755",
+          "dataRecensione": "2026-12-29",
+          "punteggio": 10,
+          "positivo": "La gentilezza e la prontezza nel pulire l'appartamento anche prima dell' orario del check-in. Ci hanno dato la possibilità di lasciare i bagagli prima, cosa per noi importante. L'appartamento ha tutto quello che serve, è pulito. Non abbiamo cucinato, quindi non abbiamo usufruito della cucina e non posso dire se c'era tutto l'occorrente o meno.",
+          "negativo": "Niente",
+          "lingua": "it",
+          "riassuntoIT": "Ospite molto soddisfatto: apprezza la gentilezza e la pulizia dell'appartamento, la possibilità di lasciare i bagagli prima del check-in e la dotazione generale; non ha usato la cucina.",
+          "rispostaProposta": "Salve, grazie mille per la sua recensione. Siamo contenti che abbia apprezzato la pulizia e la disponibilità a lasciare i bagagli prima del check-in.",
+          "rispostaFinale": null,
+          "stato": "da_validare",
+          "reservationNumber": "6823989755"
+        },
+        {
+          "id": "classica-5860088004",
+          "dataRecensione": "2026-12-28",
+          "punteggio": 10,
+          "stato": "senza_testo"
+        },
+        {
+          "id": "classica-5488705155",
+          "dataRecensione": "2026-12-26",
+          "punteggio": 9,
+          "stato": "senza_testo"
+        },
+        {
+          "id": "classica-6723930188",
+          "dataRecensione": "2026-12-24",
+          "punteggio": 8,
+          "positivo": "Posizione comoda alla metro pet arrivare ovunque",
+          "negativo": null,
+          "lingua": "it",
+          "riassuntoIT": "Ospite soddisfatto (8/10) che apprezza la posizione, comoda per la metropolitana e per raggiungere facilmente ogni zona della città.",
+          "rispostaProposta": "Salve, grazie per il tempo dedicato a questa recensione. Siamo contenti che abbia apprezzato la posizione, comoda per la metropolitana e per muoversi in città.",
+          "rispostaFinale": null,
+          "stato": "da_validare",
+          "reservationNumber": "6723930188"
+        },
+        {
+          "id": "classica-5190134855",
+          "dataRecensione": "2026-12-18",
+          "punteggio": 10,
+          "positivo": " La posizione vicinissima a Piazza Bologna è comoda per spostarsi facilmente in città. Appartamento accogliente, gli host sono stati gentilissimi e disponibili per ogni esigenza. Consigliato.",
+          "negativo": null,
+          "lingua": "it",
+          "riassuntoIT": "Ospite molto soddisfatto (10/10) che elogia la vicinanza a Piazza Bologna, l'appartamento accogliente e la gentilezza e disponibilità degli host, consigliando la struttura.",
+          "rispostaProposta": "Un grazie sincero per le sue parole. Ci fa piacere che la vicinanza a Piazza Bologna le abbia reso facili gli spostamenti e che abbia trovato gli host gentili e disponibili.",
+          "rispostaFinale": null,
+          "stato": "da_validare",
+          "reservationNumber": "5190134855"
+        },
+        {
+          "id": "classica-5139088951",
+          "dataRecensione": "2026-12-17",
+          "punteggio": 9,
+          "positivo": "La posizione ",
+          "negativo": null,
+          "lingua": "it",
+          "riassuntoIT": "Ospite soddisfatto (9/10) che apprezza soprattutto la posizione, senza altri commenti.",
+          "rispostaProposta": "Grazie mille per la sua recensione. Siamo contenti che abbia apprezzato la posizione dell'appartamento. La aspettiamo per un prossimo soggiorno.",
+          "rispostaFinale": null,
+          "stato": "da_validare",
+          "reservationNumber": "5139088951"
+        },
         {
           "id": "classica-5915566838",
           "dataRecensione": "2026-12-15",
@@ -12702,12 +12782,6 @@
           "reservationNumber": "4227797398"
         },
         {
-          "id": "classica-4210373387",
-          "dataRecensione": "2023-12-28",
-          "punteggio": 10,
-          "stato": "senza_testo"
-        },
-        {
           "id": "classica-4184244765",
           "dataRecensione": "2023-12-27",
           "punteggio": 8,
@@ -12745,24 +12819,6 @@
           "rispostaFinale": null,
           "stato": "da_validare",
           "reservationNumber": "4134876286"
-        },
-        {
-          "id": "classica-4071308124",
-          "dataRecensione": "2023-12-19",
-          "punteggio": 10,
-          "stato": "senza_testo"
-        },
-        {
-          "id": "classica-4131559376",
-          "dataRecensione": "2023-12-19",
-          "punteggio": 5,
-          "stato": "senza_testo"
-        },
-        {
-          "id": "classica-4086113586",
-          "dataRecensione": "2023-12-19",
-          "punteggio": 6,
-          "stato": "senza_testo"
         },
         {
           "id": "classica-4187905370",
